@@ -141,8 +141,11 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tickDelta = 0f;
+        super.extractRenderState(g);
         Palette p = panels.resolvePalette();
 
         if (config.transparentOverlay) {

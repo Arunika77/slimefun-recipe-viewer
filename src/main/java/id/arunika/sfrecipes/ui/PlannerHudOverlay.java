@@ -12,7 +12,6 @@ import id.arunika.sfrecipes.data.PlannerState.Readiness;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,7 +34,7 @@ public final class PlannerHudOverlay {
     private PlannerHudOverlay() {
     }
 
-    public static void extractRenderState(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+    public static void extractRenderState(GuiGraphicsExtractor g) {
         Minecraft client = Minecraft.getInstance();
         ViewerConfig cfg = SlimefunRecipeViewerClient.CONFIG;
         if (cfg == null || !cfg.plannerHudVisible || !PlannerState.hasActivePlan(cfg)) {

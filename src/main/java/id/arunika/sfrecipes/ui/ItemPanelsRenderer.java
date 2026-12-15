@@ -70,7 +70,7 @@ public final class ItemPanelsRenderer {
         };
         this.searchBox.setBordered(false);
         this.searchBox.setMaxLength(64);
-        this.searchBox.visible = config.overlayVisible;
+        this.searchBox.setVisible(config.overlayVisible);
         this.searchBox.active = config.overlayVisible;
         this.searchBox.setValue(initQuery);
         this.searchBox.setFocused(false);
@@ -120,7 +120,7 @@ public final class ItemPanelsRenderer {
 
     public void setSearchFocused(boolean focused, Screen screen) {
         if (focused) {
-            searchBox.visible = true;
+            searchBox.setVisible(true);
             searchBox.active = true;
             if (screen != null) {
                 screen.setFocused(searchBox);
@@ -154,7 +154,7 @@ public final class ItemPanelsRenderer {
             int mouseY,
             float tickDelta
     ) {
-        searchBox.visible = config.overlayVisible;
+        searchBox.setVisible(config.overlayVisible);
         searchBox.active = config.overlayVisible;
         if (!config.overlayVisible) {
             if (isSearchFocused()) {
@@ -263,7 +263,7 @@ public final class ItemPanelsRenderer {
         g.outline(sb.x(), sb.y(), sb.w(), sb.h(), isSearchFocused() ? p.searchFocusBorder() : (trans ? 0x88555D6E : p.panelBorder()));
         g.enableScissor(sb.x() + 2, sb.y() + 1, sb.x() + sb.w() - 2, sb.y() + sb.h() - 1);
         searchBox.setRectangle(Math.max(10, sb.w() - 6), 10, sb.x() + 3, sb.y() + 4);
-        searchBox.extractRenderState(g, mouseX, mouseY, tickDelta);
+        searchBox.extractRenderState(g);
         g.disableScissor();
 
         drawHeaderButton(g, font, p, lay.clearBtn(), "x", mouseX, mouseY, trans);

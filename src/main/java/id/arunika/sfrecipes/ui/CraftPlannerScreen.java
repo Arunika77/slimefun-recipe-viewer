@@ -238,8 +238,11 @@ public final class CraftPlannerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tickDelta = 0f;
+        super.extractRenderState(g);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x55000000 : 0x88000000);

@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -173,10 +174,12 @@ public final class ContainerOverlayController {
         allowScroll.register(LATE_PHASE, this::onAllowMouseScroll);
     }
 
-    private void onAfterForeground(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    private void onAfterForeground(Screen s, GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int cLeft = accessor.sfrecipes$getLeftPos();
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
-        panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
+        panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, 0f);
 
         if (containerTarget != null) {
             int cTop = accessor.sfrecipes$getTopPos();
@@ -348,7 +351,8 @@ public final class ContainerOverlayController {
         if (panelKey != null) {
             return panelKey;
         }
-        Slot hovered = accessor.sfrecipes$getHoveredSlot();
+        SlotWidget hoveredWidget = accessor.sfrecipes$getHoveredSlotWidget();
+        Slot hovered = hoveredWidget != null ? hoveredWidget.slot() : null;
         if (hovered != null && hovered.hasItem()) {
             ItemStack st = hovered.getItem();
             return stackFactory.identifyStack(st);

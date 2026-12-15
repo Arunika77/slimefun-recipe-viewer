@@ -263,8 +263,8 @@ public final class ViewerConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
         graphics.centeredText(this.font, Component.translatable("sfrecipes.config.hint"),
                 this.width / 2, this.height - 14, 0xFFAAB4C4);

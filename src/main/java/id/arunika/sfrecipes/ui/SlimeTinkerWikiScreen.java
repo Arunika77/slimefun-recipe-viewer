@@ -350,8 +350,11 @@ public final class SlimeTinkerWikiScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float tickDelta = 0f;
+        super.extractRenderState(g);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
@@ -396,7 +399,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 || activeTab == WikiTab.EFFECTS
                 || (activeTab == WikiTab.MATERIALS && !"MODIFIERS".equals(matAddonFilter));
         if (filterBox != null) {
-            filterBox.visible = showFilter;
+            filterBox.setVisible(showFilter);
             filterBox.active = showFilter;
         }
 
@@ -437,7 +440,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         filterBox.setWidth(Math.max(20, searchRect.w() - 8));
         filterBox.setHeight(12);
         filterBox.setTextColor(p.textPrimary());
-        filterBox.extractRenderState(g, mx, my, tickDelta);
+        filterBox.extractRenderState(g);
         if (filterBox.getValue().isEmpty() && !filterBox.isFocused()) {
             g.text(this.font, this.font.plainSubstrByWidth(placeholder, searchRect.w() - 10),
                     searchRect.x() + 4, searchRect.y() + 4, p.textMuted(), p.textShadow());
