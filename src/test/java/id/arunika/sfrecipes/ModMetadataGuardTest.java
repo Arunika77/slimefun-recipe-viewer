@@ -37,6 +37,11 @@ class ModMetadataGuardTest {
         String iconPath = root.get("icon").getAsString();
         assertEquals(EXPECTED_ICON_PATH, iconPath);
 
+        String modVersion = root.get("version").getAsString();
+        assertFalse(modVersion.contains("${"), "version placeholder must be expanded: " + modVersion);
+        String mcDep = root.getAsJsonObject("depends").get("minecraft").getAsString();
+        assertFalse(mcDep.contains("${"), "minecraft dependency placeholder must be expanded: " + mcDep);
+
         byte[] pngBytes;
         try (InputStream iconIn = cl.getResourceAsStream(iconPath)) {
             assertNotNull(iconIn, "Declared mod icon resource missing: " + iconPath);

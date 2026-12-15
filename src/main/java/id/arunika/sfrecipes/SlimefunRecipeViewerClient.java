@@ -27,7 +27,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Client entrypoint for Slimefun Recipe Viewer (Minecraft 26.2 Fabric).
@@ -60,57 +59,48 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
 
         SHOW_RECIPES_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.recipes",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
+                InputConstants.KEY_R,
                 KEY_CATEGORY
         ));
         SHOW_USES_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.uses",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_U,
+                InputConstants.KEY_U,
                 KEY_CATEGORY
         ));
         BOOKMARK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.bookmark",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_A,
+                InputConstants.KEY_A,
                 KEY_CATEGORY
         ));
         PLAN_CRAFT_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.plan",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_P,
+                InputConstants.KEY_P,
                 KEY_CATEGORY
         ));
         OPEN_PLANNER_MENU_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.open_planner",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_V,
+                InputConstants.KEY_V,
                 KEY_CATEGORY
         ));
         TOGGLE_PLANNER_HUD_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_planner_hud",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_H,
+                InputConstants.KEY_H,
                 KEY_CATEGORY
         ));
         TRACK_CHEST_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.track_chest",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_K,
+                InputConstants.KEY_K,
                 KEY_CATEGORY
         ));
         // Unbound by default so Ctrl+O works out-of-the-box without colliding with vanilla keys
         TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_overlay",
-                InputConstants.Type.KEYSYM,
                 InputConstants.UNKNOWN.getValue(),
                 KEY_CATEGORY
         ));
         // Unbound by default so ChestSearch's Ctrl+F stays untouched
         FOCUS_SEARCH_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.focus_search",
-                InputConstants.Type.KEYSYM,
                 InputConstants.UNKNOWN.getValue(),
                 KEY_CATEGORY
         ));
@@ -218,7 +208,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     }
 
     public static boolean isToggleOverlayKey(KeyEvent event) {
-        if (event.hasControlDownWithQuirk() && event.key() == GLFW.GLFW_KEY_O) {
+        if (event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_O) {
             return true;
         }
         return TOGGLE_OVERLAY_KEY != null && !TOGGLE_OVERLAY_KEY.isUnbound() && TOGGLE_OVERLAY_KEY.matches(event);

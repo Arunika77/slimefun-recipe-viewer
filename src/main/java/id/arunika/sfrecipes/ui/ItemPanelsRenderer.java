@@ -27,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -643,9 +643,9 @@ public final class ItemPanelsRenderer {
             return true;
         }
         int k = event.key();
-        if ((k >= GLFW.GLFW_KEY_F1 && k <= GLFW.GLFW_KEY_F12)
-                || k == GLFW.GLFW_KEY_LEFT_SHIFT || k == GLFW.GLFW_KEY_RIGHT_SHIFT
-                || k == GLFW.GLFW_KEY_LEFT_CONTROL || k == GLFW.GLFW_KEY_RIGHT_CONTROL) {
+        if ((k >= InputConstants.KEY_F1 && k <= InputConstants.KEY_F12)
+                || k == InputConstants.KEY_LSHIFT || k == InputConstants.KEY_RSHIFT
+                || k == InputConstants.KEY_LCONTROL || k == InputConstants.KEY_RCONTROL) {
             return false;
         }
         searchBox.keyPressed(event);

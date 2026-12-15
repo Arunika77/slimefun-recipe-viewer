@@ -26,7 +26,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -1195,7 +1195,7 @@ public final class CraftPlannerScreen extends Screen {
         }
         if (!panels.isSearchFocused()) {
             int k = event.key();
-            if (k == GLFW.GLFW_KEY_BACKSPACE) {
+            if (k == InputConstants.KEY_BACKSPACE) {
                 if (!qtyInputBuf.isEmpty()) {
                     qtyInputBuf = qtyInputBuf.substring(0, qtyInputBuf.length() - 1);
                     setQty(qtyInputBuf.isEmpty() ? 1 : Integer.parseInt(qtyInputBuf));

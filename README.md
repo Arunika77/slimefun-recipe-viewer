@@ -218,7 +218,7 @@ Looking for an active Slimefun4 server where all 19 addons and extended recipes 
 
 ## Requirements & Building from Source
 
-- **Minecraft:** 26.2
+- **Minecraft:** `26.2`, `26.3` (from `main`), or `26.4` (on branch `mc/26.4`)
 - **Mod Loader:** Fabric Loader `>= 0.20.1` (Java 25+)
 - **Required Dependency:** Fabric API
 - **Optional Dependency:** Mod Menu
@@ -226,7 +226,11 @@ Looking for an active Slimefun4 server where all 19 addons and extended recipes 
 Build and run unit tests:
 
 ```bash
+# Minecraft 26.2 (default)
 ./gradlew test build
+
+# Minecraft 26.3
+./gradlew -Pmc=26.3 test build
 ```
 
 ---

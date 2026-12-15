@@ -2,7 +2,15 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
-version = project.version
+def mcTarget = providers.gradleProperty("mc").getOrElse(project.minecraft_version.toString())
+def isMc263 = (mcTarget == "26.3")
+def mcVersion = isMc263 ? "26.3" : project.minecraft_version.toString()
+def mcDep = isMc263 ? "~26.3" : project.minecraft_dep.toString()
+def faVersion = isMc263 ? project.property("fabric_api_version_26_3").toString() : project.fabric_api_version.toString()
+def mmVersion = isMc263 ? project.property("modmenu_version_26_3").toString() : project.modmenu_version.toString()
+def modVersion = isMc263 ? "${project.version}+26.3" : project.version.toString()
+
+version = modVersion
 group = project.group
 
 base {
@@ -29,12 +37,12 @@ loom {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${mcVersion}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${faVersion}"
 
 	// Strictly optional compile-time integration for Mod Menu
-	compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	compileOnly "maven.modrinth:modmenu:${mmVersion}"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -45,11 +53,11 @@ test {
 }
 
 processResources {
-	def modVersion = project.version
 	inputs.property "version", modVersion
+	inputs.property "minecraft_dep", mcDep
 
 	filesMatching("fabric.mod.json") {
-		expand "version": modVersion
+		expand "version": modVersion, "minecraft_dep": mcDep
 	}
 }
 
