@@ -13,7 +13,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -141,8 +141,8 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float tickDelta) {
+        super.render(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
 
         if (config.transparentOverlay) {
@@ -200,7 +200,7 @@ public final class RecipeViewerScreen extends Screen {
                 itemName
         ).getString();
         String trimmedTitle = this.font.plainSubstrByWidth(titleStr, bw - ((cltCtx || stCtx) ? 122 : (gceCtx ? 112 : 86)));
-        g.text(this.font, trimmedTitle, backBtn.x() + backBtn.w() + 5, by + 10, p.textPrimary(), p.textShadow());
+        g.drawString(this.font, trimmedTitle, backBtn.x() + backBtn.w() + 5, by + 10, p.textPrimary(), p.textShadow());
 
         if (tabs.isEmpty()) {
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, Component.translatable("sfrecipes.viewer.no_recipes"),
@@ -220,7 +220,7 @@ public final class RecipeViewerScreen extends Screen {
         // Sub-header: machine name & recipe page counter (< 1/N >)
         int subY = by + 30;
         String machineName = rt != null ? rt.name() : activeTab.getKey();
-        g.text(this.font, this.font.plainSubstrByWidth(machineName, bw - 76), bx + 8, subY + 3, p.textPrimary(), p.textShadow());
+        g.drawString(this.font, this.font.plainSubstrByWidth(machineName, bw - 76), bx + 8, subY + 3, p.textPrimary(), p.textShadow());
 
         Rect prevRec = prevRecipeRect();
         Rect nextRec = nextRecipeRect();
@@ -241,7 +241,7 @@ public final class RecipeViewerScreen extends Screen {
 
         // Grid backdrop
         g.fill(gridX - 3, gridY - 3, gridX + gridSpan + 3, gridY + gridSpan + 3, p.headerBg());
-        g.outline(gridX - 3, gridY - 3, gridSpan + 6, gridSpan + 6, p.panelBorder());
+        g.renderOutline(gridX - 3, gridY - 3, gridSpan + 6, gridSpan + 6, p.panelBorder());
 
         SlotIngredient hoveredIng = null;
         int hoveredSlotIdx = -1;
@@ -256,16 +256,16 @@ public final class RecipeViewerScreen extends Screen {
 
             g.fill(sr.x(), sr.y(), sr.x() + sr.w(), sr.y() + sr.h(),
                     hov ? p.slotHoverBg() : (isCatalyst ? p.catalystBg() : p.slotBg()));
-            g.outline(sr.x(), sr.y(), sr.w(), sr.h(),
+            g.renderOutline(sr.x(), sr.y(), sr.w(), sr.h(),
                     hov ? p.slotHoverBorder() : (isCatalyst ? p.catalystBorder() : p.slotBorder()));
 
             SlotIngredient ing = recipe.grid().get(i);
             if (ing != null) {
                 ItemStack st = stackFactory.getStackForSlot(ing, nowMs);
-                g.fakeItem(st, sr.x() + itemPad, sr.y() + itemPad);
+                g.renderFakeItem(st, sr.x() + itemPad, sr.y() + itemPad);
                 if (ing.count() > 1) {
                     String qtyLbl = ing.count() > 999 ? PlannerState.compactQty(ing.count()) : Integer.toString(ing.count());
-                    g.itemDecorations(this.font, st, sr.x() + itemPad, sr.y() + itemPad, qtyLbl);
+                    g.renderItemDecorations(this.font, st, sr.x() + itemPad, sr.y() + itemPad, qtyLbl);
                 }
                 if (hov) {
                     hoveredIng = ing;
@@ -279,7 +279,7 @@ public final class RecipeViewerScreen extends Screen {
         int arrowCy = gridY + gridSpan / 2;
         if (rt != null) {
             ItemStack rtIcon = stackFactory.getStackForIcon(rt.icon());
-            g.fakeItem(rtIcon, arrowCx - 8, arrowCy - 20);
+            g.renderFakeItem(rtIcon, arrowCx - 8, arrowCy - 20);
         }
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, "-->", arrowCx, arrowCy - 1, p.textPrimary(), p.textShadow());
 
@@ -290,13 +290,13 @@ public final class RecipeViewerScreen extends Screen {
             g.fill(outRect.x() + 2, outRect.y() + 2, outRect.x() + outRect.w() + 2, outRect.y() + outRect.h() + 2, p.hardShadow());
         }
         g.fill(outRect.x(), outRect.y(), outRect.x() + outRect.w(), outRect.y() + outRect.h(), outHov ? p.slotHoverBg() : p.outputBg());
-        g.outline(outRect.x(), outRect.y(), outRect.w(), outRect.h(), outHov ? p.slotHoverBorder() : p.outputBorder());
+        g.renderOutline(outRect.x(), outRect.y(), outRect.w(), outRect.h(), outHov ? p.slotHoverBorder() : p.outputBorder());
 
         SlotIngredient out = recipe.output();
         ItemStack outStack = stackFactory.getStackForSlot(out, nowMs);
-        g.fakeItem(outStack, outRect.x() + 5, outRect.y() + 5);
+        g.renderFakeItem(outStack, outRect.x() + 5, outRect.y() + 5);
         if (out.count() > 1) {
-            g.itemDecorations(this.font, outStack, outRect.x() + 5, outRect.y() + 5, Integer.toString(out.count()));
+            g.renderItemDecorations(this.font, outStack, outRect.x() + 5, outRect.y() + 5, Integer.toString(out.count()));
         }
         if (outHov) {
             hoveredIng = out;
@@ -308,17 +308,17 @@ public final class RecipeViewerScreen extends Screen {
         if (recipe.metaNote() != null && !recipe.metaNote().isBlank()) {
             shapeBadge += " | " + recipe.metaNote();
         }
-        g.text(this.font, this.font.plainSubstrByWidth(shapeBadge, bw - 16), bx + 8, infoY, p.textPrimary(), p.textShadow());
+        g.drawString(this.font, this.font.plainSubstrByWidth(shapeBadge, bw - 16), bx + 8, infoY, p.textPrimary(), p.textShadow());
 
         if (out.note() != null && !out.note().isBlank()) {
-            g.text(this.font, this.font.plainSubstrByWidth(out.note(), bw - 16), bx + 8, infoY + 12, p.textMuted(), p.textShadow());
+            g.drawString(this.font, this.font.plainSubstrByWidth(out.note(), bw - 16), bx + 8, infoY + 12, p.textMuted(), p.textShadow());
         } else if ("MULTIBLOCK".equals(recipe.recipeType())) {
-            g.text(this.font, "Build 3x3 structure in the world", bx + 8, infoY + 12, p.textMuted(), p.textShadow());
+            g.drawString(this.font, "Build 3x3 structure in the world", bx + 8, infoY + 12, p.textMuted(), p.textShadow());
         } else if ("ANCIENT_ALTAR".equals(recipe.recipeType())) {
-            g.text(this.font, "Center = Catalyst | 8 outer = Pedestals", bx + 8, infoY + 12, p.textMuted(), p.textShadow());
+            g.drawString(this.font, "Center = Catalyst | 8 outer = Pedestals", bx + 8, infoY + 12, p.textMuted(), p.textShadow());
         }
 
-        g.text(this.font, Component.translatable("sfrecipes.tooltip.left_right"), bx + 8, by + bh - 15, p.hintColor(), p.textShadow());
+        g.drawString(this.font, Component.translatable("sfrecipes.tooltip.left_right"), bx + 8, by + bh - 15, p.hintColor(), p.textShadow());
 
         // Tooltip for center grid / output / tabs
         if (hoveredIng != null) {
@@ -340,7 +340,7 @@ public final class RecipeViewerScreen extends Screen {
         }
     }
 
-    private void renderTabs(GuiGraphicsExtractor g, Palette p, int mx, int my) {
+    private void renderTabs(GuiGraphics g, Palette p, int mx, int my) {
         if (tabs.isEmpty()) {
             return;
         }
@@ -361,16 +361,16 @@ public final class RecipeViewerScreen extends Screen {
             boolean hov = tr.contains(mx, my);
             g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), p.panelBorder());
+            g.renderOutline(tr.x(), tr.y(), tr.w(), tr.h(), p.panelBorder());
 
             String rtKey = tabs.get(tIdx).getKey();
             RecipeTypeDef rt = index.getRecipeType(rtKey);
             ItemStack icon = stackFactory.getStackForIcon(rt != null ? rt.icon() : null);
-            g.fakeItem(icon, tr.x() + 4, tr.y() + 3);
+            g.renderFakeItem(icon, tr.x() + 4, tr.y() + 3);
         }
     }
 
-    private void renderTabTooltip(GuiGraphicsExtractor g, int mx, int my) {
+    private void renderTabTooltip(GuiGraphics g, int mx, int my) {
         int visible = Math.min(MAX_VISIBLE_TABS, tabs.size() - tabScroll);
         int startX = currentBoxX() + 8 + (tabs.size() > MAX_VISIBLE_TABS ? 16 : 0);
         int ty = currentBoxY() - TAB_H + 2;
@@ -392,7 +392,7 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     private void renderIngredientTooltip(
-            GuiGraphicsExtractor g,
+            GuiGraphics g,
             SlotIngredient ing,
             long nowMs,
             boolean isCatalyst,

@@ -13,7 +13,7 @@ import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.PlannerHudOverlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -57,49 +57,49 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
 
         KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "category"));
 
-        SHOW_RECIPES_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        SHOW_RECIPES_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.recipes",
                 InputConstants.KEY_R,
                 KEY_CATEGORY
         ));
-        SHOW_USES_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        SHOW_USES_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.uses",
                 InputConstants.KEY_U,
                 KEY_CATEGORY
         ));
-        BOOKMARK_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        BOOKMARK_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.bookmark",
                 InputConstants.KEY_A,
                 KEY_CATEGORY
         ));
-        PLAN_CRAFT_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        PLAN_CRAFT_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.plan",
                 InputConstants.KEY_P,
                 KEY_CATEGORY
         ));
-        OPEN_PLANNER_MENU_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        OPEN_PLANNER_MENU_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.open_planner",
                 InputConstants.KEY_V,
                 KEY_CATEGORY
         ));
-        TOGGLE_PLANNER_HUD_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        TOGGLE_PLANNER_HUD_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_planner_hud",
                 InputConstants.KEY_H,
                 KEY_CATEGORY
         ));
-        TRACK_CHEST_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        TRACK_CHEST_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.track_chest",
                 InputConstants.KEY_K,
                 KEY_CATEGORY
         ));
         // Unbound by default so Ctrl+O works out-of-the-box without colliding with vanilla keys
-        TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        TOGGLE_OVERLAY_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_overlay",
                 InputConstants.UNKNOWN.getValue(),
                 KEY_CATEGORY
         ));
         // Unbound by default so ChestSearch's Ctrl+F stays untouched
-        FOCUS_SEARCH_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+        FOCUS_SEARCH_KEY = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.slimefunrecipeviewer.focus_search",
                 InputConstants.UNKNOWN.getValue(),
                 KEY_CATEGORY
@@ -114,7 +114,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(MOD_ID, "planner_hud"),
-                PlannerHudOverlay::extractRenderState
+                PlannerHudOverlay::render
         );
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {

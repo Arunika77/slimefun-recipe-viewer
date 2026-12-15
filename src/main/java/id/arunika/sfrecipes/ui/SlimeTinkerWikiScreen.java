@@ -20,7 +20,7 @@ import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.screens.Screen;
@@ -350,8 +350,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float tickDelta) {
+        super.render(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
@@ -367,8 +367,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtn, "x", mouseX, mouseY);
 
         ItemStack icon = iconForKey("TINKERS_SMELTERY_CORE");
-        g.fakeItem(icon, boxX + 25, boxY + 5);
-        g.text(this.font, this.font.plainSubstrByWidth("SlimeTinker Trait Builder & Wiki", boxW - 70),
+        g.renderFakeItem(icon, boxX + 25, boxY + 5);
+        g.drawString(this.font, this.font.plainSubstrByWidth("SlimeTinker Trait Builder & Wiki", boxW - 70),
                 boxX + 44, boxY + 9, p.accentText(), p.textShadow());
 
         WikiTab[] tabVals = WikiTab.values();
@@ -379,7 +379,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean hov = tr.contains(mouseX, mouseY);
             g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
             if (active) {
                 g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
             }
@@ -411,7 +411,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             case EFFECTS -> "Search any effect (smelt, 3x3, haste, heal, exp)  |  Click [Use in Builder] to equip it";
             case MATERIALS -> "Inspect Alloys, Smelt Units & all 6 Part Traits  |  Switch to [Modifiers] for Mod costs";
         };
-        g.text(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
+        g.drawString(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
                 boxX + 7, boxY + boxH - 12, p.hintColor(), p.textShadow());
 
         if (backBtn.contains(mouseX, mouseY)) {
@@ -427,25 +427,25 @@ public final class SlimeTinkerWikiScreen extends Screen {
         }
     }
 
-    private void renderFilterBox(GuiGraphicsExtractor g, Palette p, Rect searchRect, Rect clearRect,
+    private void renderFilterBox(GuiGraphics g, Palette p, Rect searchRect, Rect clearRect,
                                  int mx, int my, float tickDelta, String placeholder) {
         g.fill(searchRect.x(), searchRect.y(), searchRect.x() + searchRect.w(), searchRect.y() + searchRect.h(), p.searchBg());
-        g.outline(searchRect.x(), searchRect.y(), searchRect.w(), searchRect.h(),
+        g.renderOutline(searchRect.x(), searchRect.y(), searchRect.w(), searchRect.h(),
                 filterBox.isFocused() ? p.searchFocusBorder() : p.panelBorder());
         filterBox.setX(searchRect.x() + 4);
         filterBox.setY(searchRect.y() + 3);
         filterBox.setWidth(Math.max(20, searchRect.w() - 8));
         filterBox.setHeight(12);
         filterBox.setTextColor(p.textPrimary());
-        filterBox.extractRenderState(g, mx, my, tickDelta);
+        filterBox.render(g, mx, my, tickDelta);
         if (filterBox.getValue().isEmpty() && !filterBox.isFocused()) {
-            g.text(this.font, this.font.plainSubstrByWidth(placeholder, searchRect.w() - 10),
+            g.drawString(this.font, this.font.plainSubstrByWidth(placeholder, searchRect.w() - 10),
                     searchRect.x() + 4, searchRect.y() + 4, p.textMuted(), p.textShadow());
         }
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, clearRect, "x", mx, my);
     }
 
-    private void renderBuilderTab(GuiGraphicsExtractor g, Palette p, int mx, int my, float tickDelta) {
+    private void renderBuilderTab(GuiGraphics g, Palette p, int mx, int my, float tickDelta) {
         BuildSummary summary = currentBuildSummary();
 
         // Top controls: Tool vs Armor toggle + Plan All button
@@ -453,7 +453,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         boolean modeHov = modeBtn.contains(mx, my);
         g.fill(modeBtn.x(), modeBtn.y(), modeBtn.x() + modeBtn.w(), modeBtn.y() + modeBtn.h(),
                 modeHov ? p.buttonHoverBg() : p.headerBg());
-        g.outline(modeBtn.x(), modeBtn.y(), modeBtn.w(), modeBtn.h(), p.selectedBorder());
+        g.renderOutline(modeBtn.x(), modeBtn.y(), modeBtn.w(), modeBtn.h(), p.selectedBorder());
         String modeLbl = armourMode ? "Mode: Armor (Plates / Gambeson / Links)" : "Mode: Tool (Head / Binder / Rod)";
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, this.font.plainSubstrByWidth(modeLbl, modeBtn.w() - 8),
                 modeBtn.x() + modeBtn.w() / 2, modeBtn.y() + 4, p.accentText(), p.textShadow());
@@ -463,7 +463,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         boolean planHov = hasPlanKeys && planBtn.contains(mx, my);
         g.fill(planBtn.x(), planBtn.y(), planBtn.x() + planBtn.w(), planBtn.y() + planBtn.h(),
                 hasPlanKeys ? (planHov ? p.okColor() : p.buttonBg()) : p.headerBg());
-        g.outline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), hasPlanKeys ? p.okColor() : p.panelBorder());
+        g.renderOutline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), hasPlanKeys ? p.okColor() : p.panelBorder());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Plan All (" + summary.planItemKeys().size() + ")",
                 planBtn.x() + planBtn.w() / 2, planBtn.y() + 4,
                 planHov ? p.onAccentText() : (hasPlanKeys ? p.okColor() : p.textMuted()),
@@ -478,19 +478,19 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean hov = card.contains(mx, my);
             g.fill(card.x(), card.y(), card.x() + card.w(), card.y() + card.h(),
                     active ? p.selectedBg() : (hov ? p.slotHoverBg() : p.headerBg()));
-            g.outline(card.x(), card.y(), card.w(), card.h(),
+            g.renderOutline(card.x(), card.y(), card.w(), card.h(),
                     active ? p.selectedBorder() : p.panelBorder());
 
             if (bs.material() != null) {
-                g.fakeItem(iconForMaterial(bs.material()), card.x() + 3, card.y() + 3);
+                g.renderFakeItem(iconForMaterial(bs.material()), card.x() + 3, card.y() + 3);
             }
             String slotHdr = bs.slot().displayName() + ": " + (bs.material() != null ? bs.material().name() : "-");
             String trName = bs.trait() != null ? bs.trait().name() : "None";
             int textX = card.x() + 21;
             int maxTW = Math.max(20, card.w() - 25);
-            g.text(this.font, this.font.plainSubstrByWidth(slotHdr, maxTW), textX, card.y() + 2,
+            g.drawString(this.font, this.font.plainSubstrByWidth(slotHdr, maxTW), textX, card.y() + 2,
                     active ? p.accentText() : p.textPrimary(), p.textShadow());
-            g.text(this.font, this.font.plainSubstrByWidth(trName, maxTW), textX, card.y() + 12,
+            g.drawString(this.font, this.font.plainSubstrByWidth(trName, maxTW), textX, card.y() + 12,
                     p.infoText(), p.textShadow());
         }
 
@@ -500,7 +500,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect picker = builderPickerListRect();
         g.fill(picker.x(), picker.y(), picker.x() + picker.w(), picker.y() + picker.h(), p.headerBg());
-        g.outline(picker.x(), picker.y(), picker.w(), picker.h(), p.panelBorder());
+        g.renderOutline(picker.x(), picker.y(), picker.w(), picker.h(), p.panelBorder());
 
         List<TraitMatch> choices = filteredBuilderPicker();
         String curMatId = activeSelectionArray()[activeSlotIdx];
@@ -514,12 +514,12 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 boolean hov = picker.contains(mx, my) && row.contains(mx, my);
                 g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
                         sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), sel ? p.selectedBorder() : p.panelBorder());
-                g.fakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
+                g.renderOutline(row.x(), row.y(), row.w(), row.h(), sel ? p.selectedBorder() : p.panelBorder());
+                g.renderFakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
                 String top = m.trait().name() + " - " + m.material().name();
-                g.text(this.font, this.font.plainSubstrByWidth(top, row.w() - 22),
+                g.drawString(this.font, this.font.plainSubstrByWidth(top, row.w() - 22),
                         row.x() + 20, row.y() + 2, sel ? p.accentText() : p.textPrimary(), p.textShadow());
-                g.text(this.font, this.font.plainSubstrByWidth(m.trait().description(), row.w() - 22),
+                g.drawString(this.font, this.font.plainSubstrByWidth(m.trait().description(), row.w() - 22),
                         row.x() + 20, row.y() + 11, p.textMuted(), p.textShadow());
             }
             py += PICKER_ROW_H;
@@ -529,7 +529,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         // Right: Live Combined Build Breakdown
         Rect det = builderDetailRect();
         g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        g.renderOutline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
 
         g.enableScissor(det.x() + 1, det.y() + 1, det.x() + det.w() - 1, det.y() + det.h() - 1);
         int dy = det.y() + 5 - detailScroll;
@@ -544,11 +544,11 @@ public final class SlimeTinkerWikiScreen extends Screen {
             if (mat.colorRgb() != 0) {
                 g.fill(det.x() + 4, dy, det.x() + 7, dy + 22, mat.colorRgb());
             }
-            g.fakeItem(iconForMaterial(mat), det.x() + 9, dy + 2);
+            g.renderFakeItem(iconForMaterial(mat), det.x() + 9, dy + 2);
             String title = "[" + bs.slot().displayName() + "] " + mat.name();
-            g.text(this.font, this.font.plainSubstrByWidth(title, innerW - 58),
+            g.drawString(this.font, this.font.plainSubstrByWidth(title, innerW - 58),
                     det.x() + 27, dy + 1, p.accentText(), p.textShadow());
-            g.text(this.font, this.font.plainSubstrByWidth("Effect: " + (tr != null ? tr.name() : "-"), innerW - 58),
+            g.drawString(this.font, this.font.plainSubstrByWidth("Effect: " + (tr != null ? tr.name() : "-"), innerW - 58),
                     det.x() + 27, dy + 11, p.infoText(), p.textShadow());
 
             // [Recipe] pill
@@ -558,7 +558,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 boolean rHov = det.contains(mx, my) && rBtn.contains(mx, my);
                 g.fill(rBtn.x(), rBtn.y(), rBtn.x() + rBtn.w(), rBtn.y() + rBtn.h(),
                         rHov ? p.buttonHoverBg() : p.buttonBg());
-                g.outline(rBtn.x(), rBtn.y(), rBtn.w(), rBtn.h(), p.panelBorder());
+                g.renderOutline(rBtn.x(), rBtn.y(), rBtn.w(), rBtn.h(), p.panelBorder());
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Rec", rBtn.x() + rBtn.w() / 2, rBtn.y() + 3,
                         p.textPrimary(), p.textShadow());
             }
@@ -567,17 +567,17 @@ public final class SlimeTinkerWikiScreen extends Screen {
             if (tr != null) {
                 dy = drawWrappedText(g, tr.description(), det.x() + 7, dy, innerW - 4, p.textPrimary(), p.textShadow());
             }
-            g.text(this.font, this.font.plainSubstrByWidth(bs.sourceFormula(), innerW - 4),
+            g.drawString(this.font, this.font.plainSubstrByWidth(bs.sourceFormula(), innerW - 4),
                     det.x() + 7, dy + 1, p.okColor(), p.textShadow());
             dy += 15;
             g.fill(det.x() + 6, dy - 3, det.x() + det.w() - 6, dy - 2, p.panelBorder());
         }
 
         if (!summary.planItemKeys().isEmpty()) {
-            g.text(this.font, "Materials queued on [Plan All]:", det.x() + 6, dy + 2, p.warnColor(), p.textShadow());
+            g.drawString(this.font, "Materials queued on [Plan All]:", det.x() + 6, dy + 2, p.warnColor(), p.textShadow());
             dy += 13;
             for (String pk : summary.planItemKeys()) {
-                g.text(this.font, this.font.plainSubstrByWidth(" - " + index.getDisplayName(pk), innerW),
+                g.drawString(this.font, this.font.plainSubstrByWidth(" - " + index.getDisplayName(pk), innerW),
                         det.x() + 6, dy, p.textMuted(), p.textShadow());
                 dy += 12;
             }
@@ -585,7 +585,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         g.disableScissor();
     }
 
-    private void renderEffectsTab(GuiGraphicsExtractor g, Palette p, int mx, int my, float tickDelta) {
+    private void renderEffectsTab(GuiGraphics g, Palette p, int mx, int my, float tickDelta) {
         // Slot filter pills: All | Head | Bind | Rod | Plate | Gamb | Link
         PartSlot[] pillSlots = {null, PartSlot.HEAD, PartSlot.BINDER, PartSlot.ROD, PartSlot.PLATES, PartSlot.GAMBESON, PartSlot.LINKS};
         for (int i = 0; i < pillSlots.length; i++) {
@@ -594,7 +594,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean hov = pr.contains(mx, my);
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = pillSlots[i] == null ? "All" : shortSlotLabel(pillSlots[i]);
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
                     active ? p.accentText() : p.textPrimary(), p.textShadow());
@@ -605,7 +605,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect list = effectListRect();
         g.fill(list.x(), list.y(), list.x() + list.w(), list.y() + list.h(), p.headerBg());
-        g.outline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
+        g.renderOutline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
 
         List<TraitMatch> matches = filteredEffects();
         TraitMatch selected = selectedEffectMatch();
@@ -621,13 +621,13 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 boolean hov = list.contains(mx, my) && row.contains(mx, my);
                 g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
                         isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
-                g.fakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
+                g.renderOutline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
+                g.renderFakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
                 String top = m.trait().name() + " [" + shortSlotLabel(m.slot()) + "]";
                 String sub = m.material().name() + ": " + m.trait().description();
-                g.text(this.font, this.font.plainSubstrByWidth(top, row.w() - 22),
+                g.drawString(this.font, this.font.plainSubstrByWidth(top, row.w() - 22),
                         row.x() + 20, row.y() + 2, isSel ? p.accentText() : p.textPrimary(), p.textShadow());
-                g.text(this.font, this.font.plainSubstrByWidth(sub, row.w() - 22),
+                g.drawString(this.font, this.font.plainSubstrByWidth(sub, row.w() - 22),
                         row.x() + 20, row.y() + 12, p.textMuted(), p.textShadow());
             }
             ey += EFFECT_ROW_H;
@@ -640,7 +640,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect det = effectDetailRect();
         g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        g.renderOutline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
         if (selected == null) {
             return;
         }
@@ -651,27 +651,27 @@ public final class SlimeTinkerWikiScreen extends Screen {
         MaterialInfo mat = selected.material();
         TraitInfo tr = selected.trait();
 
-        g.text(this.font, this.font.plainSubstrByWidth(tr.name(), innerW), det.x() + 6, dy, p.accentText(), p.textShadow());
+        g.drawString(this.font, this.font.plainSubstrByWidth(tr.name(), innerW), det.x() + 6, dy, p.accentText(), p.textShadow());
         dy += 12;
         String slotKind = (selected.slot().isToolSlot() ? "Tool Part: " : "Armor Part: ") + selected.slot().displayName();
-        g.text(this.font, slotKind, det.x() + 6, dy, p.infoText(), p.textShadow());
+        g.drawString(this.font, slotKind, det.x() + 6, dy, p.infoText(), p.textShadow());
         dy += 14;
 
-        g.text(this.font, "Effect:", det.x() + 6, dy, p.warnColor(), p.textShadow());
+        g.drawString(this.font, "Effect:", det.x() + 6, dy, p.warnColor(), p.textShadow());
         dy += 11;
         dy = drawWrappedText(g, tr.description(), det.x() + 6, dy, innerW, p.textPrimary(), p.textShadow());
         dy += 6;
 
         if (!tr.events().isEmpty()) {
             String evLine = "Trigger: " + String.join(", ", tr.events());
-            g.text(this.font, this.font.plainSubstrByWidth(evLine, innerW), det.x() + 6, dy, p.textMuted(), p.textShadow());
+            g.drawString(this.font, this.font.plainSubstrByWidth(evLine, innerW), det.x() + 6, dy, p.textMuted(), p.textShadow());
             dy += 13;
         }
 
         g.fill(det.x() + 6, dy, det.x() + det.w() - 6, dy + 1, p.panelBorder());
         dy += 5;
-        g.fakeItem(iconForMaterial(mat), det.x() + 6, dy);
-        g.text(this.font, this.font.plainSubstrByWidth(mat.name() + " (" + mat.addon() + ")", innerW - 22),
+        g.renderFakeItem(iconForMaterial(mat), det.x() + 6, dy);
+        g.drawString(this.font, this.font.plainSubstrByWidth(mat.name() + " (" + mat.addon() + ")", innerW - 22),
                 det.x() + 26, dy + 4, p.accentText(), p.textShadow());
         dy += 20;
         dy = drawWrappedText(g, mat.formatSourceFormula(), det.x() + 6, dy, innerW, p.okColor(), p.textShadow());
@@ -681,7 +681,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         boolean uHov = det.contains(mx, my) && useBtn.contains(mx, my);
         g.fill(useBtn.x(), useBtn.y(), useBtn.x() + useBtn.w(), useBtn.y() + useBtn.h(),
                 uHov ? p.okColor() : p.buttonBg());
-        g.outline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
+        g.renderOutline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Use in Builder",
                 useBtn.x() + useBtn.w() / 2, useBtn.y() + 4, uHov ? p.onAccentText() : p.okColor(),
                 uHov || p.textShadow());
@@ -692,14 +692,14 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean rHov = det.contains(mx, my) && recBtn.contains(mx, my);
             g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
                     rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
+            g.renderOutline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, "View Recipe",
                     recBtn.x() + recBtn.w() / 2, recBtn.y() + 4, p.textPrimary(), p.textShadow());
         }
         g.disableScissor();
     }
 
-    private void renderMaterialsTab(GuiGraphicsExtractor g, Palette p, int mx, int my, float tickDelta) {
+    private void renderMaterialsTab(GuiGraphics g, Palette p, int mx, int my, float tickDelta) {
         String[] pills = {"", "Core", "DynaTech", "Networks", "MODIFIERS"};
         String[] labels = {"All", "Core", "DynaTech", "Networks", "Modifiers"};
         for (int i = 0; i < pills.length; i++) {
@@ -708,7 +708,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean hov = pr.contains(mx, my);
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, labels[i], pr.x() + pr.w() / 2, pr.y() + 4,
                     active ? p.accentText() : p.textPrimary(), p.textShadow());
         }
@@ -723,7 +723,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect list = matListRect();
         g.fill(list.x(), list.y(), list.x() + list.w(), list.y() + list.h(), p.headerBg());
-        g.outline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
+        g.renderOutline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
 
         List<MaterialInfo> mats = filteredMaterials();
         MaterialInfo sel = selectedMaterial();
@@ -737,16 +737,16 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 boolean hov = list.contains(mx, my) && row.contains(mx, my);
                 g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
                         isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
-                g.fakeItem(iconForMaterial(mat), row.x() + 1, row.y() + 1);
+                g.renderOutline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
+                g.renderFakeItem(iconForMaterial(mat), row.x() + 1, row.y() + 1);
                 String tag = switch (mat.addon()) {
                     case "DynaTech" -> "Dyna";
                     case "Networks" -> "Ntw";
                     default -> "Core";
                 };
                 int tw = this.font.width(tag);
-                g.text(this.font, tag, row.x() + row.w() - tw - 4, row.y() + 5, p.textMuted(), p.textShadow());
-                g.text(this.font, this.font.plainSubstrByWidth(mat.name(), row.w() - tw - 26),
+                g.drawString(this.font, tag, row.x() + row.w() - tw - 4, row.y() + 5, p.textMuted(), p.textShadow());
+                g.drawString(this.font, this.font.plainSubstrByWidth(mat.name(), row.w() - tw - 26),
                         row.x() + 20, row.y() + 5, isSel ? p.accentText() : p.textPrimary(), p.textShadow());
             }
             myY += MAT_ROW_H;
@@ -755,7 +755,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect det = matDetailRect();
         g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        g.renderOutline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
         if (sel == null) {
             return;
         }
@@ -764,8 +764,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
         int dy = det.y() + 6 - matDetailScroll;
         int innerW = Math.max(80, det.w() - 12);
 
-        g.fakeItem(iconForMaterial(sel), det.x() + 6, dy);
-        g.text(this.font, this.font.plainSubstrByWidth(sel.name() + " (" + sel.addon() + ")", innerW - 96),
+        g.renderFakeItem(iconForMaterial(sel), det.x() + 6, dy);
+        g.drawString(this.font, this.font.plainSubstrByWidth(sel.name() + " (" + sel.addon() + ")", innerW - 96),
                 det.x() + 26, dy + 4, p.accentText(), p.textShadow());
 
         String rKey = recipeLookupKey(sel);
@@ -774,7 +774,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             boolean rHov = det.contains(mx, my) && recBtn.contains(mx, my);
             g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
                     rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
+            g.renderOutline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Recipe", recBtn.x() + recBtn.w() / 2, recBtn.y() + 3,
                     p.textPrimary(), p.textShadow());
 
@@ -784,7 +784,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 boolean pHov = det.contains(mx, my) && planBtn.contains(mx, my);
                 g.fill(planBtn.x(), planBtn.y(), planBtn.x() + planBtn.w(), planBtn.y() + planBtn.h(),
                         pHov ? p.okColor() : p.buttonBg());
-                g.outline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), p.okColor());
+                g.renderOutline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), p.okColor());
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Plan", planBtn.x() + planBtn.w() / 2, planBtn.y() + 3,
                         pHov ? p.onAccentText() : p.okColor(), pHov || p.textShadow());
             }
@@ -800,13 +800,13 @@ public final class SlimeTinkerWikiScreen extends Screen {
             TraitInfo tr = sel.traitFor(slot);
             if (tr != null) {
                 String hdr = slot.displayName() + ": " + tr.name();
-                g.text(this.font, this.font.plainSubstrByWidth(hdr, innerW - 36), det.x() + 6, dy + 1, p.infoText(), p.textShadow());
+                g.drawString(this.font, this.font.plainSubstrByWidth(hdr, innerW - 36), det.x() + 6, dy + 1, p.infoText(), p.textShadow());
 
                 Rect useBtn = new Rect(det.x() + det.w() - 36, dy, 30, 12);
                 boolean uHov = det.contains(mx, my) && useBtn.contains(mx, my);
                 g.fill(useBtn.x(), useBtn.y(), useBtn.x() + useBtn.w(), useBtn.y() + useBtn.h(),
                         uHov ? p.okColor() : p.buttonBg());
-                g.outline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
+                g.renderOutline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Use", useBtn.x() + useBtn.w() / 2, useBtn.y() + 2,
                         uHov ? p.onAccentText() : p.okColor(), uHov || p.textShadow());
 
@@ -814,36 +814,36 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 dy = drawWrappedText(g, tr.description(), det.x() + 10, dy, innerW - 6, p.textPrimary(), p.textShadow());
                 dy += 5;
             } else {
-                g.text(this.font, slot.displayName() + ": - (no trait)", det.x() + 6, dy, p.textMuted(), p.textShadow());
+                g.drawString(this.font, slot.displayName() + ": - (no trait)", det.x() + 6, dy, p.textMuted(), p.textShadow());
                 dy += 13;
             }
         }
         g.disableScissor();
     }
 
-    private void renderModifiersAndPartCosts(GuiGraphicsExtractor g, Palette p, int mx, int my) {
+    private void renderModifiersAndPartCosts(GuiGraphics g, Palette p, int mx, int my) {
         Rect pane = modifiersPaneRect();
         g.fill(pane.x(), pane.y(), pane.x() + pane.w(), pane.y() + pane.h(), p.headerBg());
-        g.outline(pane.x(), pane.y(), pane.w(), pane.h(), p.panelBorder());
+        g.renderOutline(pane.x(), pane.y(), pane.w(), pane.h(), p.panelBorder());
 
         g.enableScissor(pane.x() + 1, pane.y() + 1, pane.x() + pane.w() - 1, pane.y() + pane.h() - 1);
         int y = pane.y() + 6 - matDetailScroll;
         int innerW = Math.max(80, pane.w() - 14);
 
-        g.text(this.font, "Modifiers (installed in Modification Station; +1 slot per Gear Level)",
+        g.drawString(this.font, "Modifiers (installed in Modification Station; +1 slot per Gear Level)",
                 pane.x() + 6, y, p.accentText(), p.textShadow());
         y += 15;
 
         for (ModifierInfo m : tinkerData.modifiers()) {
-            g.fakeItem(iconForKey(m.itemKey()), pane.x() + 6, y);
-            g.text(this.font, this.font.plainSubstrByWidth(m.name() + "  [" + m.appliesTo() + "]", innerW - 66),
+            g.renderFakeItem(iconForKey(m.itemKey()), pane.x() + 6, y);
+            g.drawString(this.font, this.font.plainSubstrByWidth(m.name() + "  [" + m.appliesTo() + "]", innerW - 66),
                     pane.x() + 26, y + 3, p.infoText(), p.textShadow());
 
             Rect recBtn = new Rect(pane.x() + pane.w() - 44, y + 1, 36, 13);
             boolean rHov = pane.contains(mx, my) && recBtn.contains(mx, my);
             g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
                     rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
+            g.renderOutline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Rec", recBtn.x() + recBtn.w() / 2, recBtn.y() + 3,
                     p.textPrimary(), p.textShadow());
 
@@ -856,30 +856,30 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 }
                 csb.append("Lv").append(i + 1).append('=').append(m.levelCosts().get(i));
             }
-            g.text(this.font, this.font.plainSubstrByWidth(csb.toString(), innerW - 8),
+            g.drawString(this.font, this.font.plainSubstrByWidth(csb.toString(), innerW - 8),
                     pane.x() + 10, y + 1, p.okColor(), p.textShadow());
             y += 15;
         }
 
         y += 4;
-        g.text(this.font, "Smeltery & Part Material Costs (1 Ingot = 9 units, 1 Block = 81u)",
+        g.drawString(this.font, "Smeltery & Part Material Costs (1 Ingot = 9 units, 1 Block = 81u)",
                 pane.x() + 6, y, p.accentText(), p.textShadow());
         y += 14;
         for (PartCostInfo pc : tinkerData.partCosts()) {
-            g.text(this.font, this.font.plainSubstrByWidth("[" + pc.category() + "] " + pc.name() + ": " + pc.costLabel(), innerW),
+            g.drawString(this.font, this.font.plainSubstrByWidth("[" + pc.category() + "] " + pc.name() + ": " + pc.costLabel(), innerW),
                     pane.x() + 6, y, p.textMuted(), p.textShadow());
             y += 13;
         }
         g.disableScissor();
     }
 
-    private int drawWrappedText(GuiGraphicsExtractor g, String text, int x, int y, int maxW, int color, boolean shadow) {
+    private int drawWrappedText(GuiGraphics g, String text, int x, int y, int maxW, int color, boolean shadow) {
         if (text == null || text.isBlank()) {
             return y + 10;
         }
         List<FormattedCharSequence> lines = this.font.split(Component.literal(text), Math.max(60, maxW));
         for (FormattedCharSequence line : lines) {
-            g.text(this.font, line, x, y, color, shadow);
+            g.drawString(this.font, line, x, y, color, shadow);
             y += 10;
         }
         return y;

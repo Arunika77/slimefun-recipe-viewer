@@ -16,7 +16,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -204,8 +204,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float tickDelta) {
+        super.render(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
@@ -221,8 +221,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtn, "x", mouseX, mouseY);
 
         ItemStack cltIcon = stackFactory.getStackForSlimefun("CLT_PLANT_DARKNESS", 1);
-        g.fakeItem(cltIcon, boxX + 25, boxY + 5);
-        g.text(this.font, "Cultivation Breeding Wiki", boxX + 44, boxY + 9, p.accentText(), p.textShadow());
+        g.renderFakeItem(cltIcon, boxX + 25, boxY + 5);
+        g.drawString(this.font, "Cultivation Breeding Wiki", boxX + 44, boxY + 9, p.accentText(), p.textShadow());
 
         WikiTab[] tabVals = WikiTab.values();
         for (int i = 0; i < tabVals.length; i++) {
@@ -232,7 +232,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             boolean hov = tr.contains(mouseX, mouseY);
             g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
             if (active) {
                 g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
             }
@@ -251,7 +251,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             case TREE -> "Click Plant: Inspect  |  Click Direct Parents -> Load into Breeder";
             case BREEDER -> "Stats L/R Click: +1/-1  |  Right JEI Plant: L=P1, R=P2";
         };
-        g.text(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
+        g.drawString(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
                 boxX + 7, boxY + boxH - 12, p.hintColor(), p.textShadow());
 
         String panelHov = panels.getHoveredKey(mouseX, mouseY);
@@ -267,17 +267,17 @@ public final class CultivationBreedingWikiScreen extends Screen {
         }
     }
 
-    private void renderGuideTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderGuideTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         Rect body = bodyRect();
         g.fill(body.x(), body.y(), body.x() + body.w(), body.y() + body.h(), p.headerBg());
-        g.outline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
+        g.renderOutline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
 
         g.enableScissor(body.x() + 1, body.y() + 1, body.x() + body.w() - 1, body.y() + body.h() - 1);
         int curY = body.y() + 5 - guideScroll;
         int innerX = body.x() + 6;
         int innerW = body.w() - 12;
 
-        g.text(this.font, "1. Primal Starter Plants (Tier 0 World Drops)", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "1. Primal Starter Plants (Tier 0 World Drops)", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
 
         List<PlantEntry> starters = breeding.plantsByTier(0);
@@ -293,15 +293,15 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 hoveredStarter = pe;
             }
             g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), hov ? p.slotHoverBg() : p.slotBg());
-            g.outline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
-            g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), cr.x() + 2, cr.y() + 2);
+            g.renderOutline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
+            g.renderFakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), cr.x() + 2, cr.y() + 2);
             String lbl = pe.shortName() + " - " + (pe.obtainSummary().isEmpty() ? "World" : pe.obtainSummary());
-            g.text(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
+            g.drawString(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
                     cr.x() + 21, cr.y() + 6, p.accentText(), p.textShadow());
         }
         curY += starterRows() * STARTER_CARD_H + 8;
 
-        g.text(this.font, "2. In-World Cross-Breeding (Crop Sticks)", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "2. In-World Cross-Breeding (Crop Sticks)", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "Place 2 mature plants with 1 air block between them, and double Crop Sticks.",
@@ -311,7 +311,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         ), p);
         curY += 6;
 
-        g.text(this.font, "3. Machines: Propagation & Genetic Recombinator", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "3. Machines: Propagation & Genetic Recombinator", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "Propagation (750 J/t, 1 Genetic Nectar): 25% Child / 75% Parent copy (averages stats).",
@@ -321,7 +321,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         ), p);
         curY += 6;
 
-        g.text(this.font, "4. Plant Stats (1-10) & Garden Cloches", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "4. Plant Stats (1-10) & Garden Cloches", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "Level (1-10): multiplies growth rate (base * Lv) & drop count (2x Lv5+, 3x Lv10).",
@@ -340,12 +340,12 @@ public final class CultivationBreedingWikiScreen extends Screen {
         }
     }
 
-    private int drawWrappedBullets(GuiGraphicsExtractor g, int x, int startY, int maxW, List<String> lines, Palette p) {
+    private int drawWrappedBullets(GuiGraphics g, int x, int startY, int maxW, List<String> lines, Palette p) {
         int y = startY;
         for (String line : lines) {
             List<FormattedCharSequence> wrapped = this.font.split(Component.literal(line), Math.max(80, maxW));
             for (FormattedCharSequence seq : wrapped) {
-                g.text(this.font, seq, x, y, p.textPrimary(), p.textShadow());
+                g.drawString(this.font, seq, x, y, p.textPrimary(), p.textShadow());
                 y += 11;
             }
             y += 2;
@@ -353,7 +353,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         return y;
     }
 
-    private void renderTreeTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderTreeTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         int pillCount = 2 + breeding.maxTier(); // All + T0..Tmax
         for (int idx = 0; idx < pillCount; idx++) {
             int filterVal = idx == 0 ? -1 : idx - 1;
@@ -362,7 +362,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             boolean hov = pr.contains(mouseX, mouseY);
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = filterVal < 0 ? "All" : "T" + filterVal;
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
                     active ? p.accentText() : p.textPrimary(), p.textShadow());
@@ -371,7 +371,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         // Left: Plant list
         Rect listArea = treeListRect();
         g.fill(listArea.x(), listArea.y(), listArea.x() + listArea.w(), listArea.y() + listArea.h(), p.headerBg());
-        g.outline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
+        g.renderOutline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
 
         List<PlantEntry> list = breeding.plantsByTier(tierFilter);
         PlantEntry hoveredEntry = null;
@@ -391,17 +391,17 @@ public final class CultivationBreedingWikiScreen extends Screen {
             g.fill(rowRect.x(), rowRect.y(), rowRect.x() + rowRect.w(), rowRect.y() + rowRect.h(),
                     sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
             if (sel || hov) {
-                g.outline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
+                g.renderOutline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
             }
 
-            g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
+            g.renderFakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
             String badge = "T" + pe.tier();
             int badgeW = this.font.width(badge);
-            g.text(this.font, badge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 5,
+            g.drawString(this.font, badge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 5,
                     pe.tier() >= 7 ? p.accentText() : p.textMuted(), p.textShadow());
 
             int maxNameW = Math.max(24, rowRect.w() - badgeW - 26);
-            g.text(this.font, this.font.plainSubstrByWidth(pe.shortName(), maxNameW),
+            g.drawString(this.font, this.font.plainSubstrByWidth(pe.shortName(), maxNameW),
                     rowRect.x() + 20, rowRect.y() + 5, sel ? p.accentText() : p.textPrimary(), p.textShadow());
         }
         g.disableScissor();
@@ -409,28 +409,28 @@ public final class CultivationBreedingWikiScreen extends Screen {
         // Right top: Selected Plant Inspector
         Rect insp = treeInspectorRect();
         g.fill(insp.x(), insp.y(), insp.x() + insp.w(), insp.y() + insp.h(), p.headerBg());
-        g.outline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
+        g.renderOutline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
 
         PlantEntry sel = breeding.byKey(selectedPlantKey);
         if (sel != null) {
-            g.fakeItem(stackFactory.getStackForSlimefun(sel.itemKey(), 1), insp.x() + 4, insp.y() + 4);
+            g.renderFakeItem(stackFactory.getStackForSlimefun(sel.itemKey(), 1), insp.x() + 4, insp.y() + 4);
             String title = sel.shortName() + " (Tier " + sel.tier() + ")";
-            g.text(this.font, this.font.plainSubstrByWidth(title, insp.w() - 26),
+            g.drawString(this.font, this.font.plainSubstrByWidth(title, insp.w() - 26),
                     insp.x() + 23, insp.y() + 5, p.accentText(), p.textShadow());
             String rateLine = "Growth: " + CultivationBreeding.formatPercent(sel.growthRate())
                     + (sel.tier() == 0 ? " | Primal Starter" : (sel.primal() ? " | Breeding Only" : ""));
-            g.text(this.font, this.font.plainSubstrByWidth(rateLine, insp.w() - 26),
+            g.drawString(this.font, this.font.plainSubstrByWidth(rateLine, insp.w() - 26),
                     insp.x() + 23, insp.y() + 15, p.infoText(), p.textShadow());
             String harvLine = "Harvests: " + sel.harvestSummary();
-            g.text(this.font, this.font.plainSubstrByWidth(harvLine, insp.w() - 10),
+            g.drawString(this.font, this.font.plainSubstrByWidth(harvLine, insp.w() - 10),
                     insp.x() + 5, insp.y() + 27, p.textPrimary(), p.textShadow());
             if (!sel.drops().isEmpty()) {
                 int lv10 = CultivationBreeding.dropAmount(10, sel.drops().get(0).defaultCount());
                 String clocheInfo = "Lv10: x" + lv10 + " (" + CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(sel.growthRate(), 10)) + "/t Cloche)";
-                g.text(this.font, this.font.plainSubstrByWidth(clocheInfo, insp.w() - 10),
+                g.drawString(this.font, this.font.plainSubstrByWidth(clocheInfo, insp.w() - 10),
                         insp.x() + 5, insp.y() + 37, p.textMuted(), p.textShadow());
             } else if (!sel.obtainSummary().isEmpty()) {
-                g.text(this.font, this.font.plainSubstrByWidth("Drop: " + sel.obtainSummary(), insp.w() - 10),
+                g.drawString(this.font, this.font.plainSubstrByWidth("Drop: " + sel.obtainSummary(), insp.w() - 10),
                         insp.x() + 5, insp.y() + 37, p.okColor(), p.textShadow());
             }
 
@@ -442,7 +442,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         // Right bottom: Lineage & Breeding Chain
         Rect linArea = treeLineageRect();
         g.fill(linArea.x(), linArea.y(), linArea.x() + linArea.w(), linArea.y() + linArea.h(), p.panelBg());
-        g.outline(linArea.x(), linArea.y(), linArea.w(), linArea.h(), p.panelBorder());
+        g.renderOutline(linArea.x(), linArea.y(), linArea.w(), linArea.h(), p.panelBorder());
 
         BreedingRule hoveredRule = null;
         PlantEntry hoveredStepPlant = null;
@@ -454,15 +454,15 @@ public final class CultivationBreedingWikiScreen extends Screen {
             int innerW = linArea.w() - 8;
 
             List<BreedingRule> parents = breeding.rulesForChild(sel.itemKey());
-            g.text(this.font, parents.isEmpty() ? "Primal Source:" : "Direct Parents (Click -> Breeder):",
+            g.drawString(this.font, parents.isEmpty() ? "Primal Source:" : "Direct Parents (Click -> Breeder):",
                     innerX, curY, p.infoText(), p.textShadow());
             curY += LINEAGE_HDR_H;
 
             if (parents.isEmpty()) {
                 Rect r = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
                 g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), p.slotBg());
-                g.outline(r.x(), r.y(), r.w(), r.h(), p.slotBorder());
-                g.text(this.font, this.font.plainSubstrByWidth(sel.obtainSummary(), r.w() - 8),
+                g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.slotBorder());
+                g.drawString(this.font, this.font.plainSubstrByWidth(sel.obtainSummary(), r.w() - 8),
                         r.x() + 4, r.y() + 7, p.okColor(), p.textShadow());
                 curY += LINEAGE_ROW_H + 4;
             } else {
@@ -475,15 +475,15 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredHint = "Click to load parents into Breeder";
                         }
                         g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
-                        g.fakeItem(stackFactory.getStackForSlimefun(bp.parent1Key(), 1), pr.x() + 2, pr.y() + 3);
-                        g.text(this.font, "+", pr.x() + 19, pr.y() + 7, p.textMuted(), p.textShadow());
-                        g.fakeItem(stackFactory.getStackForSlimefun(bp.parent2Key(), 1), pr.x() + 26, pr.y() + 3);
+                        g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        g.renderFakeItem(stackFactory.getStackForSlimefun(bp.parent1Key(), 1), pr.x() + 2, pr.y() + 3);
+                        g.drawString(this.font, "+", pr.x() + 19, pr.y() + 7, p.textMuted(), p.textShadow());
+                        g.renderFakeItem(stackFactory.getStackForSlimefun(bp.parent2Key(), 1), pr.x() + 26, pr.y() + 3);
                         PlantEntry ep1 = breeding.byKey(bp.parent1Key());
                         PlantEntry ep2 = breeding.byKey(bp.parent2Key());
                         String label = (ep1 != null ? ep1.shortName() : bp.parent1Key()) + " + "
                                 + (ep2 != null ? ep2.shortName() : bp.parent2Key());
-                        g.text(this.font, this.font.plainSubstrByWidth(label, Math.max(24, pr.w() - 48)),
+                        g.drawString(this.font, this.font.plainSubstrByWidth(label, Math.max(24, pr.w() - 48)),
                                 pr.x() + 45, pr.y() + 7, p.accentText(), p.textShadow());
                     }
                     curY += LINEAGE_ROW_H;
@@ -493,7 +493,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
             BreedingChain chain = breeding.breedingChainFor(sel.itemKey());
             if (chain != null && !chain.steps().isEmpty()) {
-                g.text(this.font, "Chain T0->Target (" + chain.requiredStarters().size() + " starters, "
+                g.drawString(this.font, "Chain T0->Target (" + chain.requiredStarters().size() + " starters, "
                         + chain.steps().size() + " steps):", innerX, curY, p.infoText(), p.textShadow());
                 curY += LINEAGE_HDR_H;
                 for (int i = 0; i < chain.steps().size(); i++) {
@@ -507,10 +507,10 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredHint = "Left-Click: Select plant | Right-Click: Cross in Breeder";
                         }
                         g.fill(sr.x(), sr.y(), sr.x() + sr.w(), sr.y() + sr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(sr.x(), sr.y(), sr.w(), sr.h(), hov ? p.selectedBorder() : p.slotBorder());
-                        g.fakeItem(stackFactory.getStackForSlimefun(cs.child().itemKey(), 1), sr.x() + 2, sr.y() + 3);
+                        g.renderOutline(sr.x(), sr.y(), sr.w(), sr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        g.renderFakeItem(stackFactory.getStackForSlimefun(cs.child().itemKey(), 1), sr.x() + 2, sr.y() + 3);
                         String txt = (i + 1) + ". " + cs.parent1().shortName() + " + " + cs.parent2().shortName() + " -> " + cs.child().shortName();
-                        g.text(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, sr.w() - 24)),
+                        g.drawString(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, sr.w() - 24)),
                                 sr.x() + 21, sr.y() + 7, p.textPrimary(), p.textShadow());
                     }
                     curY += LINEAGE_ROW_H;
@@ -520,7 +520,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
             List<BreedingRule> children = breeding.rulesUsingParent(sel.itemKey());
             if (!children.isEmpty()) {
-                g.text(this.font, "Used To Breed (" + children.size() + " children):", innerX, curY, p.infoText(), p.textShadow());
+                g.drawString(this.font, "Used To Breed (" + children.size() + " children):", innerX, curY, p.infoText(), p.textShadow());
                 curY += LINEAGE_HDR_H;
                 for (BreedingRule cr : children) {
                     Rect rr = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
@@ -534,11 +534,11 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredHint = "Left-Click: Inspect " + child.shortName() + " | Right-Click: Cross in Breeder";
                         }
                         g.fill(rr.x(), rr.y(), rr.x() + rr.w(), rr.y() + rr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(rr.x(), rr.y(), rr.w(), rr.h(), hov ? p.selectedBorder() : p.slotBorder());
-                        g.fakeItem(stackFactory.getStackForSlimefun(child.itemKey(), 1), rr.x() + 2, rr.y() + 3);
+                        g.renderOutline(rr.x(), rr.y(), rr.w(), rr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        g.renderFakeItem(stackFactory.getStackForSlimefun(child.itemKey(), 1), rr.x() + 2, rr.y() + 3);
                         String txt = "+ " + (mate != null ? mate.shortName() : cr.otherParent(sel.itemKey()))
                                 + " -> " + child.shortName() + " (T" + child.tier() + ")";
-                        g.text(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, rr.w() - 24)),
+                        g.drawString(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, rr.w() - 24)),
                                 rr.x() + 21, rr.y() + 7, p.okColor(), p.textShadow());
                     }
                     curY += LINEAGE_ROW_H;
@@ -571,7 +571,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         }
     }
 
-    private void renderBreederTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderBreederTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         int hoveredStatRow = -1;
         int hoveredStatCol = -1;
         for (int row = 0; row < 2; row++) {
@@ -581,13 +581,13 @@ public final class CultivationBreedingWikiScreen extends Screen {
             PlantEntry pe = breeding.byKey(pk);
 
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), p.headerBg());
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
 
-            g.text(this.font, row == 0 ? "P1:" : "P2:", pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
+            g.drawString(this.font, row == 0 ? "P1:" : "P2:", pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
             if (pe != null) {
-                g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), pr.x() + 22, pr.y() + 1);
+                g.renderFakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), pr.x() + 22, pr.y() + 1);
                 String lbl = pe.shortName() + " (T" + pe.tier() + ")";
-                g.text(this.font, this.font.plainSubstrByWidth(lbl, pr.w() - 95),
+                g.drawString(this.font, this.font.plainSubstrByWidth(lbl, pr.w() - 95),
                         pr.x() + 41, pr.y() + 5, p.textPrimary(), p.textShadow());
             }
             drawBtn(g, p, parentResetStatsBtnRect(row), "1/1", mouseX, mouseY, p.textMuted());
@@ -606,7 +606,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 int fg = maxed ? p.accentText() : (vals[si] >= 5 ? p.okColor() : p.infoText());
                 g.fill(pill.x(), pill.y(), pill.x() + pill.w(), pill.y() + pill.h(),
                         hov ? p.slotHoverBg() : (maxed ? p.selectedBg() : p.slotBg()));
-                g.outline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
+                g.renderOutline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, statNames[si] + vals[si] + "/10",
                         pill.x() + pill.w() / 2, pill.y() + 3, fg, p.textShadow());
             }
@@ -621,21 +621,21 @@ public final class CultivationBreedingWikiScreen extends Screen {
                     + " | Mut " + CultivationBreeding.formatPercent(crossResult.cropSticksMutateChance())
                     + " | Prop " + CultivationBreeding.formatSeconds(crossResult.propagationSeconds());
             int sumX = maxBothBtnRect().x() + maxBothBtnRect().w() + 6;
-            g.text(this.font, this.font.plainSubstrByWidth(summary, Math.max(40, boxX + boxW - 8 - sumX)),
+            g.drawString(this.font, this.font.plainSubstrByWidth(summary, Math.max(40, boxX + boxW - 8 - sumX)),
                     sumX, swapBtnRect().y() + 4, p.infoText(), p.textShadow());
         }
 
         Rect resArea = breederResultListRect();
         g.fill(resArea.x(), resArea.y(), resArea.x() + resArea.w(), resArea.y() + resArea.h(), p.headerBg());
-        g.outline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
+        g.renderOutline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
 
         int hdrY = breederTableHdrY();
         int outCount = crossResult != null ? crossResult.outcomes().size() : 0;
-        g.text(this.font, "Outcomes (" + outCount + ")", resArea.x() + 4, hdrY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "Outcomes (" + outCount + ")", resArea.x() + 4, hdrY, p.accentText(), p.textShadow());
         int propColX = resArea.x() + resArea.w() - 42;
         int cropColX = propColX - 46;
-        g.text(this.font, "Crop %", cropColX, hdrY, p.textMuted(), p.textShadow());
-        g.text(this.font, "Prop %", propColX, hdrY, p.textMuted(), p.textShadow());
+        g.drawString(this.font, "Crop %", cropColX, hdrY, p.textMuted(), p.textShadow());
+        g.drawString(this.font, "Prop %", propColX, hdrY, p.textMuted(), p.textShadow());
 
         OffspringOutcome hoveredOutcome = null;
         g.enableScissor(resArea.x() + 1, resArea.y() + 1, resArea.x() + resArea.w() - 1, resArea.y() + resArea.h() - 1);
@@ -660,27 +660,27 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 }
                 g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(), hov ? p.slotHoverBg() : p.slotBg());
                 if (hov) {
-                    g.outline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
+                    g.renderOutline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
                 }
                 PlantEntry pe = oc.plant();
-                g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), row.x() + 2, row.y() + 1);
+                g.renderFakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), row.x() + 2, row.y() + 1);
                 String role = oc.isChild() ? "CHILD " : (oc.mutatesStats() ? "SPREAD " : "COPY ");
                 String nameStr = role + pe.shortName() + " (T" + pe.tier() + ")";
                 int maxNameW = Math.max(30, cropColX - (row.x() + 22));
-                g.text(this.font, this.font.plainSubstrByWidth(nameStr, maxNameW),
+                g.drawString(this.font, this.font.plainSubstrByWidth(nameStr, maxNameW),
                         row.x() + 21, row.y() + 5, oc.isChild() ? p.accentText() : p.textPrimary(), p.textShadow());
 
                 String cropStr = oc.cropSticksChance() > 1e-12 ? CultivationBreeding.formatPercent(oc.cropSticksChance()) : "-";
                 String propStr = oc.propagationChance() > 1e-12 ? CultivationBreeding.formatPercent(oc.propagationChance()) : "-";
-                g.text(this.font, cropStr, cropColX, row.y() + 5,
+                g.drawString(this.font, cropStr, cropColX, row.y() + 5,
                         oc.cropSticksChance() > 1e-12 ? p.okColor() : p.textMuted(), p.textShadow());
-                g.text(this.font, propStr, propColX, row.y() + 5,
+                g.drawString(this.font, propStr, propColX, row.y() + 5,
                         oc.propagationChance() > 1e-12 ? p.infoText() : p.textMuted(), p.textShadow());
             }
             if (crossResult.cropSticksNoSpawnChance() > 1e-12) {
                 int fy = resArea.y() + 4 + list.size() * OUTCOME_ROW_H - breederScroll;
                 if (fy + 12 >= resArea.y() && fy <= resArea.y() + resArea.h()) {
-                    g.text(this.font, "Crop Sticks Fail / No Spawn: "
+                    g.drawString(this.font, "Crop Sticks Fail / No Spawn: "
                                     + CultivationBreeding.formatPercent(crossResult.cropSticksNoSpawnChance()),
                             resArea.x() + 6, fy, p.dangerText(), p.textShadow());
                 }
@@ -719,10 +719,10 @@ public final class CultivationBreedingWikiScreen extends Screen {
         }
     }
 
-    private void drawBtn(GuiGraphicsExtractor g, Palette p, Rect r, String label, int mx, int my, int textColor) {
+    private void drawBtn(GuiGraphics g, Palette p, Rect r, String label, int mx, int my, int textColor) {
         boolean hov = r.contains(mx, my);
         g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
+        g.renderOutline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, textColor, p.textShadow());
     }
 

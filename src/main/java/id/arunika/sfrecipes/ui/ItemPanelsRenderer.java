@@ -15,7 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
@@ -144,7 +144,7 @@ public final class ItemPanelsRenderer {
     }
 
     public void render(
-            GuiGraphicsExtractor graphics,
+            GuiGraphics graphics,
             Font font,
             int screenW,
             int screenH,
@@ -210,7 +210,7 @@ public final class ItemPanelsRenderer {
     }
 
     private void renderRightPanel(
-            GuiGraphicsExtractor g,
+            GuiGraphics g,
             Font font,
             Palette p,
             PanelLayout lay,
@@ -254,22 +254,22 @@ public final class ItemPanelsRenderer {
             boolean hovered = slot.contains(mouseX, mouseY);
             drawOverlaySlot(g, p, slot, hovered, trans);
             ItemStack stack = stackFactory.getStackForSlimefun(filtered.get(i).key(), 1);
-            g.fakeItem(stack, slot.x() + 1, slot.y() + 1);
+            g.renderFakeItem(stack, slot.x() + 1, slot.y() + 1);
         }
 
         // Footer search box
         Rect sb = lay.searchBar();
         g.fill(sb.x(), sb.y(), sb.x() + sb.w(), sb.y() + sb.h(), trans ? p.transparentSearchBg() : p.searchBg());
-        g.outline(sb.x(), sb.y(), sb.w(), sb.h(), isSearchFocused() ? p.searchFocusBorder() : (trans ? 0x88555D6E : p.panelBorder()));
+        g.renderOutline(sb.x(), sb.y(), sb.w(), sb.h(), isSearchFocused() ? p.searchFocusBorder() : (trans ? 0x88555D6E : p.panelBorder()));
         g.enableScissor(sb.x() + 2, sb.y() + 1, sb.x() + sb.w() - 2, sb.y() + sb.h() - 1);
         searchBox.setRectangle(Math.max(10, sb.w() - 6), 10, sb.x() + 3, sb.y() + 4);
-        searchBox.extractRenderState(g, mouseX, mouseY, tickDelta);
+        searchBox.render(g, mouseX, mouseY, tickDelta);
         g.disableScissor();
 
         drawHeaderButton(g, font, p, lay.clearBtn(), "x", mouseX, mouseY, trans);
     }
 
-    private void renderLeftPanel(GuiGraphicsExtractor g, Font font, Palette p, PanelLayout lay, int mouseX, int mouseY) {
+    private void renderLeftPanel(GuiGraphics g, Font font, Palette p, PanelLayout lay, int mouseX, int mouseY) {
         boolean trans = config.transparentOverlay;
         if (!trans) {
             drawPanelBox(g, p, lay.panel(), lay.header());
@@ -302,11 +302,11 @@ public final class ItemPanelsRenderer {
             ItemStack stack = key.startsWith("minecraft:")
                     ? stackFactory.getStackForVanilla(key, 1)
                     : stackFactory.getStackForSlimefun(key, 1);
-            g.fakeItem(stack, slot.x() + 1, slot.y() + 1);
+            g.renderFakeItem(stack, slot.x() + 1, slot.y() + 1);
         }
     }
 
-    private void renderFilterTabs(GuiGraphicsExtractor g, Font font, Palette p, Rect tabBar, int mouseX, int mouseY) {
+    private void renderFilterTabs(GuiGraphics g, Font font, Palette p, Rect tabBar, int mouseX, int mouseY) {
         List<FilterTab> tabs = index.filterTabs();
         List<Rect> rects = OverlayLayout.computeTabRects(tabBar, tabs.size());
         String activeId = activeAddonId();
@@ -322,15 +322,15 @@ public final class ItemPanelsRenderer {
                 int bg = active ? 0x88141A24 : (hov ? p.transparentBtnHover() : 0x38000000);
                 g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), bg);
                 if (active) {
-                    g.outline(r.x(), r.y(), r.w(), r.h(), 0xBBFACC15);
+                    g.renderOutline(r.x(), r.y(), r.w(), r.h(), 0xBBFACC15);
                     g.fill(r.x() + 1, r.y() + r.h() - 2, r.x() + r.w() - 1, r.y() + r.h() - 1, 0xFFFACC15);
                 } else if (hov) {
-                    g.outline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
+                    g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
                 }
             } else {
                 int bg = active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg());
                 g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), bg);
-                g.outline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
+                g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
                 if (active && p.topAccent() != 0) {
                     g.fill(r.x() + 1, r.y() + r.h() - 2, r.x() + r.w() - 1, r.y() + r.h() - 1, p.topAccent());
                 }
@@ -341,13 +341,13 @@ public final class ItemPanelsRenderer {
             boolean shadow = trans || p.textShadow();
 
             if (r.w() >= 40) {
-                g.fakeItem(icon, r.x() + 2, r.y() + 1);
+                g.renderFakeItem(icon, r.x() + 2, r.y() + 1);
                 int labelX = r.x() + 20;
                 int maxLabelW = Math.max(8, r.x() + r.w() - labelX - 2);
                 String lbl = font.plainSubstrByWidth(tab.shortLabel(), maxLabelW);
-                g.text(font, lbl, labelX, r.y() + 5, fg, shadow);
+                g.drawString(font, lbl, labelX, r.y() + 5, fg, shadow);
             } else {
-                g.fakeItem(icon, r.x() + (r.w() - 16) / 2, r.y() + 1);
+                g.renderFakeItem(icon, r.x() + (r.w() - 16) / 2, r.y() + 1);
             }
         }
     }
@@ -366,7 +366,7 @@ public final class ItemPanelsRenderer {
         return null;
     }
 
-    public static void drawPanelBox(GuiGraphicsExtractor g, Palette p, Rect panel, Rect header) {
+    public static void drawPanelBox(GuiGraphics g, Palette p, Rect panel, Rect header) {
         if (p.hardShadow() != 0) {
             g.fill(panel.x() + 2, panel.y() + 2, panel.x() + panel.w() + 2, panel.y() + panel.h() + 2, p.hardShadow());
         }
@@ -377,17 +377,17 @@ public final class ItemPanelsRenderer {
         if (p.topAccent() != 0) {
             g.fill(panel.x() + 1, panel.y() + 1, panel.x() + panel.w() - 1, panel.y() + 3, p.topAccent());
         }
-        g.outline(panel.x(), panel.y(), panel.w(), panel.h(), p.panelBorder());
+        g.renderOutline(panel.x(), panel.y(), panel.w(), panel.h(), p.panelBorder());
     }
 
-    public static void drawSmallButton(GuiGraphicsExtractor g, Font font, Palette p, Rect r, String label, int mx, int my) {
+    public static void drawSmallButton(GuiGraphics g, Font font, Palette p, Rect r, String label, int mx, int my) {
         boolean hov = r.contains(mx, my);
         g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
+        g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
         drawCenteredLabel(g, font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, p.textPrimary(), p.textShadow());
     }
 
-    private static void drawHeaderButton(GuiGraphicsExtractor g, Font font, Palette p, Rect r, String label, int mx, int my, boolean transparent) {
+    private static void drawHeaderButton(GuiGraphics g, Font font, Palette p, Rect r, String label, int mx, int my, boolean transparent) {
         if (!transparent) {
             drawSmallButton(g, font, p, r, label, mx, my);
             return;
@@ -395,37 +395,37 @@ public final class ItemPanelsRenderer {
         boolean hov = r.contains(mx, my);
         g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.transparentBtnHover() : p.transparentBtnBg());
         if (hov) {
-            g.outline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
+            g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
         }
         int fg = hov ? 0xFFFFFFFF : 0xFFE5E7EB;
         drawCenteredLabel(g, font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, fg, true);
     }
 
-    private static void drawOverlaySlot(GuiGraphicsExtractor g, Palette p, Rect slot, boolean hovered, boolean transparent) {
+    private static void drawOverlaySlot(GuiGraphics g, Palette p, Rect slot, boolean hovered, boolean transparent) {
         if (transparent) {
             if (hovered) {
                 g.fill(slot.x(), slot.y(), slot.x() + slot.w(), slot.y() + slot.h(), p.slotHoverBg());
-                g.outline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
+                g.renderOutline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
             }
             return;
         }
         g.fill(slot.x(), slot.y(), slot.x() + slot.w(), slot.y() + slot.h(), hovered ? p.slotHoverBg() : p.slotBg());
         if (hovered) {
-            g.outline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
+            g.renderOutline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
         }
     }
 
-    public static void drawCenteredLabel(GuiGraphicsExtractor g, Font font, String text, int cx, int y, int color, boolean shadow) {
+    public static void drawCenteredLabel(GuiGraphics g, Font font, String text, int cx, int y, int color, boolean shadow) {
         int w = font.width(text);
-        g.text(font, text, cx - w / 2, y, color, shadow);
+        g.drawString(font, text, cx - w / 2, y, color, shadow);
     }
 
-    public static void drawCenteredLabel(GuiGraphicsExtractor g, Font font, Component text, int cx, int y, int color, boolean shadow) {
+    public static void drawCenteredLabel(GuiGraphics g, Font font, Component text, int cx, int y, int color, boolean shadow) {
         int w = font.width(text);
-        g.text(font, text, cx - w / 2, y, color, shadow);
+        g.drawString(font, text, cx - w / 2, y, color, shadow);
     }
 
-    public void renderItemTooltip(GuiGraphicsExtractor g, Font font, ItemStack stack, String itemKey, int mx, int my) {
+    public void renderItemTooltip(GuiGraphics g, Font font, ItemStack stack, String itemKey, int mx, int my) {
         var sf = index.getItem(itemKey);
         List<Component> lines = new ArrayList<>();
         lines.add(SlimefunStackFactory.tooltipTitle(stack, sf));

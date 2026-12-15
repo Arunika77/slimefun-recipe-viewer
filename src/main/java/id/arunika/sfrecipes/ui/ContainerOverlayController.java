@@ -18,7 +18,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Attaches the JEI-style Slimefun item list, search bar, and bookmarks panel
@@ -42,6 +43,7 @@ public final class ContainerOverlayController {
     public static final Identifier LATE_PHASE = Identifier.fromNamespaceAndPath(
             SlimefunRecipeViewerClient.MOD_ID, "late");
 
+    private static final Map<Screen, ContainerOverlayController> CONTROLLERS = new WeakHashMap<>();
     private static ContainerOverlayController activeTrackedController = null;
 
     private final Minecraft client;
@@ -136,19 +138,26 @@ public final class ContainerOverlayController {
             SlimefunStackFactory stackFactory
     ) {
         ContainerOverlayController controller = new ContainerOverlayController(client, screen, index, stackFactory);
+        CONTROLLERS.put(screen, controller);
         controller.registerEvents();
+    }
+
+    public static boolean dispatchCharTyped(AbstractContainerScreen<?> screen, CharacterEvent event) {
+        ContainerOverlayController controller = CONTROLLERS.get(screen);
+        return controller != null && controller.panels.handleCharTyped(event, screen);
     }
 
     private void registerEvents() {
         ((ScreenWidgetInvoker) screen).sfrecipes$addWidget(panels.getSearchBox());
 
-        // Render after screen extract (in LATE phase so ChestSearch bar stays unobstructed)
-        var afterFg = ScreenEvents.afterExtract(screen);
+        // Render after screen render (in LATE phase so ChestSearch bar stays unobstructed)
+        var afterFg = ScreenEvents.afterRender(screen);
         afterFg.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
         afterFg.register(LATE_PHASE, this::onAfterExtract);
 
         ScreenEvents.remove(screen).register(s -> {
             syncIfTracked(true);
+            CONTROLLERS.remove(s);
             if (activeTrackedController == this) {
                 activeTrackedController = null;
             }
@@ -160,10 +169,6 @@ public final class ContainerOverlayController {
         allowKey.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
         allowKey.register(LATE_PHASE, this::onAllowKeyPress);
 
-        var allowChar = ScreenKeyboardEvents.allowCharType(screen);
-        allowChar.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
-        allowChar.register(LATE_PHASE, this::onAllowCharType);
-
         var allowClick = ScreenMouseEvents.allowMouseClick(screen);
         allowClick.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
         allowClick.register(LATE_PHASE, this::onAllowMouseClick);
@@ -173,7 +178,7 @@ public final class ContainerOverlayController {
         allowScroll.register(LATE_PHASE, this::onAllowMouseScroll);
     }
 
-    private void onAfterExtract(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    private void onAfterExtract(Screen s, GuiGraphics graphics, int mouseX, int mouseY, float tickDelta) {
         int cLeft = accessor.sfrecipes$getLeftPos();
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
@@ -196,7 +201,7 @@ public final class ContainerOverlayController {
                         config.plannerUseTrackedChest
                                 ? (hovMain ? p.infoBgHover() : p.infoBg())
                                 : (hovMain ? p.buttonHoverBg() : p.buttonBg()));
-                graphics.outline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
+                graphics.renderOutline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
                         config.plannerUseTrackedChest ? p.infoText() : p.panelBorder());
                 String lbl = config.plannerUseTrackedChest
                         ? "Tracked Chest: " + TrackedChestState.totalItemCount(config) + " items"
@@ -207,7 +212,7 @@ public final class ContainerOverlayController {
 
                 graphics.fill(untrackBtnRect.x(), untrackBtnRect.y(), untrackBtnRect.x() + untrackBtnRect.w(), untrackBtnRect.y() + untrackBtnRect.h(),
                         hovUntrack ? p.buttonHoverBg() : p.buttonBg());
-                graphics.outline(untrackBtnRect.x(), untrackBtnRect.y(), untrackBtnRect.w(), untrackBtnRect.h(),
+                graphics.renderOutline(untrackBtnRect.x(), untrackBtnRect.y(), untrackBtnRect.w(), untrackBtnRect.h(),
                         hovUntrack ? p.dangerText() : p.panelBorder());
                 ItemPanelsRenderer.drawCenteredLabel(graphics, font, "x",
                         untrackBtnRect.x() + untrackBtnRect.w() / 2, untrackBtnRect.y() + 3,
@@ -234,7 +239,7 @@ public final class ContainerOverlayController {
                 boolean hov = trackBtnRect.contains(mouseX, mouseY);
                 graphics.fill(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.x() + trackBtnRect.w(), trackBtnRect.y() + trackBtnRect.h(),
                         hov ? p.buttonHoverBg() : p.buttonBg());
-                graphics.outline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
+                graphics.renderOutline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
                         hov ? p.slotHoverBorder() : p.panelBorder());
                 ItemPanelsRenderer.drawCenteredLabel(graphics, font, "Track This Chest",
                         trackBtnRect.x() + trackBtnRect.w() / 2, trackBtnRect.y() + 3,
@@ -334,10 +339,6 @@ public final class ContainerOverlayController {
         }
         openRecipeViewer(hoveredKey, wantUses);
         return false;
-    }
-
-    private boolean onAllowCharType(Screen s, CharacterEvent event) {
-        return !panels.handleCharTyped(event, screen);
     }
 
     private String resolveHoveredItemKey() {

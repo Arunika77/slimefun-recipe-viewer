@@ -12,7 +12,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -172,8 +172,8 @@ public final class GceGeneticsWikiScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float tickDelta) {
+        super.render(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
@@ -189,8 +189,8 @@ public final class GceGeneticsWikiScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtn, "x", mouseX, mouseY);
 
         ItemStack chickIcon = stackFactory.getStackForSlimefun("GCE_POCKET_CHICKEN", 1);
-        g.fakeItem(chickIcon, boxX + 25, boxY + 5);
-        g.text(this.font, "GCE Genetics Wiki", boxX + 44, boxY + 9, p.accentText(), p.textShadow());
+        g.renderFakeItem(chickIcon, boxX + 25, boxY + 5);
+        g.drawString(this.font, "GCE Genetics Wiki", boxX + 44, boxY + 9, p.accentText(), p.textShadow());
 
         // Mode tabs: Guide | Tree (64) | Punnett
         WikiTab[] tabVals = WikiTab.values();
@@ -201,7 +201,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             boolean hov = tr.contains(mouseX, mouseY);
             g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
             if (active) {
                 g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
             }
@@ -221,7 +221,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             case TREE -> "Click Chicken: Inspect  |  Click Pair -> Load into Punnett Calculator";
             case PUNNETT -> "Click Gene Pill (BB/Bb/bb) to cycle  |  Right Panel: L=P1, R=P2";
         };
-        g.text(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
+        g.drawString(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
                 boxX + 7, boxY + boxH - 12, p.hintColor(), p.textShadow());
 
         // Right/Left JEI hover tooltip
@@ -238,10 +238,10 @@ public final class GceGeneticsWikiScreen extends Screen {
         }
     }
 
-    private void renderGuideTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderGuideTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         Rect body = bodyRect();
         g.fill(body.x(), body.y(), body.x() + body.w(), body.y() + body.h(), p.headerBg());
-        g.outline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
+        g.renderOutline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
 
         g.enableScissor(body.x() + 1, body.y() + 1, body.x() + body.w() - 1, body.y() + body.h() - 1);
         int curY = body.y() + 5 - guideScroll;
@@ -249,7 +249,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         int innerW = body.w() - 12;
 
         // Section 1: 6 Base Alleles
-        g.text(this.font, "1. Base Recessive Alleles (Tier 1 Foundation)", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "1. Base Recessive Alleles (Tier 1 Foundation)", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
 
         ChickenEntry hoveredAllele = null;
@@ -264,18 +264,18 @@ public final class GceGeneticsWikiScreen extends Screen {
                 hoveredAllele = ce;
             }
             g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), hov ? p.slotHoverBg() : p.slotBg());
-            g.outline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
+            g.renderOutline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
             if (ce != null) {
-                g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), cr.x() + 2, cr.y() + 2);
+                g.renderFakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), cr.x() + 2, cr.y() + 2);
                 String lbl = GceGenetics.ALLELES[i] + " (" + GceGenetics.formatGene(i, GceGenetics.STATE_REC) + ") - " + GceGenetics.ALLELE_NAMES[i];
-                g.text(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
+                g.drawString(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
                         cr.x() + 21, cr.y() + 6, p.accentText(), p.textShadow());
             }
         }
         curY += 3 * ALLELE_CARD_H + 8;
 
         // Section 2: Rules
-        g.text(this.font, "2. Mendelian Rules", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "2. Mendelian Rules", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "6 genes (b c d f s w): BB = pure dom, Bb = carrier, bb = active recessive.",
@@ -285,7 +285,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         curY += 6;
 
         // Section 3: Progression
-        g.text(this.font, "3. Breeding Workflow (Tier 0 -> Tier 6)", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "3. Breeding Workflow (Tier 0 -> Tier 6)", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "1. Capture wild chickens (Chicken Net) -> 2. Genetic Sequencer (60 J/s, 30s).",
@@ -296,7 +296,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         curY += 6;
 
         // Section 4: Excitation Speed
-        g.text(this.font, "4. Excitation Speed & MyBezo Compressed Chambers", innerX, curY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "4. Excitation Speed & MyBezo Compressed Chambers", innerX, curY, p.accentText(), p.textShadow());
         curY += 14;
         drawWrappedBullets(g, innerX, curY, innerW, List.of(
                 "Time = max(1, (14 + Tier - 2 * PureDomPairs) / Speed). Purify BB to save 2s/pair!",
@@ -315,12 +315,12 @@ public final class GceGeneticsWikiScreen extends Screen {
         }
     }
 
-    private int drawWrappedBullets(GuiGraphicsExtractor g, int x, int startY, int maxW, List<String> lines, Palette p) {
+    private int drawWrappedBullets(GuiGraphics g, int x, int startY, int maxW, List<String> lines, Palette p) {
         int y = startY;
         for (String line : lines) {
             List<FormattedCharSequence> wrapped = this.font.split(Component.literal(line), Math.max(80, maxW));
             for (FormattedCharSequence seq : wrapped) {
-                g.text(this.font, seq, x, y, p.textPrimary(), p.textShadow());
+                g.drawString(this.font, seq, x, y, p.textPrimary(), p.textShadow());
                 y += 11;
             }
             y += 2;
@@ -328,7 +328,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         return y;
     }
 
-    private void renderTreeTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderTreeTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         // Tier filter bar (All, T0..T6)
         for (int idx = 0; idx < 8; idx++) {
             int filterVal = idx == 0 ? -1 : idx - 1;
@@ -337,7 +337,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             boolean hov = pr.contains(mouseX, mouseY);
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
                     active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = filterVal < 0 ? "All" : "T" + filterVal;
             ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
                     active ? p.accentText() : p.textPrimary(), p.textShadow());
@@ -346,7 +346,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         // Left: Chicken list
         Rect listArea = treeListRect();
         g.fill(listArea.x(), listArea.y(), listArea.x() + listArea.w(), listArea.y() + listArea.h(), p.headerBg());
-        g.outline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
+        g.renderOutline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
 
         List<ChickenEntry> list = genetics.chickensByTier(tierFilter);
         ChickenEntry hoveredEntry = null;
@@ -366,18 +366,18 @@ public final class GceGeneticsWikiScreen extends Screen {
             g.fill(rowRect.x(), rowRect.y(), rowRect.x() + rowRect.w(), rowRect.y() + rowRect.h(),
                     sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
             if (sel || hov) {
-                g.outline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
+                g.renderOutline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
             }
 
-            g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
+            g.renderFakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
             String badge = "T" + ce.tier();
             int badgeW = this.font.width(badge);
-            g.text(this.font, badge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 5,
+            g.drawString(this.font, badge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 5,
                     ce.tier() == 6 ? p.accentText() : p.textMuted(), p.textShadow());
 
             int maxNameW = Math.max(24, rowRect.w() - badgeW - 26);
             String shortName = ce.displayName().replace(" Chicken", "");
-            g.text(this.font, this.font.plainSubstrByWidth(shortName, maxNameW),
+            g.drawString(this.font, this.font.plainSubstrByWidth(shortName, maxNameW),
                     rowRect.x() + 20, rowRect.y() + 5, sel ? p.accentText() : p.textPrimary(), p.textShadow());
         }
         g.disableScissor();
@@ -385,33 +385,33 @@ public final class GceGeneticsWikiScreen extends Screen {
         // Right: Selected Chicken Inspector + Optimal Breeding Pairs
         Rect insp = treeInspectorRect();
         g.fill(insp.x(), insp.y(), insp.x() + insp.w(), insp.y() + insp.h(), p.headerBg());
-        g.outline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
+        g.renderOutline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
 
         ChickenEntry sel = genetics.byTyping(selectedTyping);
         if (sel != null) {
-            g.fakeItem(stackFactory.getStackForSlimefun(sel.itemKey(), 1), insp.x() + 4, insp.y() + 4);
-            g.text(this.font, this.font.plainSubstrByWidth(sel.displayName(), insp.w() - 26),
+            g.renderFakeItem(stackFactory.getStackForSlimefun(sel.itemKey(), 1), insp.x() + 4, insp.y() + 4);
+            g.drawString(this.font, this.font.plainSubstrByWidth(sel.displayName(), insp.w() - 26),
                     insp.x() + 23, insp.y() + 5, p.accentText(), p.textShadow());
-            g.text(this.font, this.font.plainSubstrByWidth("Produces: " + sel.productName(), insp.w() - 26),
+            g.drawString(this.font, this.font.plainSubstrByWidth("Produces: " + sel.productName(), insp.w() - 26),
                     insp.x() + 23, insp.y() + 15, p.textPrimary(), p.textShadow());
 
             // Color-coded DNA line
             int dnaX = insp.x() + 5;
             int dnaY = insp.y() + 26;
-            g.text(this.font, "DNA: ", dnaX, dnaY, p.textMuted(), p.textShadow());
+            g.drawString(this.font, "DNA: ", dnaX, dnaY, p.textMuted(), p.textShadow());
             int cx = dnaX + this.font.width("DNA: ");
             int[] states = GceGenetics.pureStatesForTyping(sel.typing());
             for (int gi = 0; gi < 6; gi++) {
                 String tok = GceGenetics.formatGene(gi, states[gi]);
                 int col = states[gi] == GceGenetics.STATE_REC ? p.accentText() : p.textMuted();
-                g.text(this.font, tok, cx, dnaY, col, p.textShadow());
+                g.drawString(this.font, tok, cx, dnaY, col, p.textShadow());
                 cx += this.font.width(tok);
             }
             String tierInfo = " (T" + sel.tier() + ")";
-            g.text(this.font, tierInfo, cx, dnaY, p.infoText(), p.textShadow());
+            g.drawString(this.font, tierInfo, cx, dnaY, p.infoText(), p.textShadow());
 
             String spdStr = "Pure Speed: " + sel.pureSecT1() + "s (T1) / " + sel.pureSecT2() + "s / " + sel.pureSecT3() + "s";
-            g.text(this.font, this.font.plainSubstrByWidth(spdStr, insp.w() - 10),
+            g.drawString(this.font, this.font.plainSubstrByWidth(spdStr, insp.w() - 10),
                     insp.x() + 5, insp.y() + 37, p.textMuted(), p.textShadow());
 
             // Action buttons: Recipes | Set P1 | Set P2
@@ -423,7 +423,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         // Optimal Breeding Pairs viewport
         Rect pairsArea = treePairsRect();
         g.fill(pairsArea.x(), pairsArea.y(), pairsArea.x() + pairsArea.w(), pairsArea.y() + pairsArea.h(), p.panelBg());
-        g.outline(pairsArea.x(), pairsArea.y(), pairsArea.w(), pairsArea.h(), p.panelBorder());
+        g.renderOutline(pairsArea.x(), pairsArea.y(), pairsArea.w(), pairsArea.h(), p.panelBorder());
 
         BreedingPair hoveredPair = null;
         if (sel != null) {
@@ -449,7 +449,7 @@ public final class GceGeneticsWikiScreen extends Screen {
                 ), p);
             } else {
                 List<BreedingPair> pairs = genetics.optimalPairsFor(sel.typing());
-                g.text(this.font, "Optimal Parents (" + pairs.size() + " pairs) - Click to Cross:",
+                g.drawString(this.font, "Optimal Parents (" + pairs.size() + " pairs) - Click to Cross:",
                         pairsArea.x() + 4, pairsArea.y() + 3 - pairsScroll, p.infoText(), p.textShadow());
 
                 for (int i = 0; i < pairs.size(); i++) {
@@ -464,19 +464,19 @@ public final class GceGeneticsWikiScreen extends Screen {
                         hoveredPair = bp;
                     }
                     g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                    g.outline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                    g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
 
-                    g.fakeItem(stackFactory.getStackForSlimefun(bp.parent1().itemKey(), 1), pr.x() + 2, pr.y() + 4);
-                    g.text(this.font, "+", pr.x() + 19, pr.y() + 8, p.textMuted(), p.textShadow());
-                    g.fakeItem(stackFactory.getStackForSlimefun(bp.parent2().itemKey(), 1), pr.x() + 26, pr.y() + 4);
+                    g.renderFakeItem(stackFactory.getStackForSlimefun(bp.parent1().itemKey(), 1), pr.x() + 2, pr.y() + 4);
+                    g.drawString(this.font, "+", pr.x() + 19, pr.y() + 8, p.textMuted(), p.textShadow());
+                    g.renderFakeItem(stackFactory.getStackForSlimefun(bp.parent2().itemKey(), 1), pr.x() + 26, pr.y() + 4);
 
                     String p1Short = bp.parent1().displayName().replace(" Chicken", "");
                     String p2Short = bp.parent2().displayName().replace(" Chicken", "");
                     int textX = pr.x() + 45;
                     int maxW = Math.max(30, pr.x() + pr.w() - textX - 3);
-                    g.text(this.font, this.font.plainSubstrByWidth(p1Short + " + " + p2Short, maxW),
+                    g.drawString(this.font, this.font.plainSubstrByWidth(p1Short + " + " + p2Short, maxW),
                             textX, pr.y() + 3, p.accentText(), p.textShadow());
-                    g.text(this.font, this.font.plainSubstrByWidth("F1: " + bp.f1Dna() + " | F2: 6.25%", maxW),
+                    g.drawString(this.font, this.font.plainSubstrByWidth("F1: " + bp.f1Dna() + " | F2: 6.25%", maxW),
                             textX, pr.y() + 13, p.textMuted(), p.textShadow());
                 }
             }
@@ -500,7 +500,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         }
     }
 
-    private void renderPunnettTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
+    private void renderPunnettTab(GuiGraphics g, Palette p, int mouseX, int mouseY) {
         // Parent 1 & Parent 2 editors
         int hoveredGeneRow = -1;
         int hoveredGeneCol = -1;
@@ -508,16 +508,16 @@ public final class GceGeneticsWikiScreen extends Screen {
             Rect pr = parentBoxRect(row);
             int[] states = row == 0 ? p1States : p2States;
             g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), p.headerBg());
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
+            g.renderOutline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
 
             int typing = GceGenetics.typingFromStates(states);
             ChickenEntry ce = genetics.byTyping(typing);
             String tag = row == 0 ? "P1:" : "P2:";
-            g.text(this.font, tag, pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
+            g.drawString(this.font, tag, pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
             if (ce != null) {
-                g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), pr.x() + 22, pr.y() + 1);
+                g.renderFakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), pr.x() + 22, pr.y() + 1);
                 String lbl = ce.displayName() + " (" + GceGenetics.excitationSeconds(states, 1) + "s T1)";
-                g.text(this.font, this.font.plainSubstrByWidth(lbl, pr.w() - 80),
+                g.drawString(this.font, this.font.plainSubstrByWidth(lbl, pr.w() - 80),
                         pr.x() + 41, pr.y() + 5, p.textPrimary(), p.textShadow());
             }
             drawBtn(g, p, parentPureBtnRect(row), "Pure", mouseX, mouseY, p.textPrimary());
@@ -537,7 +537,7 @@ public final class GceGeneticsWikiScreen extends Screen {
                 };
                 int bg = st == GceGenetics.STATE_REC ? p.selectedBg() : (st == GceGenetics.STATE_HET ? p.infoBg() : p.slotBg());
                 g.fill(pill.x(), pill.y(), pill.x() + pill.w(), pill.y() + pill.h(), hov ? p.slotHoverBg() : bg);
-                g.outline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
+                g.renderOutline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, GceGenetics.formatGene(gi, st),
                         pill.x() + pill.w() / 2, pill.y() + 3, fg, p.textShadow());
             }
@@ -551,21 +551,21 @@ public final class GceGeneticsWikiScreen extends Screen {
         int[] nextF1 = GceGenetics.breedRepresentativeF1States(p1States, p2States);
         String f1Summary = "F1: " + GceGenetics.formatDna(nextF1);
         int sumX = resetCrossBtnRect().x() + resetCrossBtnRect().w() + 6;
-        g.text(this.font, this.font.plainSubstrByWidth(f1Summary, Math.max(40, boxX + boxW - 8 - sumX)),
+        g.drawString(this.font, this.font.plainSubstrByWidth(f1Summary, Math.max(40, boxX + boxW - 8 - sumX)),
                 sumX, swapBtnRect().y() + 4, p.infoText(), p.textShadow());
 
         // Offspring Results Table
         Rect resArea = punnettResultListRect();
         g.fill(resArea.x(), resArea.y(), resArea.x() + resArea.w(), resArea.y() + resArea.h(), p.headerBg());
-        g.outline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
+        g.renderOutline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
 
         // Table header
         int hdrY = punnettTableHdrY();
-        g.text(this.font, "Offspring (" + crossResults.size() + " types)", resArea.x() + 4, hdrY, p.accentText(), p.textShadow());
+        g.drawString(this.font, "Offspring (" + crossResults.size() + " types)", resArea.x() + 4, hdrY, p.accentText(), p.textShadow());
         int pureColX = resArea.x() + resArea.w() - 42;
         int totColX = pureColX - 46;
-        g.text(this.font, "Total %", totColX, hdrY, p.textMuted(), p.textShadow());
-        g.text(this.font, "Pure %", pureColX, hdrY, p.textMuted(), p.textShadow());
+        g.drawString(this.font, "Total %", totColX, hdrY, p.textMuted(), p.textShadow());
+        g.drawString(this.font, "Pure %", pureColX, hdrY, p.textMuted(), p.textShadow());
 
         OffspringChance hoveredOffspring = null;
         g.enableScissor(resArea.x() + 1, resArea.y() + 1, resArea.x() + resArea.w() - 1, resArea.y() + resArea.h() - 1);
@@ -582,20 +582,20 @@ public final class GceGeneticsWikiScreen extends Screen {
             }
             g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(), hov ? p.slotHoverBg() : p.slotBg());
             if (hov) {
-                g.outline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
+                g.renderOutline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
             }
 
             ChickenEntry ce = oc.chicken();
-            g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), row.x() + 2, row.y() + 1);
+            g.renderFakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), row.x() + 2, row.y() + 1);
             String nameStr = "T" + ce.tier() + " " + ce.displayName().replace(" Chicken", "");
             int maxNameW = Math.max(30, totColX - (row.x() + 22));
-            g.text(this.font, this.font.plainSubstrByWidth(nameStr, maxNameW),
+            g.drawString(this.font, this.font.plainSubstrByWidth(nameStr, maxNameW),
                     row.x() + 21, row.y() + 5, p.textPrimary(), p.textShadow());
 
             String totStr = GceGenetics.formatPercent(oc.totalChance());
             String pureStr = GceGenetics.formatPercent(oc.pureChance());
-            g.text(this.font, totStr, totColX, row.y() + 5, p.okColor(), p.textShadow());
-            g.text(this.font, pureStr, pureColX, row.y() + 5,
+            g.drawString(this.font, totStr, totColX, row.y() + 5, p.okColor(), p.textShadow());
+            g.drawString(this.font, pureStr, pureColX, row.y() + 5,
                     oc.pureChance() > 1e-12 ? p.accentText() : p.textMuted(), p.textShadow());
         }
         g.disableScissor();
@@ -633,10 +633,10 @@ public final class GceGeneticsWikiScreen extends Screen {
         }
     }
 
-    private void drawBtn(GuiGraphicsExtractor g, Palette p, Rect r, String label, int mx, int my, int textColor) {
+    private void drawBtn(GuiGraphics g, Palette p, Rect r, String label, int mx, int my, int textColor) {
         boolean hov = r.contains(mx, my);
         g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
+        g.renderOutline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, textColor, p.textShadow());
     }
 

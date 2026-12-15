@@ -15,7 +15,7 @@ import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -35,7 +35,7 @@ public final class PlannerHudOverlay {
     private PlannerHudOverlay() {
     }
 
-    public static void extractRenderState(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphics g, DeltaTracker deltaTracker) {
         Minecraft client = Minecraft.getInstance();
         ViewerConfig cfg = SlimefunRecipeViewerClient.CONFIG;
         if (cfg == null || !cfg.plannerHudVisible || !PlannerState.hasActivePlan(cfg)) {
@@ -107,7 +107,7 @@ public final class PlannerHudOverlay {
         if (trans) {
             g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), 0x580B0F17);
             g.fill(box.x() + 1, box.y() + 1, box.x() + box.w() - 1, box.y() + 2, 0xBBFACC15);
-            g.outline(box.x(), box.y(), box.w(), box.h(), 0x444B5563);
+            g.renderOutline(box.x(), box.y(), box.w(), box.h(), 0x444B5563);
         } else {
             ItemPanelsRenderer.drawPanelBox(g, p, box, new Rect(box.x() + 1, box.y() + 1, box.w() - 2, HEADER_H));
         }
@@ -126,7 +126,7 @@ public final class PlannerHudOverlay {
         // Header: Target icon + Name xQty + done/total badge
         int curY = box.y() + 4;
         ItemStack targetIcon = iconForKey(stackFactory, summary.targetKey());
-        g.fakeItem(targetIcon, box.x() + 5, curY + 1);
+        g.renderFakeItem(targetIcon, box.x() + 5, curY + 1);
 
         String progressBadge = summary.allDone()
                 ? "DONE"
@@ -148,26 +148,26 @@ public final class PlannerHudOverlay {
         int maxNameW = Math.max(12, maxTitleW - qtyW);
         String trimmedName = PlannerState.truncateNameWithEllipsis(
                 summary.targetName(), maxNameW, font::width, font::plainSubstrByWidth);
-        g.text(font, trimmedName, titleX, curY + 5, textMain, shadow);
-        g.text(font, qtySuffix, titleX + font.width(trimmedName), curY + 5, accentCol, shadow);
-        g.text(font, progressBadge, box.x() + box.w() - badgeW - 6, curY + 5, badgeColor, shadow);
+        g.drawString(font, trimmedName, titleX, curY + 5, textMain, shadow);
+        g.drawString(font, qtySuffix, titleX + font.width(trimmedName), curY + 5, accentCol, shadow);
+        g.drawString(font, progressBadge, box.x() + box.w() - badgeW - 6, curY + 5, badgeColor, shadow);
 
         curY += HEADER_H + 3;
 
         if (showSteps) {
-            g.text(font, Component.translatable("sfrecipes.hud.steps_hdr"), box.x() + 6, curY + 1, accentCol, shadow);
+            g.drawString(font, Component.translatable("sfrecipes.hud.steps_hdr"), box.x() + 6, curY + 1, accentCol, shadow);
             curY += SECTION_HDR_H;
             if (summary.allDone() || summary.visibleSteps().isEmpty()) {
                 String msg = summary.totalSteps() == 0
                         ? Component.translatable("sfrecipes.planner.empty").getString()
                         : Component.translatable("sfrecipes.hud.all_done").getString();
-                g.text(font, font.plainSubstrByWidth(msg, box.w() - 12), box.x() + 6, curY + 2, textOk, shadow);
+                g.drawString(font, font.plainSubstrByWidth(msg, box.w() - 12), box.x() + 6, curY + 2, textOk, shadow);
                 curY += EMPTY_LINE_H;
             } else {
                 for (HudStepEntry entry : summary.visibleSteps()) {
                     CraftStep step = entry.step();
                     ItemStack icon = iconForKey(stackFactory, step.itemKey());
-                    g.fakeItem(icon, box.x() + 5, curY);
+                    g.renderFakeItem(icon, box.x() + 5, curY);
 
                     int nx = box.x() + 24;
                     int availRowW = box.x() + box.w() - nx - 8 - 6;
@@ -182,12 +182,12 @@ public final class PlannerHudOverlay {
                     };
                     int qw = font.width(qtyText);
                     int maxNw = Math.max(24, box.x() + box.w() - qw - nx - 8);
-                    g.text(font, font.plainSubstrByWidth(step.displayName(), maxNw), nx, curY + 4, textMain, shadow);
-                    g.text(font, qtyText, box.x() + box.w() - qw - 6, curY + 4, qtyColor, shadow);
+                    g.drawString(font, font.plainSubstrByWidth(step.displayName(), maxNw), nx, curY + 4, textMain, shadow);
+                    g.drawString(font, qtyText, box.x() + box.w() - qw - 6, curY + 4, qtyColor, shadow);
                     curY += ROW_H;
                 }
                 if (summary.hiddenSteps() > 0) {
-                    g.text(font, Component.translatable("sfrecipes.hud.more", summary.hiddenSteps()),
+                    g.drawString(font, Component.translatable("sfrecipes.hud.more", summary.hiddenSteps()),
                             box.x() + 8, curY + 1, textMuted, shadow);
                     curY += MORE_LINE_H;
                 }
@@ -198,17 +198,17 @@ public final class PlannerHudOverlay {
             if (showSteps) {
                 curY += 4;
             }
-            g.text(font, Component.translatable("sfrecipes.hud.raw_hdr"), box.x() + 6, curY + 1, accentCol, shadow);
+            g.drawString(font, Component.translatable("sfrecipes.hud.raw_hdr"), box.x() + 6, curY + 1, accentCol, shadow);
             curY += SECTION_HDR_H;
             if (summary.visibleRaw().isEmpty()) {
-                g.text(font, font.plainSubstrByWidth(
+                g.drawString(font, font.plainSubstrByWidth(
                                 Component.translatable("sfrecipes.hud.raw_ready").getString(), box.w() - 12),
                         box.x() + 6, curY + 2, textOk, shadow);
                 curY += EMPTY_LINE_H;
             } else {
                 for (RawMaterial rm : summary.visibleRaw()) {
                     ItemStack icon = iconForKey(stackFactory, rm.key());
-                    g.fakeItem(icon, box.x() + 5, curY);
+                    g.renderFakeItem(icon, box.x() + 5, curY);
 
                     String remStr = PlannerState.compactQty(rm.remaining());
                     int rw = font.width(remStr);
@@ -216,12 +216,12 @@ public final class PlannerHudOverlay {
                     int maxNw = Math.max(24, box.x() + box.w() - rw - nx - 8);
                     String disp = rm.automated() ? "A " + rm.displayName() : rm.displayName();
                     int nameCol = rm.automated() ? textPartial : textMain;
-                    g.text(font, font.plainSubstrByWidth(disp, maxNw), nx, curY + 4, nameCol, shadow);
-                    g.text(font, remStr, box.x() + box.w() - rw - 6, curY + 4, textWarn, shadow);
+                    g.drawString(font, font.plainSubstrByWidth(disp, maxNw), nx, curY + 4, nameCol, shadow);
+                    g.drawString(font, remStr, box.x() + box.w() - rw - 6, curY + 4, textWarn, shadow);
                     curY += ROW_H;
                 }
                 if (summary.hiddenRaw() > 0) {
-                    g.text(font, Component.translatable("sfrecipes.hud.more", summary.hiddenRaw()),
+                    g.drawString(font, Component.translatable("sfrecipes.hud.more", summary.hiddenRaw()),
                             box.x() + 8, curY + 1, textMuted, shadow);
                     curY += MORE_LINE_H;
                 }
@@ -236,7 +236,7 @@ public final class PlannerHudOverlay {
                 ? SlimefunRecipeViewerClient.TOGGLE_PLANNER_HUD_KEY.getTranslatedKeyMessage().getString()
                 : "H";
         String hint = "[" + openKey + "] Planner   [" + hudKey + "] Hide HUD";
-        g.text(font, font.plainSubstrByWidth(hint, box.w() - 12), box.x() + 6, curY + 1, textMuted, shadow);
+        g.drawString(font, font.plainSubstrByWidth(hint, box.w() - 12), box.x() + 6, curY + 1, textMuted, shadow);
     }
 
     private static String stepQtyBadge(CraftStep step, Readiness readiness, boolean includeStacks) {

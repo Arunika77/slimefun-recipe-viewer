@@ -1,15 +1,8 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
-def mcTarget = providers.gradleProperty("mc").getOrElse(project.minecraft_version.toString())
-def mcVersion = mcTarget
-def mcDep = project.minecraft_dep.toString()
-def faVersion = project.fabric_api_version.toString()
-def mmVersion = project.modmenu_version.toString()
-def modVersion = project.version.toString()
-
-version = modVersion
+version = project.version
 group = project.group
 
 base {
@@ -36,12 +29,13 @@ loom {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${mcVersion}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${faVersion}"
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// Strictly optional compile-time integration for Mod Menu
-	compileOnly "maven.modrinth:modmenu:${mmVersion}"
+	modCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -52,22 +46,22 @@ test {
 }
 
 processResources {
-	inputs.property "version", modVersion
-	inputs.property "minecraft_dep", mcDep
+	inputs.property "version", project.version
+	inputs.property "minecraft_dep", project.minecraft_dep
 
 	filesMatching("fabric.mod.json") {
-		expand "version": modVersion, "minecraft_dep": mcDep
+		expand "version": project.version, "minecraft_dep": project.minecraft_dep
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 	it.options.encoding = "UTF-8"
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {

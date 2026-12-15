@@ -5,7 +5,7 @@ import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -263,10 +263,10 @@ public final class ViewerConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
-        graphics.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
-        graphics.centeredText(this.font, Component.translatable("sfrecipes.config.hint"),
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float tickDelta) {
+        super.render(graphics, mouseX, mouseY, tickDelta);
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
+        graphics.drawCenteredString(this.font, Component.translatable("sfrecipes.config.hint"),
                 this.width / 2, this.height - 14, 0xFFAAB4C4);
     }
 

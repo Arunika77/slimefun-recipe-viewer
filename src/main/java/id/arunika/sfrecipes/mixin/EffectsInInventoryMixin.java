@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.ui.InventoryEffectsHelper;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
 import net.minecraft.network.chat.Component;
@@ -27,7 +27,7 @@ public abstract class EffectsInInventoryMixin {
     private AbstractContainerScreen<?> screen;
 
     @ModifyExpressionValue(
-            method = {"canSeeEffects", "extractRenderState"},
+            method = {"canSeeEffects", "render"},
             at = @At(
                     value = "FIELD",
                     target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;width:I"
@@ -45,9 +45,9 @@ public abstract class EffectsInInventoryMixin {
         );
     }
 
-    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void sfrecipes$skipEffectBackground(
-            GuiGraphicsExtractor graphics,
+            GuiGraphics graphics,
             Font font,
             Component name,
             Component duration,

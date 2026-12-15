@@ -19,7 +19,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -238,8 +238,8 @@ public final class CraftPlannerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float tickDelta) {
+        super.render(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x55000000 : 0x88000000);
@@ -283,7 +283,7 @@ public final class CraftPlannerScreen extends Screen {
         int titleStart = backBtn.x() + backBtn.w() + 4;
         if (!progressionMode && activeKey != null) {
             ItemStack targetIcon = iconForKey(activeKey);
-            g.fakeItem(targetIcon, titleStart, boxY + 6);
+            g.renderFakeItem(targetIcon, titleStart, boxY + 6);
             titleStart += 20;
         }
 
@@ -298,7 +298,7 @@ public final class CraftPlannerScreen extends Screen {
         } else {
             rawTitle = "Slimefun Crafting Planner";
         }
-        g.text(this.font, this.font.plainSubstrByWidth(rawTitle, titleMaxW), titleStart, boxY + 10, p.textPrimary(), p.textShadow());
+        g.drawString(this.font, this.font.plainSubstrByWidth(rawTitle, titleMaxW), titleStart, boxY + 10, p.textPrimary(), p.textShadow());
 
         if (progressionMode) {
             renderProgressionView(g, p, hudBtn, invBtn, resetBtn, progBtn, mouseX, mouseY);
@@ -312,14 +312,14 @@ public final class CraftPlannerScreen extends Screen {
 
         Rect strip = targetStripRect();
         g.fill(strip.x(), strip.y(), strip.x() + strip.w(), strip.y() + strip.h(), p.headerBg());
-        g.outline(strip.x(), strip.y(), strip.w(), strip.h(), p.slotBorder());
+        g.renderOutline(strip.x(), strip.y(), strip.w(), strip.h(), p.slotBorder());
 
         String hoveredChipKey = null;
         int hoveredChipQty = 0;
         boolean hoveredChipRemove = false;
         if (targets.isEmpty()) {
             String emptyHint = Component.translatable("sfrecipes.planner.queue_empty_hint").getString();
-            g.text(this.font, this.font.plainSubstrByWidth(emptyHint, strip.w() - 8),
+            g.drawString(this.font, this.font.plainSubstrByWidth(emptyHint, strip.w() - 8),
                     strip.x() + 4, strip.y() + 5, p.textMuted(), p.textShadow());
         } else {
             g.enableScissor(strip.x() + 1, strip.y() + 1, strip.x() + strip.w() - 1, strip.y() + strip.h() - 1);
@@ -338,10 +338,10 @@ public final class CraftPlannerScreen extends Screen {
                     }
                     int chipBg = sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg());
                     g.fill(chip.x(), chip.y(), chip.x() + chip.w(), chip.y() + chip.h(), chipBg);
-                    g.outline(chip.x(), chip.y(), chip.w(), chip.h(), sel ? p.selectedBorder() : (hov ? p.slotHoverBorder() : p.panelBorder()));
+                    g.renderOutline(chip.x(), chip.y(), chip.w(), chip.h(), sel ? p.selectedBorder() : (hov ? p.slotHoverBorder() : p.panelBorder()));
 
-                    g.fakeItem(iconForKey(tKey), chip.x() + 1, chip.y());
-                    g.text(this.font, "x" + tQty, chip.x() + 19, chip.y() + 4, sel ? p.accentText() : p.textPrimary(), p.textShadow());
+                    g.renderFakeItem(iconForKey(tKey), chip.x() + 1, chip.y());
+                    g.drawString(this.font, "x" + tQty, chip.x() + 19, chip.y() + 4, sel ? p.accentText() : p.textPrimary(), p.textShadow());
 
                     Rect rmRect = new Rect(chip.x() + chip.w() - 12, chip.y() + 2, 10, 12);
                     boolean rmHov = strip.contains(mouseX, mouseY) && rmRect.contains(mouseX, mouseY);
@@ -362,7 +362,7 @@ public final class CraftPlannerScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(1), "-1", mouseX, mouseY);
         Rect qtyDisp = qtyDisplayRect();
         g.fill(qtyDisp.x(), qtyDisp.y(), qtyDisp.x() + qtyDisp.w(), qtyDisp.y() + qtyDisp.h(), p.searchBg());
-        g.outline(qtyDisp.x(), qtyDisp.y(), qtyDisp.w(), qtyDisp.h(), p.panelBorder());
+        g.renderOutline(qtyDisp.x(), qtyDisp.y(), qtyDisp.w(), qtyDisp.h(), p.panelBorder());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, hasPlan ? ("x" + activeQty) : "-",
                 qtyDisp.x() + qtyDisp.w() / 2, qtyDisp.y() + 3,
                 hasPlan ? p.accentText() : p.textPrimary(), p.textShadow());
@@ -386,7 +386,7 @@ public final class CraftPlannerScreen extends Screen {
                 String stackSummary = targets.size() > 1
                         ? selName + ": " + CraftPlanner.formatStacks(activeQty)
                         : "Target: " + CraftPlanner.formatStacks(activeQty);
-                g.text(this.font, this.font.plainSubstrByWidth(stackSummary, summaryMaxW),
+                g.drawString(this.font, this.font.plainSubstrByWidth(stackSummary, summaryMaxW),
                         summaryX, qtyBarY + 3, p.textMuted(), p.textShadow());
             }
         }
@@ -413,24 +413,24 @@ public final class CraftPlannerScreen extends Screen {
         int rawCount = hasPlan ? plan.rawMaterials().size() : 0;
         int stepCount = hasPlan ? plan.steps().size() : 0;
         String rawHdrText = Component.translatable("sfrecipes.planner.raw", rawCount).getString();
-        g.text(this.font, this.font.plainSubstrByWidth(rawHdrText, Math.max(24, chestBtn.x() - rawArea.x() - 4)),
+        g.drawString(this.font, this.font.plainSubstrByWidth(rawHdrText, Math.max(24, chestBtn.x() - rawArea.x() - 4)),
                 rawArea.x(), rawArea.y() - 11, p.textPrimary(), p.textShadow());
         Component stepHeader = doneStepCount > 0
                 ? Component.translatable("sfrecipes.planner.steps_progress", doneStepCount, stepCount)
                 : Component.translatable("sfrecipes.planner.steps", stepCount);
-        g.text(this.font, this.font.plainSubstrByWidth(stepHeader.getString(), Math.max(24, autoCheckBtn.x() - stepArea.x() - 4)),
+        g.drawString(this.font, this.font.plainSubstrByWidth(stepHeader.getString(), Math.max(24, autoCheckBtn.x() - stepArea.x() - 4)),
                 stepArea.x(), stepArea.y() - 11, p.textPrimary(), p.textShadow());
 
         // Draw column containers
         g.fill(rawArea.x(), rawArea.y(), rawArea.x() + rawArea.w(), rawArea.y() + rawArea.h(), p.headerBg());
-        g.outline(rawArea.x(), rawArea.y(), rawArea.w(), rawArea.h(), p.slotBorder());
+        g.renderOutline(rawArea.x(), rawArea.y(), rawArea.w(), rawArea.h(), p.slotBorder());
         g.fill(stepArea.x(), stepArea.y(), stepArea.x() + stepArea.w(), stepArea.y() + stepArea.h(), p.headerBg());
-        g.outline(stepArea.x(), stepArea.y(), stepArea.w(), stepArea.h(), p.slotBorder());
+        g.renderOutline(stepArea.x(), stepArea.y(), stepArea.w(), stepArea.h(), p.slotBorder());
 
         if (!hasPlan) {
-            g.textWithWordWrap(this.font, Component.translatable("sfrecipes.planner.empty_plan"),
+            g.drawWordWrap(this.font, Component.translatable("sfrecipes.planner.empty_plan"),
                     stepArea.x() + 8, stepArea.y() + 12, stepArea.w() - 16, p.textMuted());
-            g.text(this.font, Component.translatable("sfrecipes.planner.step_hint"),
+            g.drawString(this.font, Component.translatable("sfrecipes.planner.step_hint"),
                     boxX + 7, boxY + boxH - 14, p.hintColor(), p.textShadow());
             renderHeaderTooltips(g, progBtn, hudBtn, hudModeBtn, clearBtn, invBtn, resetBtn, chestBtn, autoCheckBtn, mouseX, mouseY);
             return;
@@ -459,7 +459,7 @@ public final class CraftPlannerScreen extends Screen {
             ItemStack st = rm.key().startsWith("minecraft:") || rm.key().startsWith("tag:")
                     ? stackFactory.getStackForVanilla(rm.key().startsWith("tag:") ? PlannerState.defaultTagIcon(rm.key()) : rm.key(), 1)
                     : stackFactory.getStackForSlimefun(rm.key(), 1);
-            g.fakeItem(st, rowRect.x() + 2, rowRect.y() + 1);
+            g.renderFakeItem(st, rowRect.x() + 2, rowRect.y() + 1);
 
             String countStr = rm.remaining() == 0
                     ? "OK"
@@ -476,7 +476,7 @@ public final class CraftPlannerScreen extends Screen {
                 }
                 g.fill(autoPill.x(), autoPill.y(), autoPill.x() + autoPill.w(), autoPill.y() + autoPill.h(),
                         pillHov ? p.infoBgHover() : p.infoBg());
-                g.outline(autoPill.x(), autoPill.y(), autoPill.w(), autoPill.h(), p.infoText());
+                g.renderOutline(autoPill.x(), autoPill.y(), autoPill.w(), autoPill.h(), p.infoText());
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, "A", autoPill.x() + 6, autoPill.y() + 2, p.infoText(), p.textShadow());
                 textRight = autoPill.x() - 3;
             }
@@ -484,8 +484,8 @@ public final class CraftPlannerScreen extends Screen {
             int nameMaxW = Math.max(18, textRight - (rowRect.x() + 20));
             String nm = this.font.plainSubstrByWidth(rm.displayName(), nameMaxW);
             int nameCol = rm.remaining() == 0 ? p.okColor() : (rm.automated() ? p.infoText() : p.textPrimary());
-            g.text(this.font, nm, rowRect.x() + 20, rowRect.y() + 5, nameCol, p.textShadow());
-            g.text(this.font, countStr, rowRect.x() + rowRect.w() - countW - 3, rowRect.y() + 5, countCol, p.textShadow());
+            g.drawString(this.font, nm, rowRect.x() + 20, rowRect.y() + 5, nameCol, p.textShadow());
+            g.drawString(this.font, countStr, rowRect.x() + rowRect.w() - countW - 3, rowRect.y() + 5, countCol, p.textShadow());
         }
         g.disableScissor();
 
@@ -493,7 +493,7 @@ public final class CraftPlannerScreen extends Screen {
         CraftStep hoveredStep = null;
         boolean hoveredAutoBtn = false;
         if (orderedSteps.isEmpty()) {
-            g.textWithWordWrap(this.font, Component.translatable("sfrecipes.planner.empty"),
+            g.drawWordWrap(this.font, Component.translatable("sfrecipes.planner.empty"),
                     stepArea.x() + 6, stepArea.y() + 8, stepArea.w() - 12, p.textMuted());
         } else {
             g.enableScissor(stepArea.x() + 1, stepArea.y() + 1, stepArea.x() + stepArea.w() - 1, stepArea.y() + stepArea.h() - 1);
@@ -519,7 +519,7 @@ public final class CraftPlannerScreen extends Screen {
                 Rect cb = new Rect(rowRect.x() + 2, rowRect.y() + 4, 12, 12);
                 int cbBg = step.completed() ? p.okColor() : (isDone ? p.infoText() : p.slotBg());
                 g.fill(cb.x(), cb.y(), cb.x() + cb.w(), cb.y() + cb.h(), cbBg);
-                g.outline(cb.x(), cb.y(), cb.w(), cb.h(), p.panelBorder());
+                g.renderOutline(cb.x(), cb.y(), cb.w(), cb.h(), p.panelBorder());
                 if (step.completed() || isDone) {
                     ItemPanelsRenderer.drawCenteredLabel(g, this.font, "v", cb.x() + 6, cb.y() + 2, p.onAccentText(), false);
                 }
@@ -532,13 +532,13 @@ public final class CraftPlannerScreen extends Screen {
                 }
                 g.fill(autoBtn.x(), autoBtn.y(), autoBtn.x() + autoBtn.w(), autoBtn.y() + autoBtn.h(),
                         autoHov ? p.infoBgHover() : p.slotBg());
-                g.outline(autoBtn.x(), autoBtn.y(), autoBtn.w(), autoBtn.h(), autoHov ? p.infoText() : p.panelBorder());
+                g.renderOutline(autoBtn.x(), autoBtn.y(), autoBtn.w(), autoBtn.h(), autoHov ? p.infoText() : p.panelBorder());
                 ItemPanelsRenderer.drawCenteredLabel(g, this.font, "A", autoBtn.x() + 6, autoBtn.y() + 2,
                         autoHov ? p.infoText() : p.textMuted(), p.textShadow());
 
                 // Item icon
                 ItemStack itemSt = iconForKey(step.itemKey());
-                g.fakeItem(itemSt, rowRect.x() + 30, rowRect.y() + 2);
+                g.renderFakeItem(itemSt, rowRect.x() + 30, rowRect.y() + 2);
 
                 String compactBadge = CraftPlanner.formatStepBadge(step, isDone, false);
                 String fullBadge = CraftPlanner.formatStepBadge(step, isDone, true);
@@ -551,9 +551,9 @@ public final class CraftPlannerScreen extends Screen {
                 int nameX = rowRect.x() + 49;
                 int maxNameW = Math.max(20, rowRect.x() + rowRect.w() - badgeW - nameX - 5);
                 String stepTitle = ord.originalNumber() + ". " + step.displayName();
-                g.text(this.font, this.font.plainSubstrByWidth(stepTitle, maxNameW), nameX, rowRect.y() + 6,
+                g.drawString(this.font, this.font.plainSubstrByWidth(stepTitle, maxNameW), nameX, rowRect.y() + 6,
                         isDone ? p.textMuted() : p.textPrimary(), p.textShadow());
-                g.text(this.font, rightBadge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 6, rightCol, p.textShadow());
+                g.drawString(this.font, rightBadge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 6, rightCol, p.textShadow());
             }
             g.disableScissor();
         }
@@ -572,9 +572,9 @@ public final class CraftPlannerScreen extends Screen {
                 first = false;
                 sb.append(e.getValue()).append("x ").append(index.getDisplayName(e.getKey()));
             }
-            g.text(this.font, this.font.plainSubstrByWidth(sb.toString(), boxW - 14), boxX + 7, footerY, p.textPrimary(), p.textShadow());
+            g.drawString(this.font, this.font.plainSubstrByWidth(sb.toString(), boxW - 14), boxX + 7, footerY, p.textPrimary(), p.textShadow());
         } else {
-            g.text(this.font, this.font.plainSubstrByWidth(Component.translatable("sfrecipes.planner.step_hint").getString(), boxW - 14),
+            g.drawString(this.font, this.font.plainSubstrByWidth(Component.translatable("sfrecipes.planner.step_hint").getString(), boxW - 14),
                     boxX + 7, footerY, p.hintColor(), p.textShadow());
         }
 
@@ -619,7 +619,7 @@ public final class CraftPlannerScreen extends Screen {
     }
 
     private void renderProgressionView(
-            GuiGraphicsExtractor g,
+            GuiGraphics g,
             Palette p,
             Rect hudBtn,
             Rect invBtn,
@@ -636,14 +636,14 @@ public final class CraftPlannerScreen extends Screen {
                 : String.format("Automated: %d/%d milestones", autoMilestones, milestones);
         int subY = boxY + 28;
         Rect clearAllBtn = progClearBtnRect();
-        g.text(this.font, this.font.plainSubstrByWidth(summary, clearAllBtn.x() - (boxX + 8) - 6),
+        g.drawString(this.font, this.font.plainSubstrByWidth(summary, clearAllBtn.x() - (boxX + 8) - 6),
                 boxX + 8, subY + 3, p.infoText(), p.textShadow());
         drawColoredButton(g, p, clearAllBtn, "Clear",
                 (autoMilestones + customAuto) > 0 ? p.warnColor() : p.textMuted(), mouseX, mouseY);
 
         Rect area = progListRect();
         g.fill(area.x(), area.y(), area.x() + area.w(), area.y() + area.h(), p.headerBg());
-        g.outline(area.x(), area.y(), area.w(), area.h(), p.slotBorder());
+        g.renderOutline(area.x(), area.y(), area.w(), area.h(), p.slotBorder());
 
         Set<String> autoSet = PlannerState.automatedSet(config);
         String hoveredKey = null;
@@ -663,7 +663,7 @@ public final class CraftPlannerScreen extends Screen {
                 // Tier Header Bar
                 Rect hdrRect = new Rect(innerX, curY, innerW, PROG_TIER_HDR_H - 2);
                 g.fill(hdrRect.x(), hdrRect.y(), hdrRect.x() + hdrRect.w(), hdrRect.y() + hdrRect.h(), p.panelBg());
-                g.outline(hdrRect.x(), hdrRect.y(), hdrRect.w(), hdrRect.h(), p.panelBorder());
+                g.renderOutline(hdrRect.x(), hdrRect.y(), hdrRect.w(), hdrRect.h(), p.panelBorder());
 
                 Rect offBtn = new Rect(hdrRect.x() + hdrRect.w() - 25, hdrRect.y() + 3, 22, 12);
                 Rect allBtn = new Rect(offBtn.x() - 24, hdrRect.y() + 3, 22, 12);
@@ -685,7 +685,7 @@ public final class CraftPlannerScreen extends Screen {
                 int doneInTier = tier.automatedCount();
                 String tierLabel = tier.title() + " (" + doneInTier + "/" + totalInTier + ")";
                 int maxTitleW = (allBtn.x() - 6) - (hdrRect.x() + 5);
-                g.text(this.font, this.font.plainSubstrByWidth(tierLabel, maxTitleW),
+                g.drawString(this.font, this.font.plainSubstrByWidth(tierLabel, maxTitleW),
                         hdrRect.x() + 5, hdrRect.y() + 5,
                         doneInTier == totalInTier && totalInTier > 0 ? p.okColor() : p.textPrimary(),
                         p.textShadow());
@@ -709,24 +709,24 @@ public final class CraftPlannerScreen extends Screen {
                     }
                     int cellBg = isAuto ? (cellHov ? p.infoBgHover() : p.infoBg()) : (cellHov ? p.slotHoverBg() : p.slotBg());
                     g.fill(cell.x(), cell.y(), cell.x() + cell.w(), cell.y() + cell.h(), cellBg);
-                    g.outline(cell.x(), cell.y(), cell.w(), cell.h(),
+                    g.renderOutline(cell.x(), cell.y(), cell.w(), cell.h(),
                             isAuto ? p.infoText() : (cellHov ? p.slotHoverBorder() : p.slotBorder()));
 
                     // Check indicator
                     Rect cb = new Rect(cell.x() + 3, cell.y() + 4, 10, 10);
                     g.fill(cb.x(), cb.y(), cb.x() + cb.w(), cb.y() + cb.h(), isAuto ? p.infoText() : p.panelBg());
-                    g.outline(cb.x(), cb.y(), cb.w(), cb.h(), isAuto ? p.infoText() : p.panelBorder());
+                    g.renderOutline(cb.x(), cb.y(), cb.w(), cb.h(), isAuto ? p.infoText() : p.panelBorder());
                     if (isAuto) {
                         ItemPanelsRenderer.drawCenteredLabel(g, this.font, "v", cb.x() + 5, cb.y() + 1, p.onAccentText(), false);
                     }
 
                     ItemStack st = iconForKey(key);
-                    g.fakeItem(st, cell.x() + 15, cell.y() + 1);
+                    g.renderFakeItem(st, cell.x() + 15, cell.y() + 1);
 
                     String name = index.getDisplayName(key);
                     int nameX = cell.x() + 33;
                     int maxNameW = Math.max(16, cell.x() + cell.w() - nameX - 3);
-                    g.text(this.font, this.font.plainSubstrByWidth(name, maxNameW),
+                    g.drawString(this.font, this.font.plainSubstrByWidth(name, maxNameW),
                             nameX, cell.y() + 5, isAuto ? p.infoText() : p.textMuted(), p.textShadow());
                 }
             }
@@ -734,7 +734,7 @@ public final class CraftPlannerScreen extends Screen {
         }
         g.disableScissor();
 
-        g.text(this.font, this.font.plainSubstrByWidth(Component.translatable("sfrecipes.planner.prog_hint").getString(), boxW - 14),
+        g.drawString(this.font, this.font.plainSubstrByWidth(Component.translatable("sfrecipes.planner.prog_hint").getString(), boxW - 14),
                 boxX + 7, boxY + boxH - 14, p.hintColor(), p.textShadow());
 
         if (hoveredKey != null) {
@@ -766,7 +766,7 @@ public final class CraftPlannerScreen extends Screen {
     }
 
     private void renderHeaderTooltips(
-            GuiGraphicsExtractor g,
+            GuiGraphics g,
             Rect progBtn,
             Rect hudBtn,
             Rect hudModeBtn,
@@ -826,7 +826,7 @@ public final class CraftPlannerScreen extends Screen {
         }
     }
 
-    private void renderRawTooltip(GuiGraphicsExtractor g, RawMaterial rm, int mx, int my) {
+    private void renderRawTooltip(GuiGraphics g, RawMaterial rm, int mx, int my) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(rm.displayName()).withStyle(ChatFormatting.YELLOW));
         if (rm.automated()) {
@@ -853,7 +853,7 @@ public final class CraftPlannerScreen extends Screen {
         g.setComponentTooltipForNextFrame(this.font, lines, mx, my);
     }
 
-    private void renderStepTooltip(GuiGraphicsExtractor g, CraftStep step, int mx, int my) {
+    private void renderStepTooltip(GuiGraphics g, CraftStep step, int mx, int my) {
         List<Component> lines = new ArrayList<>();
         String batchSuffix = CraftPlanner.formatStackSuffix(step.toCraft());
         String batchLabel = batchSuffix.isEmpty()
@@ -893,10 +893,10 @@ public final class CraftPlannerScreen extends Screen {
         g.setComponentTooltipForNextFrame(this.font, lines, mx, my);
     }
 
-    private void drawColoredButton(GuiGraphicsExtractor g, Palette p, Rect r, String label, int textColor, int mx, int my) {
+    private void drawColoredButton(GuiGraphics g, Palette p, Rect r, String label, int textColor, int mx, int my) {
         boolean hov = r.contains(mx, my);
         g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
+        g.renderOutline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
         ItemPanelsRenderer.drawCenteredLabel(g, this.font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, textColor, p.textShadow());
     }
 
