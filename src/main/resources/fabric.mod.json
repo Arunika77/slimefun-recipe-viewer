@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "slimefunrecipeviewer",
+	"version": "${version}",
+	"name": "Slimefun Recipe Viewer",
+	"description": "JEI-style Slimefun4 item and 3x3 recipe viewer for Minecraft 26.2 with native To Infinity resource pack texture integration and Clean Neo Brutalism Dark/Light UI.",
+	"authors": [
+		"Arunika"
+	],
+	"license": "MIT",
+	"icon": "assets/slimefunrecipeviewer/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"id.arunika.sfrecipes.SlimefunRecipeViewerClient"
+		],
+		"modmenu": [
+			"id.arunika.sfrecipes.compat.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"slimefunrecipeviewer.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

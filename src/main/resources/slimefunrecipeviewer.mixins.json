@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "id.arunika.sfrecipes.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AbstractContainerScreenAccessor",
+		"ScreenWidgetInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
