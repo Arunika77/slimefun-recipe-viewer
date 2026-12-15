@@ -439,8 +439,8 @@ public final class RecipeViewerScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
         if (panels.handleMouseClick(event, this, (key, uses) -> loadRequest(new ViewRequest(key, uses), true),
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
-                () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, current.itemKey(), 1)))) {
+                () -> this.minecraft.setScreen(new ViewerConfigScreen(this)),
+                () -> this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, current.itemKey(), 1)))) {
             return true;
         }
         double mx = event.x();
@@ -452,19 +452,19 @@ public final class RecipeViewerScreen extends Screen {
             return true;
         }
         if (isGceContext() && wikiBtnRect().contains(mx, my)) {
-            this.minecraft.gui.setScreen(new GceGeneticsWikiScreen(this, index, stackFactory, current.itemKey()));
+            this.minecraft.setScreen(new GceGeneticsWikiScreen(this, index, stackFactory, current.itemKey()));
             return true;
         }
         if (!isGceContext() && isCultivationContext() && cltWikiBtnRect().contains(mx, my)) {
-            this.minecraft.gui.setScreen(new CultivationBreedingWikiScreen(this, index, stackFactory, current.itemKey()));
+            this.minecraft.setScreen(new CultivationBreedingWikiScreen(this, index, stackFactory, current.itemKey()));
             return true;
         }
         if (!isGceContext() && !isCultivationContext() && isSlimeTinkerContext() && stWikiBtnRect().contains(mx, my)) {
-            this.minecraft.gui.setScreen(new SlimeTinkerWikiScreen(this, index, stackFactory, current.itemKey()));
+            this.minecraft.setScreen(new SlimeTinkerWikiScreen(this, index, stackFactory, current.itemKey()));
             return true;
         }
         if (planBtnRect().contains(mx, my)) {
-            this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, current.itemKey(), 1, event.hasShiftDown()));
+            this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, current.itemKey(), 1, event.hasShiftDown()));
             return true;
         }
         if (closeBtnRect().contains(mx, my)) {
@@ -560,7 +560,7 @@ public final class RecipeViewerScreen extends Screen {
             }
             if (wantPlan) {
                 String planKey = key != null ? key : (current != null ? current.itemKey() : null);
-                this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, planKey, 1, event.hasShiftDown()));
+                this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, planKey, 1, event.hasShiftDown()));
                 return true;
             }
             if (key != null) {
@@ -689,7 +689,7 @@ public final class RecipeViewerScreen extends Screen {
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+            this.minecraft.setScreen(this.returnScreen);
         }
     }
 

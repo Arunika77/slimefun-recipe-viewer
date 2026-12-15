@@ -748,11 +748,11 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             clampScrolls();
                         }
                     } else {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, rightClick)));
+                        this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, rightClick)));
                     }
                 },
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
-                () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1))
+                () -> this.minecraft.setScreen(new ViewerConfigScreen(this)),
+                () -> this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1))
         )) {
             return true;
         }
@@ -823,7 +823,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             PlantEntry sel = breeding.byKey(selectedPlantKey);
             if (sel != null) {
                 if (treeRecipesBtnRect().contains(mx, my)) {
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                    this.minecraft.setScreen(new RecipeViewerScreen(
                             this, index, stackFactory, new ViewRequest(sel.itemKey(), btn == 1)));
                     return true;
                 }
@@ -986,7 +986,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             p1Key = pe.itemKey();
                             recomputeCross();
                         } else {
-                            this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                            this.minecraft.setScreen(new RecipeViewerScreen(
                                     this, index, stackFactory, new ViewRequest(pe.itemKey(), false)));
                         }
                         return true;
@@ -1049,10 +1049,10 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
                     config.toggleBookmark(hov);
                 } else if (SlimefunRecipeViewerClient.isPlanKey(event)) {
-                    this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
+                    this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
                 } else {
                     boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
+                    this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
                 }
                 return true;
             }
@@ -1071,7 +1071,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+            this.minecraft.setScreen(this.returnScreen);
         }
     }
 

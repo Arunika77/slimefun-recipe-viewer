@@ -3,12 +3,11 @@ plugins {
 }
 
 def mcTarget = providers.gradleProperty("mc").getOrElse(project.minecraft_version.toString())
-def isMc263 = (mcTarget == "26.3")
-def mcVersion = isMc263 ? "26.3" : project.minecraft_version.toString()
-def mcDep = isMc263 ? "~26.3" : project.minecraft_dep.toString()
-def faVersion = isMc263 ? project.property("fabric_api_version_26_3").toString() : project.fabric_api_version.toString()
-def mmVersion = isMc263 ? project.property("modmenu_version_26_3").toString() : project.modmenu_version.toString()
-def modVersion = isMc263 ? "${project.version}+26.3" : project.version.toString()
+def mcVersion = mcTarget
+def mcDep = project.minecraft_dep.toString()
+def faVersion = project.fabric_api_version.toString()
+def mmVersion = project.modmenu_version.toString()
+def modVersion = project.version.toString()
 
 version = modVersion
 group = project.group

@@ -44,10 +44,10 @@ public final class PlannerHudOverlay {
         if (client.player == null || client.level == null) {
             return;
         }
-        if (client.gui.hud.isHidden() || client.getDebugOverlay().showDebugScreen()) {
+        if (client.options.hideGui || client.getDebugOverlay().showDebugScreen()) {
             return;
         }
-        if (client.gui.screen() != null) {
+        if (client.screen != null) {
             return;
         }
 

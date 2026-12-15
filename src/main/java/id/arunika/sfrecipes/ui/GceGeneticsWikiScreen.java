@@ -662,11 +662,11 @@ public final class GceGeneticsWikiScreen extends Screen {
                             clampScrolls();
                         }
                     } else {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, rightClick)));
+                        this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, rightClick)));
                     }
                 },
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
-                () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1))
+                () -> this.minecraft.setScreen(new ViewerConfigScreen(this)),
+                () -> this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1))
         )) {
             return true;
         }
@@ -735,7 +735,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             ChickenEntry sel = genetics.byTyping(selectedTyping);
             if (sel != null) {
                 if (treeRecipesBtnRect().contains(mx, my)) {
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                    this.minecraft.setScreen(new RecipeViewerScreen(
                             this, index, stackFactory, new ViewRequest(sel.itemKey(), btn == 1)));
                     return true;
                 }
@@ -822,7 +822,7 @@ public final class GceGeneticsWikiScreen extends Screen {
                             p1States = GceGenetics.pureStatesForTyping(ce.typing());
                             recomputeCross();
                         } else {
-                            this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                            this.minecraft.setScreen(new RecipeViewerScreen(
                                     this, index, stackFactory, new ViewRequest(ce.itemKey(), false)));
                         }
                         return true;
@@ -885,10 +885,10 @@ public final class GceGeneticsWikiScreen extends Screen {
                 if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
                     config.toggleBookmark(hov);
                 } else if (SlimefunRecipeViewerClient.isPlanKey(event)) {
-                    this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
+                    this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
                 } else {
                     boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
+                    this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
                 }
                 return true;
             }
@@ -907,7 +907,7 @@ public final class GceGeneticsWikiScreen extends Screen {
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+            this.minecraft.setScreen(this.returnScreen);
         }
     }
 

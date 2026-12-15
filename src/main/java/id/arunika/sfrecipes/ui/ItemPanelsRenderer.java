@@ -158,7 +158,7 @@ public final class ItemPanelsRenderer {
         searchBox.active = config.overlayVisible;
         if (!config.overlayVisible) {
             if (isSearchFocused()) {
-                setSearchFocused(false, client != null ? client.gui.screen() : null);
+                setSearchFocused(false, client != null ? client.screen : null);
             }
             lastRight = PanelLayout.HIDDEN;
             lastLeft = PanelLayout.HIDDEN;

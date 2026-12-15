@@ -127,7 +127,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 return;
             }
             ContainerOverlayController.tickActiveTracked(client);
-            if (client.gui.screen() != null) {
+            if (client.screen != null) {
                 while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
                 }
                 while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
@@ -137,7 +137,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 return;
             }
             while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
-                client.gui.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
+                client.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
             }
             while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 CONFIG.plannerHudVisible = !CONFIG.plannerHudVisible;
@@ -152,7 +152,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                     msg = Component.translatable("sfrecipes.hud.toggled_on_empty",
                             OPEN_PLANNER_MENU_KEY.getTranslatedKeyMessage());
                 }
-                client.gui.hud.setOverlayMessage(msg, false);
+                client.gui.setOverlayMessage(msg, false);
             }
             while (TRACK_CHEST_KEY.consumeClick()) {
                 if (client.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
@@ -160,24 +160,24 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                     if (t != null) {
                         if (TrackedChestState.matchesConfigured(CONFIG, t)) {
                             TrackedChestState.clearTrackedChest(CONFIG, true);
-                            client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.untracked"), false);
+                            client.gui.setOverlayMessage(Component.translatable("sfrecipes.chest.untracked"), false);
                         } else {
                             TrackedChestState.setTrackedTarget(CONFIG, t, true, true);
-                            client.gui.hud.setOverlayMessage(
+                            client.gui.setOverlayMessage(
                                     Component.translatable("sfrecipes.chest.tracked_set", t.shortCoords()), false);
                         }
                     } else {
-                        client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
+                        client.gui.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
                     }
                 } else if (TrackedChestState.hasTrackedChest(CONFIG)) {
                     ChestTarget cur = TrackedChestState.configuredTarget(CONFIG);
                     String status = TrackedChestState.formatRelativeSyncAge(
                             CONFIG.trackedChestLastSyncMs, System.currentTimeMillis());
-                    client.gui.hud.setOverlayMessage(
+                    client.gui.setOverlayMessage(
                             Component.translatable("sfrecipes.chest.current_status",
                                     cur != null ? cur.shortCoords() : "-", status), false);
                 } else {
-                    client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
+                    client.gui.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
                 }
             }
         });

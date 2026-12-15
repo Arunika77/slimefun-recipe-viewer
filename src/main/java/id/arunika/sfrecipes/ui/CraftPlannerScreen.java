@@ -907,7 +907,7 @@ public final class CraftPlannerScreen extends Screen {
                 this,
                 (key, uses) -> {
                     if (uses) {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, true)));
+                        this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, true)));
                     } else if (progressionMode) {
                         PlannerState.toggleAutomated(config, key, true);
                         recomputePlan();
@@ -917,7 +917,7 @@ public final class CraftPlannerScreen extends Screen {
                         setTarget(key, 1);
                     }
                 },
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
+                () -> this.minecraft.setScreen(new ViewerConfigScreen(this)),
                 () -> {
                 }
         )) {
@@ -1071,7 +1071,7 @@ public final class CraftPlannerScreen extends Screen {
                         }
                     }
                     if (!rm.key().startsWith("tag:")) {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                        this.minecraft.setScreen(new RecipeViewerScreen(
                                 this, index, stackFactory, new ViewRequest(rm.key(), btn == 1)));
                     }
                     return true;
@@ -1094,7 +1094,7 @@ public final class CraftPlannerScreen extends Screen {
                         PlannerState.toggleCompleted(config, step.itemKey(), true);
                         recomputePlan();
                     } else {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                        this.minecraft.setScreen(new RecipeViewerScreen(
                                 this, index, stackFactory, new ViewRequest(step.itemKey(), btn == 1)));
                     }
                     return true;
@@ -1247,7 +1247,7 @@ public final class CraftPlannerScreen extends Screen {
                     if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
                         config.toggleBookmark(hov);
                     } else {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(
+                        this.minecraft.setScreen(new RecipeViewerScreen(
                                 this, index, stackFactory, new ViewRequest(hov, SlimefunRecipeViewerClient.isShowUsesKey(event))));
                     }
                     return true;
@@ -1338,7 +1338,7 @@ public final class CraftPlannerScreen extends Screen {
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+            this.minecraft.setScreen(this.returnScreen);
         }
     }
 

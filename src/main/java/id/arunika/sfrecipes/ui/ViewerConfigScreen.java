@@ -187,7 +187,7 @@ public final class ViewerConfigScreen extends Screen {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
                             && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
-                        this.minecraft.gui.setScreen(new CraftPlannerScreen(
+                        this.minecraft.setScreen(new CraftPlannerScreen(
                                 this,
                                 SlimefunRecipeViewerClient.INDEX,
                                 SlimefunRecipeViewerClient.STACK_FACTORY,
@@ -208,7 +208,7 @@ public final class ViewerConfigScreen extends Screen {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
                             && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
-                        this.minecraft.gui.setScreen(new GceGeneticsWikiScreen(
+                        this.minecraft.setScreen(new GceGeneticsWikiScreen(
                                 this,
                                 SlimefunRecipeViewerClient.INDEX,
                                 SlimefunRecipeViewerClient.STACK_FACTORY,
@@ -225,7 +225,7 @@ public final class ViewerConfigScreen extends Screen {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
                             && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
-                        this.minecraft.gui.setScreen(new CultivationBreedingWikiScreen(
+                        this.minecraft.setScreen(new CultivationBreedingWikiScreen(
                                 this,
                                 SlimefunRecipeViewerClient.INDEX,
                                 SlimefunRecipeViewerClient.STACK_FACTORY,
@@ -242,7 +242,7 @@ public final class ViewerConfigScreen extends Screen {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
                             && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
-                        this.minecraft.gui.setScreen(new SlimeTinkerWikiScreen(
+                        this.minecraft.setScreen(new SlimeTinkerWikiScreen(
                                 this,
                                 SlimefunRecipeViewerClient.INDEX,
                                 SlimefunRecipeViewerClient.STACK_FACTORY,
@@ -274,7 +274,7 @@ public final class ViewerConfigScreen extends Screen {
     public void onClose() {
         config.saveDefault();
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.parent);
+            this.minecraft.setScreen(this.parent);
         }
     }
 }

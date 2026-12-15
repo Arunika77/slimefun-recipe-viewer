@@ -92,7 +92,7 @@ public final class ContainerOverlayController {
 
     public static void tickActiveTracked(Minecraft client) {
         if (activeTrackedController != null && client != null
-                && client.gui.screen() == activeTrackedController.screen) {
+                && client.screen == activeTrackedController.screen) {
             activeTrackedController.syncIfTracked(false);
         }
     }
@@ -142,10 +142,10 @@ public final class ContainerOverlayController {
     private void registerEvents() {
         ((ScreenWidgetInvoker) screen).sfrecipes$addWidget(panels.getSearchBox());
 
-        // Render after foreground (in LATE phase so ChestSearch bar stays unobstructed)
-        var afterFg = ScreenEvents.afterForeground(screen);
+        // Render after screen extract (in LATE phase so ChestSearch bar stays unobstructed)
+        var afterFg = ScreenEvents.afterExtract(screen);
         afterFg.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
-        afterFg.register(LATE_PHASE, this::onAfterForeground);
+        afterFg.register(LATE_PHASE, this::onAfterExtract);
 
         ScreenEvents.remove(screen).register(s -> {
             syncIfTracked(true);
@@ -173,7 +173,7 @@ public final class ContainerOverlayController {
         allowScroll.register(LATE_PHASE, this::onAllowMouseScroll);
     }
 
-    private void onAfterForeground(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    private void onAfterExtract(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
         int cLeft = accessor.sfrecipes$getLeftPos();
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
@@ -282,8 +282,8 @@ public final class ContainerOverlayController {
                 event,
                 screen,
                 this::openRecipeViewer,
-                () -> client.gui.setScreen(new ViewerConfigScreen(screen)),
-                () -> client.gui.setScreen(new CraftPlannerScreen(screen, index, stackFactory, null, 1))
+                () -> client.setScreen(new ViewerConfigScreen(screen)),
+                () -> client.setScreen(new CraftPlannerScreen(screen, index, stackFactory, null, 1))
         );
     }
 
@@ -319,13 +319,13 @@ public final class ContainerOverlayController {
         String hoveredKey = resolveHoveredItemKey();
         if (hoveredKey == null) {
             if (wantPlan) {
-                client.gui.setScreen(new CraftPlannerScreen(screen, index, stackFactory, null, 1));
+                client.setScreen(new CraftPlannerScreen(screen, index, stackFactory, null, 1));
                 return false;
             }
             return true;
         }
         if (wantPlan) {
-            client.gui.setScreen(new CraftPlannerScreen(screen, index, stackFactory, hoveredKey, 1, event.hasShiftDown()));
+            client.setScreen(new CraftPlannerScreen(screen, index, stackFactory, hoveredKey, 1, event.hasShiftDown()));
             return false;
         }
         if (wantBookmark) {
@@ -365,6 +365,6 @@ public final class ContainerOverlayController {
         if (!hasAny && !hasAlt) {
             return;
         }
-        client.gui.setScreen(new RecipeViewerScreen(screen, index, stackFactory, new ViewRequest(itemKey, usesMode)));
+        client.setScreen(new RecipeViewerScreen(screen, index, stackFactory, new ViewRequest(itemKey, usesMode)));
     }
 }

@@ -944,15 +944,15 @@ public final class SlimeTinkerWikiScreen extends Screen {
             }
         }
         PlannerState.markDirty();
-        this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1));
+        this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1));
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
         if (panels.handleMouseClick(event, this,
-                (key, uses) -> this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, uses))),
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
-                () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1)))) {
+                (key, uses) -> this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, uses))),
+                () -> this.minecraft.setScreen(new ViewerConfigScreen(this)),
+                () -> this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1)))) {
             blurFilterBox();
             return true;
         }
@@ -1041,7 +1041,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 if (rKey != null) {
                     Rect rBtn = new Rect(det.x() + det.w() - 40, dy + 2, 34, 13);
                     if (rBtn.contains(mx, my)) {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
+                        this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
                         return true;
                     }
                 }
@@ -1115,7 +1115,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             if (rKey != null) {
                 Rect recBtn = new Rect(useBtn.x() + useBtn.w() + 6, dy, Math.min(90, det.x() + det.w() - useBtn.x() - useBtn.w() - 12), 16);
                 if (recBtn.contains(mx, my)) {
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
+                    this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
                     return true;
                 }
             }
@@ -1146,7 +1146,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 for (ModifierInfo m : tinkerData.modifiers()) {
                     Rect recBtn = new Rect(pane.x() + pane.w() - 44, y + 1, 36, 13);
                     if (recBtn.contains(mx, my)) {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(m.id(), false)));
+                        this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(m.id(), false)));
                         return true;
                     }
                     y += 18 + countWrappedHeight(m.description(), innerW - 8) + 15;
@@ -1191,14 +1191,14 @@ public final class SlimeTinkerWikiScreen extends Screen {
             if (rKey != null) {
                 Rect recBtn = new Rect(det.x() + det.w() - 78, dy + 1, 36, 14);
                 if (recBtn.contains(mx, my)) {
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
+                    this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(rKey, false)));
                     return true;
                 }
                 String planK = sel.preferredPlannerKey();
                 if (planK != null && !planK.startsWith("minecraft:") && index.getItem(planK) != null) {
                     Rect planBtn = new Rect(det.x() + det.w() - 40, dy + 1, 34, 14);
                     if (planBtn.contains(mx, my)) {
-                        this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, planK, 1));
+                        this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, planK, 1));
                         return true;
                     }
                 }
@@ -1306,10 +1306,10 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
                     config.toggleBookmark(hov);
                 } else if (SlimefunRecipeViewerClient.isPlanKey(event)) {
-                    this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
+                    this.minecraft.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
                 } else {
                     boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
+                    this.minecraft.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
                 }
                 return true;
             }
@@ -1442,7 +1442,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+            this.minecraft.setScreen(this.returnScreen);
         }
     }
 
