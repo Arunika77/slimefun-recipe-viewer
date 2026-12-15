@@ -92,11 +92,18 @@
   "sfrecipes.theme.neo_brutal_dark": "Neo Brutalism Dark",
   "sfrecipes.theme.vanilla": "Vanilla Classic",
 
+  "sfrecipes.effects.compact_no_bg": "Compact (No BG)",
+  "sfrecipes.effects.compact": "Compact (JEI)",
+  "sfrecipes.effects.hidden": "Hidden",
+  "sfrecipes.effects.vanilla": "Vanilla",
+
   "sfrecipes.config.title": "Slimefun Recipe Viewer Settings",
   "sfrecipes.config.overlay": "Show Item Overlay",
   "sfrecipes.config.overlay.tooltip": "Shows the Slimefun item list panel on container screens (Ctrl+O to toggle).",
   "sfrecipes.config.transparent": "Transparent Overlay",
   "sfrecipes.config.transparent.tooltip": "Renders JEI item list & bookmarks without solid background panels.",
+  "sfrecipes.config.effects": "Potion Effects",
+  "sfrecipes.config.effects.tooltip": "Controls active potion cards beside Inventory: Compact No BG fits cleanly in the gap with hover tooltips and hides opaque boxes.",
   "sfrecipes.config.planner_inv": "Planner: Use Inventory",
   "sfrecipes.config.planner_inv.tooltip": "Automatically subtracts matching items in your inventory from Crafting Planner totals.",
   "sfrecipes.config.auto_checklist": "Checklist Mode",

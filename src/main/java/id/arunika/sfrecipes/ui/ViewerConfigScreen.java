@@ -23,7 +23,7 @@ public final class ViewerConfigScreen extends Screen {
     private static final int GAP = 8;
     private static final int TOTAL_W = COL_W * 2 + GAP;
     private static final int BUTTON_H = 20;
-    private static final int ROW_STEP = 24;
+    private static final int ROW_STEP = 22;
 
     private final Screen parent;
     private final ViewerConfig config;
@@ -42,9 +42,9 @@ public final class ViewerConfigScreen extends Screen {
         int totalW = colW * 2 + GAP;
         int leftX = (this.width - totalW) / 2;
         int rightX = leftX + colW + GAP;
-        int y = Math.max(24, this.height / 2 - 96);
+        int y = Math.max(24, (this.height - 196) / 2);
 
-        // Left column: JEI Overlay, Theme & Tracked Chest
+        // Left column: JEI Overlay & Appearance
         this.addRenderableWidget(
                 CycleButton.onOffBuilder(config.overlayVisible)
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.overlay.tooltip")))
@@ -66,9 +66,21 @@ public final class ViewerConfigScreen extends Screen {
         );
 
         this.addRenderableWidget(
+                CycleButton.<InventoryEffectsMode>builder(m -> Component.translatable(m.translationKey()),
+                                config.inventoryEffects != null ? config.inventoryEffects : InventoryEffectsMode.COMPACT_NO_BG)
+                        .withValues(InventoryEffectsMode.values())
+                        .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.effects.tooltip")))
+                        .create(leftX, y + ROW_STEP * 2, colW, BUTTON_H, Component.translatable("sfrecipes.config.effects"),
+                                (btn, v) -> {
+                                    config.inventoryEffects = v;
+                                    config.saveDefault();
+                                })
+        );
+
+        this.addRenderableWidget(
                 CycleButton.onOffBuilder(config.keepSearchQuery)
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.keep_query.tooltip")))
-                        .create(leftX, y + ROW_STEP * 2, colW, BUTTON_H, Component.translatable("sfrecipes.config.keep_query"),
+                        .create(leftX, y + ROW_STEP * 3, colW, BUTTON_H, Component.translatable("sfrecipes.config.keep_query"),
                                 (btn, v) -> {
                                     config.keepSearchQuery = v;
                                     config.saveDefault();
@@ -80,7 +92,7 @@ public final class ViewerConfigScreen extends Screen {
                                 config.theme != null ? config.theme : ViewerTheme.AUTO)
                         .withValues(ViewerTheme.values())
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.theme.tooltip")))
-                        .create(leftX, y + ROW_STEP * 3, colW, BUTTON_H, Component.translatable("sfrecipes.config.theme"),
+                        .create(leftX, y + ROW_STEP * 4, colW, BUTTON_H, Component.translatable("sfrecipes.config.theme"),
                                 (btn, v) -> {
                                     config.theme = v;
                                     config.saveDefault();
@@ -91,27 +103,14 @@ public final class ViewerConfigScreen extends Screen {
                 CycleButton.<Integer>builder(n -> Component.literal(n + " cols"), config.maxColumns)
                         .withValues(List.of(4, 6, 8, 9, 10, 12))
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.columns.tooltip")))
-                        .create(leftX, y + ROW_STEP * 4, colW, BUTTON_H, Component.translatable("sfrecipes.config.columns"),
+                        .create(leftX, y + ROW_STEP * 5, colW, BUTTON_H, Component.translatable("sfrecipes.config.columns"),
                                 (btn, v) -> {
                                     config.maxColumns = v;
                                     config.saveDefault();
                                 })
         );
 
-        ChestTarget trackedTarget = TrackedChestState.configuredTarget(config);
-        String trackedInfo = trackedTarget != null ? trackedTarget.shortCoords() : "Not set";
-        this.addRenderableWidget(
-                CycleButton.onOffBuilder(config.plannerUseTrackedChest)
-                        .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.tracked_chest.tooltip", trackedInfo)))
-                        .create(leftX, y + ROW_STEP * 5, colW, BUTTON_H, Component.translatable("sfrecipes.config.tracked_chest"),
-                                (btn, v) -> {
-                                    config.plannerUseTrackedChest = v;
-                                    config.saveDefault();
-                                    PlannerState.markDirty();
-                                })
-        );
-
-        // Right column: Planner & HUD Overlay
+        // Right column: Planner, HUD & Chest Tracking
         this.addRenderableWidget(
                 CycleButton.onOffBuilder(config.plannerHudVisible)
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.planner_hud.tooltip")))
@@ -171,6 +170,19 @@ public final class ViewerConfigScreen extends Screen {
                                 })
         );
 
+        ChestTarget trackedTarget = TrackedChestState.configuredTarget(config);
+        String trackedInfo = trackedTarget != null ? trackedTarget.shortCoords() : "Not set";
+        this.addRenderableWidget(
+                CycleButton.onOffBuilder(config.plannerUseTrackedChest)
+                        .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.tracked_chest.tooltip", trackedInfo)))
+                        .create(rightX, y + ROW_STEP * 5, colW, BUTTON_H, Component.translatable("sfrecipes.config.tracked_chest"),
+                                (btn, v) -> {
+                                    config.plannerUseTrackedChest = v;
+                                    config.saveDefault();
+                                    PlannerState.markDirty();
+                                })
+        );
+
         Button openPlannerBtn = Button.builder(Component.translatable("sfrecipes.config.open_planner"), b -> {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
@@ -184,7 +196,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(rightX, y + ROW_STEP * 5, colW, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 6, totalW, BUTTON_H)
                 .build();
         openPlannerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(openPlannerBtn);
@@ -204,7 +216,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 6, w3, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 7, w3, BUTTON_H)
                 .build();
         gceWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(gceWikiBtn);
@@ -221,7 +233,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + w3 + 4, y + ROW_STEP * 6, w3, BUTTON_H)
+                .bounds(leftX + w3 + 4, y + ROW_STEP * 7, w3, BUTTON_H)
                 .build();
         cltWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(cltWikiBtn);
@@ -238,14 +250,14 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 6, w3Last, BUTTON_H)
+                .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 7, w3Last, BUTTON_H)
                 .build();
         stWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(stWikiBtn);
 
         this.addRenderableWidget(
                 Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
-                        .bounds(leftX, y + ROW_STEP * 7, totalW, BUTTON_H)
+                        .bounds(leftX, y + ROW_STEP * 8, totalW, BUTTON_H)
                         .build()
         );
     }
@@ -253,9 +265,9 @@ public final class ViewerConfigScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
         super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
-        graphics.centeredText(this.font, this.title, this.width / 2, 16, 0xFFFFFFFF);
+        graphics.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
         graphics.centeredText(this.font, Component.translatable("sfrecipes.config.hint"),
-                this.width / 2, this.height - 20, 0xFFAAB4C4);
+                this.width / 2, this.height - 14, 0xFFAAB4C4);
     }
 
     @Override

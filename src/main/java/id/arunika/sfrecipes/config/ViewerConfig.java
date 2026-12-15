@@ -2,6 +2,7 @@ package id.arunika.sfrecipes.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import id.arunika.sfrecipes.ui.InventoryEffectsMode;
 import id.arunika.sfrecipes.ui.PlannerHudAnchor;
 import id.arunika.sfrecipes.ui.PlannerHudMode;
 import id.arunika.sfrecipes.ui.ViewerTheme;
@@ -25,6 +26,7 @@ public final class ViewerConfig {
 
     public boolean overlayVisible = true;
     public boolean transparentOverlay = true;
+    public InventoryEffectsMode inventoryEffects = InventoryEffectsMode.COMPACT_NO_BG;
     public boolean plannerSubtractInventory = true;
     public boolean plannerAutoChecklist = true;
     public boolean plannerUseTrackedChest = true;
@@ -72,6 +74,9 @@ public final class ViewerConfig {
                 if (loaded != null) {
                     if (loaded.theme == null) {
                         loaded.theme = ViewerTheme.AUTO;
+                    }
+                    if (loaded.inventoryEffects == null) {
+                        loaded.inventoryEffects = InventoryEffectsMode.COMPACT_NO_BG;
                     }
                     if (loaded.plannerHudAnchor == null) {
                         loaded.plannerHudAnchor = PlannerHudAnchor.TOP_LEFT;

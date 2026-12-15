@@ -16,6 +16,7 @@
 - **Recipe & Uses Lookup:** Press `R` (or left-click) to view an item's 3×3 recipe / machine setup, and `U` (or right-click) to see every recipe that uses it.
 - **Resource Pack Texture Integration:** Automatically renders custom Slimefun item textures when using **To Infinity** Slimefun resource packs.
 - **Customizable Themes:** Transparent overlay with readable **Neo Brutalism Dark**, **Neo Brutalism Light**, and **Classic** UI themes.
+- **Clean Inventory Effects:** Active potion effects automatically shrink into compact icons inside the inventory gap with hover tooltips and optional background hiding so they never collide with the item grid.
 
 ### Multi-Item Batch Craft Planner & Live HUD
 - **Full Recursive Breakdown:** Press `P` on any item to break down every intermediate step down to base raw materials, combining shared ingredients across targets for efficient batch crafting.
