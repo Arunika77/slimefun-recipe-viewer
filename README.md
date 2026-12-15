@@ -4,7 +4,7 @@
 
 # Slimefun Recipe Viewer
 
-**Slimefun Recipe Viewer** is a **100% client-side** Fabric mod for **Minecraft 26.2** that brings a JEI-style recipe browser, recursive multi-item craft planner, live crafting HUD, and built-in addon wikis to **Slimefun4** servers — no server-side installation required.
+**Slimefun Recipe Viewer** is a **100% client-side** Fabric mod for **Minecraft 1.21.11 & 26.1–26.4** that brings a JEI-style recipe browser, recursive multi-item craft planner, live crafting HUD, and built-in addon wikis to **Slimefun4** servers — no server-side installation required.
 
 ---
 
@@ -218,8 +218,12 @@ Looking for an active Slimefun4 server where all 19 addons and extended recipes 
 
 ## Requirements & Building from Source
 
-- **Minecraft:** `26.2`, `26.3` (from `main`), or `26.4` (on branch `mc/26.4`)
-- **Mod Loader:** Fabric Loader `>= 0.20.1` (Java 25+)
+- **Minecraft:**
+  - `26.2` and `26.3` (`main`, Java 25+)
+  - `26.1` / `26.1.1` / `26.1.2` (branch `mc/26.1`, Java 25+)
+  - `26.4` / `26.4.x` (branch `mc/26.4`, Java 25+)
+  - `1.21.11` (branch `mc/1.21.11`, Java 21+)
+- **Mod Loader:** Fabric Loader (`>= 0.20.1` for `26.2`–`26.4`, `>= 0.18.4` for `26.1.x`, `>= 0.17.3` for `1.21.11`)
 - **Required Dependency:** Fabric API
 - **Optional Dependency:** Mod Menu
 
