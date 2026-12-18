@@ -234,6 +234,14 @@ public final class AutoMakeE2e implements ClientModInitializer {
             check(wall == 3 * 14, "tembok utuh (" + wall + " dari 42)");
             check(!mc.options.keyUp.isDown() && !mc.options.keyJump.isDown(), "tombol gerak dilepas");
         });
+        // --- catatan barrel salah: baru ketahuan sesudah tempat yang ditunda ikut diperiksa
+        run("catatan salah", "BRASS_INGOT", 1, () -> {
+            cmd("clear");
+            StationEntry z = cfg.autoMakeStations.stream().filter(e -> e.x == 20).findFirst().orElseThrow();
+            z.type = "GOLD_DUST";
+            z.stored = 5;
+        }, () -> !AutoMakeController.isRunning(), 20 * 120, () -> check(AutoMakeController.lastRunSucceeded()
+                && count("BRASS_INGOT") == 1, "catatan barrel yang salah ditemukan sendiri: " + AutoMakeController.statusText()));
         // --- berhenti di tengah jalan harus melepas tombol
         run("berhenti", "BRASS_INGOT", 1, () -> {
             cmd("clear");
@@ -245,9 +253,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             return !AutoMakeController.isRunning();
         }, 20 * 60, () -> {
             check(AutoMakeController.statusText().equals("Stopped by you"), "bisa dihentikan saat berjalan");
-            check(!mc.options.keyUp.isDown() && mc.player.getDeltaMovement().horizontalDistance() < 0.01,
-                    "pemain diam sesudah dihentikan");
+            check(!mc.options.keyUp.isDown(), "tombol maju dilepas saat dihentikan");
         });
+        add("cek diam", () -> check(mc.player.getDeltaMovement().horizontalDistance() < 0.01,
+                "pemain diam sesudah dihentikan"), () -> true, 5);
         // --- barrel terkurung kaca: ditolak, bukan menabrak-nabrak
         run("buntu", "BRASS_INGOT", 1, () -> {
             cmd("clear");

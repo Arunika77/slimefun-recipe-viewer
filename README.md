@@ -31,7 +31,8 @@
 
 ### AutoMake with Fast Machines (press `J`)
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items.
-- Set a target in the Craft Planner, stand where every marked block is in reach, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
+- Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
+- **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
 - It checks materials and machines before using anything, waits when a machine is out of energy, and crafts the exact target amount. Close a menu or press `J` to stop.
 - **Action Delay** and **Item Delay** can be raised for busy servers.
 

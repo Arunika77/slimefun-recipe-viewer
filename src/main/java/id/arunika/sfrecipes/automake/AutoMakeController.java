@@ -120,6 +120,7 @@ public final class AutoMakeController {
     private static final Map<String, Integer> reserved = new LinkedHashMap<>();
     private static boolean reservedInitial;
     private static boolean scanChosen;
+    private static final List<Place> skipped = new ArrayList<>();
     /** [automake-jalan] Titik awal putaran (jarak diukur dari sini) dan tempat yang ternyata tidak ada jalannya. */
     private static Vec3 origin;
     private static final Set<Place> blocked = new LinkedHashSet<>();
@@ -178,6 +179,7 @@ public final class AutoMakeController {
         toScan.clear();
         fullBuffers.clear();
         blocked.clear();
+        skipped.clear();
         origin = client.player.position();
         walks = 0;
         scanChosen = false;
@@ -345,6 +347,14 @@ public final class AutoMakeController {
         if (!checkedMaterials) {
             // [automake-cek] jangan mulai memakan bahan kalau rencananya belum bisa selesai
             if (!missing.isEmpty()) {
+                if (!skipped.isEmpty()) {
+                    LOG.info("[automake] bahan kurang menurut catatan, periksa {} tempat lain", skipped.size());
+                    setStatus("Checking the other marked storage");
+                    toScan.addAll(skipped);
+                    skipped.clear();
+                    reservedInitial = false;
+                    return;
+                }
                 finish(client, false, missingText(cfg, missing));
                 return;
             }
@@ -402,8 +412,9 @@ public final class AutoMakeController {
     }
 
     /**
-     * [automake-pindai] Hanya barrel yang isinya dipakai target yang dibuka, ditambah barrel yang tercatat kosong
-     * karena mungkin sudah diisi lagi. Peti selalu dibuka karena isinya bisa campuran.
+     * [automake-pindai] Yang dibuka di awal: barrel dan peti yang tercatat berisi bahan target, ditambah peti dan
+     * barrel kosong yang terjangkau tanpa berjalan. Sisanya ditunda, dan baru diperiksa kalau bahan ternyata kurang
+     * (catatannya bisa basi karena diisi ulang atau isinya diganti).
      */
     private static void chooseScans(Minecraft client, ViewerConfig cfg, RecipeIndex index) {
         // stok kosong membuat rencana memuat seluruh pohon resep, bukan hanya yang masih kurang
@@ -414,15 +425,15 @@ public final class AutoMakeController {
         full.rawMaterials().forEach(r -> used.add(r.key()));
         List<Place> all = sources(client, cfg);
         for (Place p : all) {
+            boolean here = hitFor(client, p) != null;
+            boolean useful;
             if (p.station() == null) {
-                // peti yang harus didatangi dengan berjalan hanya dibuka kalau catatannya kosong atau berguna
-                Map<String, Integer> items = contents(p);
-                if (items.isEmpty() || hitFor(client, p) != null || items.keySet().stream().anyMatch(used::contains)) {
-                    toScan.add(p);
-                }
-            } else if (AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)) {
-                toScan.add(p);
+                useful = here || contents(p).keySet().stream().anyMatch(used::contains);
+            } else {
+                useful = AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)
+                        && (here || p.station().stored > 0);
             }
+            (useful ? toScan : skipped).add(p);
         }
         scanned = toScan.size();
         LOG.info("[automake] mulai, membaca {} dari {} sumber dalam jangkauan", scanned, all.size());
