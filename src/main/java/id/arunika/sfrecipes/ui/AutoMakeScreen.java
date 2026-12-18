@@ -34,7 +34,7 @@ public final class AutoMakeScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     private int scroll = 0;
 
-    private record Row(String label, boolean reach, StationEntry station, TrackedChestEntry chest) {
+    private record Row(String label, boolean reach, boolean walk, StationEntry station, TrackedChestEntry chest) {
     }
 
     public AutoMakeScreen(Screen parent) {
@@ -43,7 +43,7 @@ public final class AutoMakeScreen extends Screen {
     }
 
     private int visibleRows() {
-        return Math.max(2, (this.height - LIST_TOP - 76) / ROW);
+        return Math.max(2, (this.height - LIST_TOP - 100) / ROW);
     }
 
     private void collectRows() {
@@ -52,11 +52,13 @@ public final class AutoMakeScreen extends Screen {
         String server = TrackedChestState.resolveServerId(this.minecraft);
         for (StationEntry e : AutoMakeStations.forServer(config, server)) {
             rows.add(new Row(AutoMakeStations.label(e, index) + " (" + e.x + ", " + e.y + ", " + e.z + ")",
-                    AutoMakeController.inReach(this.minecraft, e), e, null));
+                    AutoMakeController.inReach(this.minecraft, e),
+                    AutoMakeController.canWalkTo(this.minecraft, config, e), e, null));
         }
         for (TrackedChestEntry e : TrackedChestState.entriesForServer(config, server)) {
             rows.add(new Row((e.label != null ? e.label : "Chest") + " (" + e.x + ", " + e.y + ", " + e.z + ")",
-                    e.enabled && AutoMakeController.inReach(this.minecraft, e), null, e));
+                    e.enabled && AutoMakeController.inReach(this.minecraft, e),
+                    e.enabled && AutoMakeController.canWalkTo(this.minecraft, config, e), null, e));
         }
     }
 
@@ -88,6 +90,14 @@ public final class AutoMakeScreen extends Screen {
 
         int half = (w - 4) / 2;
         int y = this.height - 70;
+        this.addRenderableWidget(CycleButton.<Integer>builder(AutoMakeScreen::walkText, config.autoMakeWalkRange)
+                .withValues(withCurrent(List.of(0, 16, 32, 48, 64), config.autoMakeWalkRange))
+                .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.automake.walk.tooltip")))
+                .create(left, y - 24, w, 20, Component.translatable("sfrecipes.automake.walk"), (b, v) -> {
+                    config.autoMakeWalkRange = v;
+                    config.saveDefault();
+                    this.rebuildWidgets();
+                }));
         this.addRenderableWidget(CycleButton.<Integer>builder(AutoMakeScreen::delayText, config.autoMakeActionDelay)
                 .withValues(withCurrent(List.of(5, 10, 20, 30, 40, 60, 80), config.autoMakeActionDelay))
                 .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.automake.action_delay.tooltip")))
@@ -129,6 +139,10 @@ public final class AutoMakeScreen extends Screen {
         return out;
     }
 
+    private static Component walkText(int blocks) {
+        return Component.literal(blocks == 0 ? "OFF" : "up to " + blocks + " blocks");
+    }
+
     private static Component delayText(int t) {
         return Component.literal(t % 20 == 0 ? (t / 20) + " s" : t + " ticks");
     }
@@ -160,7 +174,8 @@ public final class AutoMakeScreen extends Screen {
         for (int i = 0; i < visibleRows() && i + scroll < rows.size(); i++) {
             Row row = rows.get(i + scroll);
             int y = LIST_TOP + i * ROW + 6;
-            g.text(this.font, row.reach() ? "In reach" : "Far", left, y, row.reach() ? 0xFF55FF55 : 0xFFFF5555, true);
+            g.text(this.font, row.reach() ? "In reach" : row.walk() ? "Walk" : "Far", left, y,
+                    row.reach() ? 0xFF55FF55 : row.walk() ? 0xFFFFFF55 : 0xFFFF5555, true);
             g.text(this.font, this.font.plainSubstrByWidth(row.label(), w - 52 - 94), left + 50, y, 0xFFFFFFFF, true);
         }
         g.centeredText(this.font, Component.translatable("sfrecipes.automake.hint"),

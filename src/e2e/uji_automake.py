@@ -47,6 +47,9 @@ if not (run / "options.txt").exists():
     (run / "options.txt").write_text(
         "onboardAccessibility:false\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n"
         "renderDistance:4\nmaxFps:60\ntutorialStep:none\nguiScale:2\n")
+opts = (run / "options.txt").read_text(encoding="utf8")
+opts = re.sub(r"(?m)^pauseOnLostFocus:.*\n?", "", opts).rstrip() + "\npauseOnLostFocus:false\n"
+(run / "options.txt").write_text(opts, encoding="utf8")
 shutil.rmtree(run / "config", ignore_errors=True)
 
 srv = subprocess.Popen([str(JDK / "bin/java.exe"), "-Xms1G", "-Xmx3G", "-jar", "paper-26.2-135.jar", "--nogui"],

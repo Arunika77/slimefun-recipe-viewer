@@ -94,6 +94,8 @@ public final class ViewerConfig {
     public int autoMakeActionDelay = 20;
     /** [automake] Jeda antar pindah barang di dalam satu menu, dalam tick. */
     public int autoMakeMoveDelay = 4;
+    /** [automake-jalan] Jarak terjauh (blok) yang boleh didatangi dengan berjalan, 0 = tetap di tempat. */
+    public int autoMakeWalkRange = 32;
 
     /**
      * Persistent area marker for a Slimefun Industrial Miner / Advanced Industrial Miner footprint.
@@ -273,6 +275,7 @@ public final class ViewerConfig {
                     loaded.autoMakeStations = cleanStations;
                     loaded.autoMakeActionDelay = Math.max(2, Math.min(200, loaded.autoMakeActionDelay));
                     loaded.autoMakeMoveDelay = Math.max(1, Math.min(40, loaded.autoMakeMoveDelay));
+                    loaded.autoMakeWalkRange = Math.max(0, Math.min(64, loaded.autoMakeWalkRange));
                     return loaded;
                 }
             } catch (Exception ignored) {

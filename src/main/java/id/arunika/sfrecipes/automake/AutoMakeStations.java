@@ -162,8 +162,11 @@ public final class AutoMakeStations {
         if (client.player == null || client.level == null || !client.level.isLoaded(pos)) {
             return null;
         }
-        Vec3 eye = client.player.getEyePosition();
-        double range = client.player.blockInteractionRange();
+        return visibleHit(client, client.player.getEyePosition(), client.player.blockInteractionRange(), pos);
+    }
+
+    /** Sama, tetapi dari titik mata tertentu; dipakai untuk memilih tempat berdiri sebelum berjalan ke sana. */
+    static BlockHitResult visibleHit(Minecraft client, Vec3 eye, double range, BlockPos pos) {
         double[][] offsets = {
                 {0.5, 0.5, 0.5}, {0.5, 0.5, 0.03}, {0.5, 0.5, 0.97}, {0.03, 0.5, 0.5}, {0.97, 0.5, 0.5},
                 {0.5, 0.97, 0.5}, {0.5, 0.03, 0.5}, {0.2, 0.8, 0.2}, {0.8, 0.8, 0.8}, {0.2, 0.8, 0.8}, {0.8, 0.8, 0.2}

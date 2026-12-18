@@ -41,8 +41,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * [automake] Menjalankan rencana Crafting Planner dengan Fast Machine yang ditandai, dari tempat pemain berdiri
- * (tahap 1: tanpa berjalan). Alurnya: baca isi semua sumber, hitung rencana, ambil bahan, isi mesin, pilih resep,
+ * [automake] Menjalankan rencana Crafting Planner dengan Fast Machine yang ditandai. Blok yang tidak terjangkau
+ * didatangi dengan berjalan kalau autoMakeWalkRange lebih dari 0. Alurnya: baca isi semua sumber, hitung rencana, ambil bahan, isi mesin, pilih resep,
  * craft, ambil hasil, lalu hitung ulang rencana dari stok yang ada. Setiap langkah menunggu bukti dari server
  * sebelum lanjut, jadi server yang lambat hanya membuatnya menunggu, bukan salah hitung.
  */
@@ -60,7 +60,7 @@ public final class AutoMakeController {
     private static final int OPERATION_TIMEOUT = 20 * 240;
     private static final int MAX_CRAFT_RETRIES = 25;
 
-    private enum Phase { IDLE, PLAN, AIM, OPEN, WAIT_SCREEN, OPERATE, CLOSE }
+    private enum Phase { IDLE, PLAN, AIM, WALK, OPEN, WAIT_SCREEN, OPERATE, CLOSE }
 
     private enum Kind { SCAN, WITHDRAW, DEPOSIT, MACHINE }
 
@@ -120,6 +120,11 @@ public final class AutoMakeController {
     private static final Map<String, Integer> reserved = new LinkedHashMap<>();
     private static boolean reservedInitial;
     private static boolean scanChosen;
+    /** [automake-jalan] Titik awal putaran (jarak diukur dari sini) dan tempat yang ternyata tidak ada jalannya. */
+    private static Vec3 origin;
+    private static final Set<Place> blocked = new LinkedHashSet<>();
+    private static int walkTries;
+    private static int walks;
     private static int scanned;
     private static String status = "Idle";
     private static boolean lastRunOk;
@@ -149,6 +154,11 @@ public final class AutoMakeController {
         return scanned;
     }
 
+    /** Berapa kali berjalan ke blok yang tidak terjangkau selama putaran terakhir. */
+    public static int walkCount() {
+        return walks;
+    }
+
     // ------------------------------------------------------------------ mulai dan berhenti
 
     public static void start(Minecraft client, ViewerConfig cfg) {
@@ -167,6 +177,9 @@ public final class AutoMakeController {
         reservedInitial = false;
         toScan.clear();
         fullBuffers.clear();
+        blocked.clear();
+        origin = client.player.position();
+        walks = 0;
         scanChosen = false;
         scanned = 0;
         op = null;
@@ -191,6 +204,7 @@ public final class AutoMakeController {
     private static void finish(Minecraft client, boolean ok, String message) {
         boolean closeMenu = phase == Phase.OPERATE || phase == Phase.CLOSE;
         phase = Phase.IDLE;
+        AutoMakeWalker.release(client);
         op = null;
         job = null;
         toScan.clear();
@@ -221,6 +235,7 @@ public final class AutoMakeController {
         }
         if (client.player == null || client.level == null || client.gameMode == null) {
             phase = Phase.IDLE;
+            AutoMakeWalker.release(client);
             status = "Stopped: left the world";
             return;
         }
@@ -242,7 +257,8 @@ public final class AutoMakeController {
                     plan(client, cfg, index, stacks);
                 }
             }
-            case AIM -> aim(client);
+            case AIM -> aim(client, cfg);
+            case WALK -> walk(client);
             case OPEN -> open(client);
             case WAIT_SCREEN -> waitScreen(client, cfg);
             case OPERATE -> {
@@ -271,7 +287,9 @@ public final class AutoMakeController {
             chooseScans(client, cfg, index);
         }
         if (!toScan.isEmpty()) {
-            begin(new Operation(Kind.SCAN, toScan.poll(), null, 0));
+            Place next = nearest(client, toScan);
+            toScan.remove(next);
+            begin(new Operation(Kind.SCAN, next, null, 0));
             return;
         }
         if (job != null) {
@@ -327,19 +345,21 @@ public final class AutoMakeController {
         if (!checkedMaterials) {
             // [automake-cek] jangan mulai memakan bahan kalau rencananya belum bisa selesai
             if (!missing.isEmpty()) {
-                finish(client, false, "Missing within reach: " + shorten(missing));
+                finish(client, false, missingText(cfg, missing));
                 return;
             }
             Set<String> noMachine = new LinkedHashSet<>();
             for (CraftStep s : pending) {
-                if (machineFor(client, cfg, s.recipeType()) == null) {
+                if (walkableMachine(client, cfg, s.recipeType()) == null) {
                     noMachine.add(AutoMakeMath.isSupported(s.recipeType())
                             ? AutoMakeMath.machineName(s.recipeType())
                             : s.recipeType() + " (not supported)");
                 }
             }
             if (!noMachine.isEmpty()) {
-                finish(client, false, "No marked machine within reach: " + shorten(new ArrayList<>(noMachine)));
+                finish(client, false, "No marked machine within " + (cfg.autoMakeWalkRange > 0
+                        ? cfg.autoMakeWalkRange + " blocks: " : "reach: ")
+                        + shorten(new ArrayList<>(noMachine)) + blockedText());
                 return;
             }
             checkedMaterials = true;
@@ -378,7 +398,7 @@ public final class AutoMakeController {
         }
         finish(client, false, missing.isEmpty()
                 ? "Stopped: no step can be crafted from what is within reach"
-                : "Missing within reach: " + shorten(missing));
+                : missingText(cfg, missing));
     }
 
     /**
@@ -394,7 +414,13 @@ public final class AutoMakeController {
         full.rawMaterials().forEach(r -> used.add(r.key()));
         List<Place> all = sources(client, cfg);
         for (Place p : all) {
-            if (p.station() == null || AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)) {
+            if (p.station() == null) {
+                // peti yang harus didatangi dengan berjalan hanya dibuka kalau catatannya kosong atau berguna
+                Map<String, Integer> items = contents(p);
+                if (items.isEmpty() || hitFor(client, p) != null || items.keySet().stream().anyMatch(used::contains)) {
+                    toScan.add(p);
+                }
+            } else if (AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)) {
                 toScan.add(p);
             }
         }
@@ -411,15 +437,7 @@ public final class AutoMakeController {
             if (inv.getOrDefault(e.getKey(), 0) >= need) {
                 continue;
             }
-            Place from = null;
-            int best = 0;
-            for (Place p : sources(client, cfg)) {
-                int have = contents(p).getOrDefault(e.getKey(), 0);
-                if (have > best) {
-                    best = have;
-                    from = p;
-                }
-            }
+            Place from = pickSource(client, cfg, e.getKey(), need - inv.getOrDefault(e.getKey(), 0));
             if (from == null) {
                 LOG.info("[automake] sumber {} habis, hitung ulang", e.getKey());
                 job = null;
@@ -440,6 +458,7 @@ public final class AutoMakeController {
     private static void begin(Operation next) {
         op = next;
         openTries = 0;
+        walkTries = 0;
         phase = Phase.AIM;
     }
 
@@ -458,13 +477,36 @@ public final class AutoMakeController {
         return null;
     }
 
-    private static void aim(Minecraft client) {
+    private static void aim(Minecraft client, ViewerConfig cfg) {
         if (client.gui.screen() != null) {
             return;
         }
         BlockHitResult hit = hitFor(client, op.place());
         if (hit == null) {
-            finish(client, false, "Stopped: " + placeText(op.place()) + " is out of reach or blocked");
+            if (cfg.autoMakeWalkRange <= 0) {
+                finish(client, false, "Stopped: " + placeText(op.place()) + " is out of reach or blocked");
+                return;
+            }
+            if (client.player.getAbilities().flying) {
+                finish(client, false, "Stopped: land first, AutoMake can only walk for now");
+                return;
+            }
+            if (!client.player.onGround()) {
+                return; // tunggu mendarat, jalur dihitung dari lantai
+            }
+            List<AutoMakePath.Node> path = ++walkTries > 5 ? null
+                    : AutoMakeWalker.find(client, op.place().positions());
+            if (path == null) {
+                noPath(client);
+                return;
+            }
+            setStatus("Walking to " + placeText(op.place()));
+            if (walkTries == 1) {
+                walks++;
+            }
+            LOG.info("[automake] jalur {} langkah, percobaan {}", path.size(), walkTries);
+            AutoMakeWalker.follow(path);
+            phase = Phase.WALK;
             return;
         }
         Vec3 d = hit.getLocation().subtract(client.player.getEyePosition());
@@ -473,6 +515,38 @@ public final class AutoMakeController {
         client.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, flat)));
         phase = Phase.OPEN;
         wait = 3; // beri waktu arah pandang baru sampai ke server
+    }
+
+    private static void walk(Minecraft client) {
+        if (client.gui.screen() != null) {
+            AutoMakeWalker.release(client); // layar terbuka: berhenti dulu, lanjut sesudah ditutup
+            return;
+        }
+        AutoMakeWalker.Result r = AutoMakeWalker.tick(client);
+        if (r != AutoMakeWalker.Result.WALKING) {
+            if (r == AutoMakeWalker.Result.STUCK) {
+                LOG.info("[automake] tersangkut di {}, cari jalur lagi", client.player.blockPosition().toShortString());
+            }
+            phase = Phase.AIM;
+            wait = 4; // biarkan berhenti penuh dan posisinya sampai ke server
+        }
+    }
+
+    /** [automake-jalan] Tidak ada jalan ke blok ini: lupakan dan hitung ulang, kecuali kalau itu mesinnya. */
+    private static void noPath(Minecraft client) {
+        LOG.info("[automake] tidak ada jalan ke {}", placeText(op.place()));
+        if (op.kind() == Kind.MACHINE) {
+            finish(client, false, "Stopped: no path to " + placeText(op.place()));
+            return;
+        }
+        blocked.add(op.place());
+        if (op.kind() == Kind.WITHDRAW) {
+            job = null;
+        } else if (op.kind() == Kind.DEPOSIT) {
+            depositTried = false;
+        }
+        op = null;
+        phase = Phase.PLAN;
     }
 
     private static void open(Minecraft client) {
@@ -881,48 +955,124 @@ public final class AutoMakeController {
         return p.chest().items == null ? Map.of() : p.chest().items;
     }
 
-    /** Barrel dan peti terlacak yang aktif, terlihat, dan terjangkau dari posisi sekarang. */
+    /** Barrel dan peti terlacak yang aktif dan bisa dipakai: terjangkau, atau cukup dekat untuk didatangi. */
     private static List<Place> sources(Minecraft client, ViewerConfig cfg) {
         String server = TrackedChestState.resolveServerId(client);
         List<Place> out = new ArrayList<>();
         for (StationEntry e : AutoMakeStations.forServer(cfg, server)) {
             if (AutoMakeStations.KIND_BARREL.equals(e.kind)) {
-                addIfReachable(client, out, new Place(e, null));
+                addIfUsable(client, cfg, out, new Place(e, null));
             }
         }
         if (cfg.plannerUseTrackedChest) {
             for (TrackedChestEntry e : TrackedChestState.entriesForServer(cfg, server)) {
                 if (e.enabled) {
-                    addIfReachable(client, out, new Place(null, e));
+                    addIfUsable(client, cfg, out, new Place(null, e));
                 }
             }
         }
         return out;
     }
 
-    private static void addIfReachable(Minecraft client, List<Place> out, Place p) {
-        if (hitFor(client, p) != null) {
+    private static void addIfUsable(Minecraft client, ViewerConfig cfg, List<Place> out, Place p) {
+        if (!blocked.contains(p) && usable(client, cfg, p)) {
             out.add(p);
         }
     }
 
-    private static Place bufferFor(Minecraft client, ViewerConfig cfg) {
-        for (Place p : sources(client, cfg)) {
-            if (p.chest() != null && p.chest().buffer && !fullBuffers.contains(p)) {
-                return p;
+    private static boolean usable(Minecraft client, ViewerConfig cfg, Place p) {
+        return hitFor(client, p) != null || inWalkRange(client, cfg, p);
+    }
+
+    private static boolean inWalkRange(Minecraft client, ViewerConfig cfg, Place p) {
+        if (cfg.autoMakeWalkRange <= 0 || client.level == null || client.player == null
+                || !client.level.dimension().identifier().toString().equals(p.dimension())) {
+            return false;
+        }
+        Vec3 from = isRunning() && origin != null ? origin : client.player.position();
+        return from.distanceTo(Vec3.atCenterOf(p.positions().get(0))) <= cfg.autoMakeWalkRange;
+    }
+
+    private static double distance(Minecraft client, Place p) {
+        return client.player.position().distanceTo(Vec3.atCenterOf(p.positions().get(0)));
+    }
+
+    private static Place nearest(Minecraft client, Iterable<Place> places) {
+        Place best = null;
+        for (Place p : places) {
+            if (best == null || distance(client, p) < distance(client, best)) {
+                best = p;
             }
+        }
+        return best;
+    }
+
+    /** Utamakan yang terjangkau dari sini, lalu yang terdekat dan cukup isinya, lalu yang isinya terbanyak. */
+    private static Place pickSource(Minecraft client, ViewerConfig cfg, String key, int missing) {
+        Place best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Place p : sources(client, cfg)) {
+            int have = contents(p).getOrDefault(key, 0);
+            if (have <= 0) {
+                continue;
+            }
+            double score = (hitFor(client, p) != null ? 0 : 1.0E9)
+                    + (have >= missing ? distance(client, p) : 1.0E6 - Math.min(have, 900000));
+            if (score < bestScore) {
+                bestScore = score;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** Mesin untuk langkah ini yang benar-benar ada jalannya; yang buntu dicatat supaya tidak dipilih lagi. */
+    private static StationEntry walkableMachine(Minecraft client, ViewerConfig cfg, String recipeType) {
+        StationEntry e;
+        while ((e = machineFor(client, cfg, recipeType)) != null) {
+            Place p = new Place(e, null);
+            if (hitFor(client, p) != null || AutoMakeWalker.find(client, p.positions()) != null) {
+                return e;
+            }
+            blocked.add(p);
         }
         return null;
     }
 
-    private static StationEntry machineFor(Minecraft client, ViewerConfig cfg, String recipeType) {
-        for (StationEntry e : AutoMakeStations.forServer(cfg, TrackedChestState.resolveServerId(client))) {
-            if (AutoMakeStations.KIND_MACHINE.equals(e.kind) && e.type.equals(recipeType)
-                    && hitFor(client, new Place(e, null)) != null) {
-                return e;
+    private static String missingText(ViewerConfig cfg, List<String> missing) {
+        return (cfg.autoMakeWalkRange > 0 ? "Missing within " + cfg.autoMakeWalkRange + " blocks: "
+                : "Missing within reach: ") + shorten(missing) + blockedText();
+    }
+
+    private static String blockedText() {
+        return blocked.isEmpty() ? "" : " (no path to " + placeText(blocked.iterator().next()) + ")";
+    }
+
+    private static Place bufferFor(Minecraft client, ViewerConfig cfg) {
+        List<Place> near = new ArrayList<>();
+        List<Place> far = new ArrayList<>();
+        for (Place p : sources(client, cfg)) {
+            if (p.chest() != null && p.chest().buffer && !fullBuffers.contains(p)) {
+                (hitFor(client, p) != null ? near : far).add(p);
             }
         }
-        return null;
+        return nearest(client, near.isEmpty() ? far : near);
+    }
+
+    private static StationEntry machineFor(Minecraft client, ViewerConfig cfg, String recipeType) {
+        List<Place> far = new ArrayList<>();
+        for (StationEntry e : AutoMakeStations.forServer(cfg, TrackedChestState.resolveServerId(client))) {
+            Place p = new Place(e, null);
+            if (AutoMakeStations.KIND_MACHINE.equals(e.kind) && e.type.equals(recipeType)
+                    && !blocked.contains(p) && usable(client, cfg, p)) {
+                if (hitFor(client, p) != null) {
+                    return e;
+                }
+                far.add(p);
+            }
+        }
+        Place best = nearest(client, far);
+        return best == null ? null : best.station();
     }
 
     /** Untuk layar AutoMake: apakah blok ini bisa dipakai dari posisi sekarang. */
@@ -932,6 +1082,15 @@ public final class AutoMakeController {
 
     public static boolean inReach(Minecraft client, TrackedChestEntry e) {
         return hitFor(client, new Place(null, e)) != null;
+    }
+
+    /** Untuk layar AutoMake: tidak terjangkau dari sini, tetapi cukup dekat untuk didatangi. */
+    public static boolean canWalkTo(Minecraft client, ViewerConfig cfg, StationEntry e) {
+        return inWalkRange(client, cfg, new Place(e, null));
+    }
+
+    public static boolean canWalkTo(Minecraft client, ViewerConfig cfg, TrackedChestEntry e) {
+        return inWalkRange(client, cfg, new Place(null, e));
     }
 
     private static String placeText(Place p) {

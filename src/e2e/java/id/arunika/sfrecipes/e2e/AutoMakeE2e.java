@@ -145,27 +145,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
         openAt(2, 1, "isi peti", () -> { }, () -> moveAll());
         for (int i = 0; i < dusts.length; i++) {
             String dust = dusts[i];
-            add("ambil " + dust, () -> {
-                cmd("clear");
-                cmd("sf give AutoTest " + dust + " 1000");
-            }, () -> count(dust) >= 1000, 100);
-            // [e2e-tombol] menandai lewat tombol yang sama dengan yang diklik pemain
-            openAt(-2 + i, 1, "isi barrel " + dust, () -> {
-            }, () -> {
-                // [e2e-barrel] isi <= 1 tumpukan langsung pindah ke slot hasil dan barrel kembali kosong,
-                // jadi diisi bertahap lewat slot masuk, bukan lewat Insert All
-                var menu = mc.player.containerMenu;
-                if (ticks % 2 == 0) {
-                    for (int k = menu.slots.size() - 36; k < menu.slots.size(); k++) {
-                        if (menu.getSlot(k).hasItem()) {
-                            mc.gameMode.handleContainerInput(menu.containerId, k, 0, ContainerInput.QUICK_MOVE, mc.player);
-                            break;
-                        }
-                    }
-                }
-                return count(dust) == 0 && ticks > 60 && !menu.getSlot(19).hasItem() && !menu.getSlot(20).hasItem();
-            });
-            openAt(-2 + i, 1, "tandai barrel " + dust, this::clickMark, () -> ticks > 5);
+            fillBarrel(-2 + i, 1, dust, 1000);
         }
         for (int x : new int[]{-3, -2, -1, 1, 2}) {
             openAt(x, 0, "tandai mesin " + x, this::clickMark, () -> ticks > 5);
@@ -193,7 +173,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
         // --- bahan kurang: ditolak sebelum memakan apa pun
         run("bahan kurang", "BILLON_INGOT", 5000, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 60,
-                () -> check(AutoMakeController.statusText().startsWith("Missing within reach") && AutoMakeController.totalCrafts() == 0,
+                () -> check(AutoMakeController.statusText().startsWith("Missing within 32 blocks") && AutoMakeController.totalCrafts() == 0,
                         "bahan kurang ditolak di awal: " + AutoMakeController.statusText()));
 
         // --- 5 mesin, 10 langkah, bahan dari peti dan barrel
@@ -232,6 +212,56 @@ public final class AutoMakeE2e implements ClientModInitializer {
             check(count("BRONZE_INGOT") == 3, "Bronze tepat 3 (" + count("BRONZE_INGOT") + ")");
             check(count("COPPER_INGOT") == 7, "Copper tepat 2 lama + 5 baru (" + count("COPPER_INGOT") + ")");
         });
+        // --- [e2e-jalan] barrel 20 blok dari mesin, di balik tembok dan undakan
+        add("siapkan lahan jauh", () -> {
+            cmd("setblock 20 " + Y + " -1 stone");
+            cmd("tp AutoTest 20.5 " + Y + " 2.6 180 0");
+        }, () -> ticks > 40, 60);
+        place("MINI_FLUFFY_BARREL", 20, 0);
+        fillBarrel(20, 0, "ZINC_DUST", 300);
+        add("tembok dan undakan", () -> {
+            cmd("fill 10 " + Y + " -8 10 " + (Y + 2) + " 5 stone");
+            cmd("fill 14 " + Y + " -16 14 " + Y + " 16 stone");
+        }, () -> ticks > 10, 20);
+        run("jalan", "BRASS_INGOT", 10, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 180, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "berjalan selesai: " + AutoMakeController.statusText());
+            check(count("BRASS_INGOT") == 10, "Brass tepat 10 (" + count("BRASS_INGOT") + ")");
+            check(AutoMakeController.walkCount() >= 2, "berjalan bolak-balik (" + AutoMakeController.walkCount() + "x)");
+            int wall = 0;
+            for (BlockPos p : BlockPos.betweenClosed(10, Y, -8, 10, Y + 2, 5)) {
+                wall += mc.level.getBlockState(p).isAir() ? 0 : 1;
+            }
+            check(wall == 3 * 14, "tembok utuh (" + wall + " dari 42)");
+            check(!mc.options.keyUp.isDown() && !mc.options.keyJump.isDown(), "tombol gerak dilepas");
+        });
+        // --- berhenti di tengah jalan harus melepas tombol
+        run("berhenti", "BRASS_INGOT", 1, () -> {
+            cmd("clear");
+            cmd("tp AutoTest 20.5 " + Y + " 2.6 180 0");
+        }, () -> {
+            if (AutoMakeController.statusText().startsWith("Walking") && mc.player.getX() < 18) {
+                AutoMakeController.stop(mc, "Stopped by you");
+            }
+            return !AutoMakeController.isRunning();
+        }, 20 * 60, () -> {
+            check(AutoMakeController.statusText().equals("Stopped by you"), "bisa dihentikan saat berjalan");
+            check(!mc.options.keyUp.isDown() && mc.player.getDeltaMovement().horizontalDistance() < 0.01,
+                    "pemain diam sesudah dihentikan");
+        });
+        // --- barrel terkurung kaca: ditolak, bukan menabrak-nabrak
+        run("buntu", "BRASS_INGOT", 1, () -> {
+            cmd("clear");
+            cmd("tp AutoTest 0.5 " + Y + " 2.6 180 0");
+            cmd("fill 17 " + (Y - 1) + " -2 23 " + (Y + 3) + " 5 glass outline");
+        }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> check(AutoMakeController.statusText().contains("no path to Fluffy Barrel")
+                && AutoMakeController.totalCrafts() == 0, "barrel terkurung ditolak: " + AutoMakeController.statusText()));
+        run("jalan mati", "BRASS_INGOT", 1, () -> {
+            cfg.autoMakeWalkRange = 0;
+        }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
+            check(AutoMakeController.statusText().startsWith("Missing within reach") && AutoMakeController.walkCount() == 0,
+                    "mode jalan mati tetap di tempat: " + AutoMakeController.statusText());
+            cfg.autoMakeWalkRange = 32;
+        });
         add("foto layar", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
             if (ticks == 20) {
                 shot("automake_layar");
@@ -263,6 +293,30 @@ public final class AutoMakeE2e implements ClientModInitializer {
             }
             return ticks > 12 && !mc.level.getBlockState(new BlockPos(x, Y + up, 0)).isAir();
         }, 60);
+    }
+
+    private void fillBarrel(int x, int up, String dust, int n) {
+        add("ambil " + dust, () -> {
+            cmd("clear");
+            cmd("sf give AutoTest " + dust + " " + n);
+        }, () -> count(dust) >= n, 100);
+        // [e2e-tombol] menandai lewat tombol yang sama dengan yang diklik pemain
+        openAt(x, up, "isi barrel " + dust, () -> {
+        }, () -> {
+            // [e2e-barrel] isi <= 1 tumpukan langsung pindah ke slot hasil dan barrel kembali kosong,
+            // jadi diisi bertahap lewat slot masuk, bukan lewat Insert All
+            var menu = mc.player.containerMenu;
+            if (ticks % 2 == 0) {
+                for (int k = menu.slots.size() - 36; k < menu.slots.size(); k++) {
+                    if (menu.getSlot(k).hasItem()) {
+                        mc.gameMode.handleContainerInput(menu.containerId, k, 0, ContainerInput.QUICK_MOVE, mc.player);
+                        break;
+                    }
+                }
+            }
+            return count(dust) == 0 && ticks > 60 && !menu.getSlot(19).hasItem() && !menu.getSlot(20).hasItem();
+        });
+        openAt(x, up, "tandai barrel " + dust, this::clickMark, () -> ticks > 5);
     }
 
     private void openAt(int x, int up, String name, Runnable inside, BooleanSupplier done) {
