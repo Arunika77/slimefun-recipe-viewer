@@ -20,7 +20,7 @@
 
 ### Multi-Item Batch Craft Planner, Multi-Tracked Colored Chests & Live HUD
 - **Full Recursive Breakdown & Alternative Recipes:** Press `P` on any item to break down every intermediate step down to base raw materials, switch between alternative recipes (`1/2`, click pill or open recipe picker), and combine shared ingredients across targets.
-- **Multi-Item Queue & Stack Formatting:** Plan multiple target items simultaneously with readable stack counts (e.g., `90 (1st+26)`).
+- **Multi-Item Queue & Stack Formatting:** Plan multiple target items simultaneously with readable stack counts (e.g., `90 (1st+26)`). A target is the total you want to own, so items you already have count towards it.
 - **Progression Tree:** Mark items you already auto-produce as automated so the planner skips their sub-recipes automatically.
 - **Multi-Tracked Colored Chests (`16 Dye Colors`):** Link multiple Chests, Double Chests, Barrels, Ender Chests, and Shulker Boxes (`K` or `+ Track This Chest`), paint any tracked container with **16 Minecraft dye colors** in-world (with Better Block Entities / Sodium / Iris compatibility), and see compact colored swatch boxes directly in step tooltips instead of coordinate clutter.
 - **In-Game HUD Overlay:** Keep your current crafting checklist (`H`) and active Industrial Miner Next-Center status bar visible while playing (`V` to open Planner).
@@ -30,10 +30,13 @@
 - **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (`G`), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
 ### AutoMake with Fast Machines (press `J`)
+*Available from v1.26.0 on Minecraft 26.2 and 26.3.*
+
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items.
 - Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
 - **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
-- It checks materials and machines before using anything, waits when a machine is out of energy, and crafts the exact target amount. Close a menu or press `J` to stop.
+- It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Close a menu or press `J` to stop.
+- With a buffer chest turned on, finished items are stored after every round so the next round stays large. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
 - **Action Delay** and **Item Delay** can be raised for busy servers.
 
 ### Built-In Addon Wikis
