@@ -425,7 +425,7 @@ public final class AutoMakeController {
             if (stockCrafts <= 0 || machine == null) {
                 continue;
             }
-            int usable = usableSlots(client, stacks, per.keySet());
+            int usable = usableSlots(client, stacks, per.keySet()) - 1; // [automake-tangan] satu slot untuk tangan kosong
             // [automake-simpan] kosongkan inventori sesudah tiap putaran, supaya putaran berikutnya tetap besar
             if (!depositTried && (totalCrafts > 0 || usable < 12)) {
                 depositTried = true;
@@ -614,7 +614,10 @@ public final class AutoMakeController {
         if (client.player.isShiftKeyDown()) {
             return; // jongkok sambil memegang blok berarti menaruh blok, bukan membuka menu
         }
-        AutoMakeStations.freeHand(client);
+        if (!AutoMakeStations.freeHand(client, planKeys)) {
+            finish(client, false, "Stopped: keep one inventory slot empty, chests only open with an empty hand");
+            return;
+        }
         client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
         swing(client);
         phase = Phase.WAIT_SCREEN;
@@ -968,6 +971,10 @@ public final class AutoMakeController {
      */
     private static boolean quickMove(Minecraft client, AbstractContainerMenu menu, int slot, ViewerConfig cfg) {
         int count = menu.getSlot(slot).getItem().getCount();
+        if (slot < containerSize(menu) && !keepsHandFree(client, menu.getSlot(slot).getItem())) {
+            resetStuck();
+            return false;
+        }
         if (slot == lastClickSlot && count == lastClickCount) {
             if (++stuckClicks >= 4) {
                 resetStuck();
@@ -981,6 +988,20 @@ public final class AutoMakeController {
         click(client, menu, slot, 0, ContainerInput.QUICK_MOVE);
         wait = cfg.autoMakeMoveDelay;
         return true;
+    }
+
+    /** [automake-tangan] True kalau sesudah {@code st} masuk inventori masih ada satu slot kosong untuk membuka peti. */
+    private static boolean keepsHandFree(Minecraft client, ItemStack st) {
+        int empty = 0;
+        int merge = 0;
+        for (ItemStack held : client.player.getInventory().getNonEquipmentItems()) {
+            if (held.isEmpty()) {
+                empty++;
+            } else if (ItemStack.isSameItemSameComponents(held, st)) {
+                merge += held.getMaxStackSize() - held.getCount();
+            }
+        }
+        return empty >= 2 || merge >= st.getCount();
     }
 
     private static void resetStuck() {

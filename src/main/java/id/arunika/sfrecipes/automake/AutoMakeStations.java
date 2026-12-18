@@ -197,48 +197,49 @@ public final class AutoMakeStations {
     }
 
     /**
-     * [automake-tangan] Bahan Slimefun berbentuk blok (mis. Optic Glass) tidak boleh ditaruh, dan Slimefun membatalkan
-     * klik kanannya, sehingga menu blok yang dituju tidak terbuka. Pindahkan dari tangan sebelum mengklik.
+     * [automake-tangan] Banyak bahan Slimefun dan Networks (Optic Cable, Synthetic Emerald Shard, Carbon, ...) membatalkan
+     * klik kanan, sehingga peti atau mesin tidak terbuka. Jenisnya tidak bisa ditebak dari bahan dasarnya, jadi selalu
+     * klik dengan slot hotbar kosong. Kalau hotbar penuh, satu tumpukan dipindah ke slot kosong di inventori.
+     *
+     * @param movable barang rencana, dipindah lebih dulu supaya alat milik pemain tetap di hotbar
+     * @return false kalau tidak ada slot kosong dan tidak ada barang vanilla yang aman dipegang
      */
-    public static void freeHand(Minecraft client) {
+    public static boolean freeHand(Minecraft client, java.util.Set<String> movable) {
         var inv = client.player.getInventory();
-        if (!blocksClick(client.player.getMainHandItem())) {
-            return;
+        if (client.player.getMainHandItem().isEmpty()) {
+            return true;
         }
         for (int i = 0; i < 9; i++) {
             if (inv.getItem(i).isEmpty()) {
                 inv.setSelectedSlot(i);
-                return;
+                return true;
+            }
+        }
+        var stacks = id.arunika.sfrecipes.SlimefunRecipeViewerClient.STACK_FACTORY;
+        if (client.player.containerMenu == client.player.inventoryMenu) {
+            for (int empty = 9; empty < 36; empty++) {
+                if (!inv.getItem(empty).isEmpty()) {
+                    continue;
+                }
+                for (int i = 0; i < 9; i++) {
+                    String key = stacks.identifyStack(inv.getItem(i));
+                    if (key != null && movable.contains(key)) {
+                        inv.setSelectedSlot(i);
+                        break;
+                    }
+                }
+                client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, empty, inv.getSelectedSlot(),
+                        net.minecraft.world.inventory.ContainerInput.SWAP, client.player);
+                return true;
             }
         }
         for (int i = 0; i < 9; i++) {
-            if (!blocksClick(inv.getItem(i))) {
+            String key = stacks.identifyStack(inv.getItem(i));
+            if (key != null && key.startsWith("minecraft:")) {
                 inv.setSelectedSlot(i);
-                return;
+                return true;
             }
         }
-        // seluruh hotbar berisi bahan seperti itu: tukar dengan slot kosong, kalau tidak ada dengan barang lain
-        int swap = -1;
-        for (int i = 9; i < 36; i++) {
-            if (inv.getItem(i).isEmpty()) {
-                swap = i;
-                break;
-            }
-            if (swap < 0 && !blocksClick(inv.getItem(i))) {
-                swap = i;
-            }
-        }
-        if (swap >= 0 && client.player.containerMenu == client.player.inventoryMenu) {
-            client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, swap, inv.getSelectedSlot(),
-                    net.minecraft.world.inventory.ContainerInput.SWAP, client.player);
-        }
-    }
-
-    private static boolean blocksClick(net.minecraft.world.item.ItemStack st) {
-        if (st.isEmpty() || !(st.getItem() instanceof net.minecraft.world.item.BlockItem)) {
-            return false;
-        }
-        String key = id.arunika.sfrecipes.SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(st);
-        return key != null && !key.startsWith("minecraft:");
+        return false;
     }
 }

@@ -134,6 +134,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
             add("penyangga", () -> cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]"), () -> ticks > 20, 40);
             add("catat penyangga", () -> track(-3, 1, true), () -> ticks > 5, 20);
+            handScript();
             crowdedScript(10, 100);
             crowdedScript(25, 50);
             add("selesai", this::finish, () -> true, 5);
@@ -306,6 +307,37 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
     // ------------------------------------------------------------------ alat bantu
 
+    /** [e2e-tangan] Item yang dilaporkan menghalangi peti terbuka: hotbar penuh item itu, peti harus tetap terbuka. */
+    private void handScript() {
+        for (String id : new String[]{"NTW_OPTIC_CABLE", "NTW_OPTIC_GLASS", "NTW_SYNTHETIC_EMERALD_SHARD", "COPPER_WIRE",
+                "CARBONADO", "CARBON", "COMPRESSED_CARBON", "CARBON_CHUNK", "ELECTRO_MAGNET"}) {
+            add("pegang " + id, () -> {
+                cmd("clear");
+                cmd("sf give AutoTest " + id + " 576");
+                mc.player.getInventory().setSelectedSlot(0);
+            }, () -> count(id) >= 576 && ticks > 10, 100);
+            BlockPos pos = new BlockPos(-3, Y + 1, 0);
+            add("klik langsung " + id, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    AutoMakeStations.visibleHit(mc, pos)), () -> ticks > 15, 30);
+            add("catat " + id, () -> {
+                LOG.info("[e2e] INFO memegang {}: peti {}", id,
+                        mc.gui.screen() instanceof AbstractContainerScreen<?> ? "terbuka" : "TIDAK terbuka");
+                mc.player.closeContainer();
+            }, () -> ticks > 5, 20);
+            add("klik tangan kosong " + id, () -> {
+                mc.player.getInventory().setSelectedSlot(0);
+                check(AutoMakeStations.freeHand(mc, java.util.Set.of(id)) && mc.player.getMainHandItem().isEmpty(),
+                        id + ": tangan dikosongkan");
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, AutoMakeStations.visibleHit(mc, pos));
+            }, () -> ticks > 15, 30);
+            add("periksa " + id, () -> {
+                check(mc.gui.screen() instanceof AbstractContainerScreen<?>, id + ": peti terbuka");
+                mc.player.closeContainer();
+                check(count(id) == 576, id + ": tidak ada yang hilang (" + count(id) + ")");
+            }, () -> ticks > 5, 20);
+        }
+    }
+
     /**
      * @param junk tumpukan tanah yang memenuhi inventori; 25 membuat isi mesin (10 tumpukan) tidak muat sekaligus
      */
@@ -416,7 +448,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             BlockHitResult hit = AutoMakeStations.visibleHit(mc, pos);
             check(hit != null, "blok " + pos.toShortString() + " terlihat");
             if (hit != null) {
-                AutoMakeStations.freeHand(mc);
+                AutoMakeStations.freeHand(mc, java.util.Set.of());
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }
         }, () -> mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks > 15, 100);
