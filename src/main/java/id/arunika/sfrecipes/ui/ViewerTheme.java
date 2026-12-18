@@ -4,15 +4,17 @@ import java.util.Collection;
 import java.util.Locale;
 
 /**
- * Color palettes for Slimefun Recipe Viewer matching To Infinity 26.2 Clean Neo Brutalism Dark/Light and Vanilla Classic.
+ * Color palettes and rendering styles for Slimefun Recipe Viewer:
+ * native Minecraft UI (default) plus optional Clean Neo Brutalism Dark/Light.
  */
 public enum ViewerTheme {
     AUTO("sfrecipes.theme.auto"),
+    VANILLA("sfrecipes.theme.vanilla"),
     NEO_BRUTAL_LIGHT("sfrecipes.theme.neo_brutal_light"),
-    NEO_BRUTAL_DARK("sfrecipes.theme.neo_brutal_dark"),
-    VANILLA("sfrecipes.theme.vanilla");
+    NEO_BRUTAL_DARK("sfrecipes.theme.neo_brutal_dark");
 
     public record Palette(
+            boolean minecraftNative,
             boolean textShadow,
             int hardShadow,
             int topAccent,
@@ -54,6 +56,7 @@ public enum ViewerTheme {
 
     private static final Palette LIGHT_PALETTE = new Palette(
             false,
+            false,
             0xFF3F3D39,
             0xFFFFE45E,
             0xFFF6F3EA,
@@ -92,6 +95,7 @@ public enum ViewerTheme {
     );
 
     private static final Palette DARK_PALETTE = new Palette(
+            false,
             true,
             0xFF090B0E,
             0xFFFACC15,
@@ -131,32 +135,33 @@ public enum ViewerTheme {
     );
 
     private static final Palette VANILLA_PALETTE = new Palette(
+            true,
             false,
             0,
             0,
-            0xF5C6C6C6,
-            0xFF373737,
-            0xFFDFDFDF,
+            0xFFC6C6C6,
+            0xFF000000,
+            0xFFC6C6C6,
             0xFFD2D2D2,
             0xFF555555,
-            0x55FFFFFF,
+            0x66FFFFFF,
             0xFF2563EB,
             0xFFE9D5FF,
             0xFF7E22CE,
             0xFFD2D2D2,
             0xFF373737,
-            0xFFEAEAEA,
-            0xFFB4B4B4,
-            0xFFE4E4E4,
-            0xFFF5F5F5,
-            0xFFF5F5F5,
-            0xFF2563EB,
-            0xFF1E1E1E,
-            0xFF4A4A4A,
-            0xFF4B4B4B,
+            0xFFC6C6C6,
+            0xFF9A9A9A,
+            0xFFC6C6C6,
+            0xFFD6D6D6,
+            0xFFDADADA,
+            0xFFFFFFFF,
+            0xFF383838,
+            0xFF505050,
+            0xFF505050,
             0xFF14532D,
             0xFF7C2D12,
-            0x991A1A1A,
+            0x99000000,
             0x44000000,
             0x55FFFFFF,
             0xFF78350F,
@@ -185,40 +190,20 @@ public enum ViewerTheme {
     }
 
     public static ViewerTheme detectAutoPackTheme(Collection<String> selectedPackIds) {
-        if (selectedPackIds == null || selectedPackIds.isEmpty()) {
-            return NEO_BRUTAL_DARK;
-        }
-        ViewerTheme resolved = null;
-        for (String id : selectedPackIds) {
-            if (id == null) {
-                continue;
-            }
-            String lower = id.toLowerCase(Locale.ROOT);
-            boolean neoOrInfinity = lower.contains("neo brutalism")
-                    || lower.contains("neo_brutalism")
-                    || lower.contains("neo-brutalism")
-                    || lower.contains("to infinity");
-            if (neoOrInfinity) {
-                if (lower.contains("dark")) {
-                    resolved = NEO_BRUTAL_DARK;
-                } else if (lower.contains("light") || lower.contains("clean neo brutalism")) {
-                    resolved = NEO_BRUTAL_LIGHT;
-                }
-            }
-        }
-        return resolved != null ? resolved : NEO_BRUTAL_DARK;
+        // Default to native Minecraft UI so panels match vanilla containers and active GUI resource packs.
+        return VANILLA;
     }
 
     public static ViewerTheme resolve(ViewerTheme configured, Collection<String> selectedPackIds) {
-        ViewerTheme eff = configured != null ? configured : AUTO;
+        ViewerTheme eff = configured != null ? configured : VANILLA;
         return eff == AUTO ? detectAutoPackTheme(selectedPackIds) : eff;
     }
 
     public Palette palette() {
         return switch (this) {
             case NEO_BRUTAL_LIGHT -> LIGHT_PALETTE;
-            case VANILLA -> VANILLA_PALETTE;
-            case AUTO, NEO_BRUTAL_DARK -> DARK_PALETTE;
+            case NEO_BRUTAL_DARK -> DARK_PALETTE;
+            case AUTO, VANILLA -> VANILLA_PALETTE;
         };
     }
 }

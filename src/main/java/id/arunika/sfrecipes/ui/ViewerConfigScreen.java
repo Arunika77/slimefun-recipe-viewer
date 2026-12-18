@@ -4,7 +4,6 @@ import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.TrackedChestState;
-import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -170,8 +169,12 @@ public final class ViewerConfigScreen extends Screen {
                                 })
         );
 
-        ChestTarget trackedTarget = TrackedChestState.configuredTarget(config);
-        String trackedInfo = trackedTarget != null ? trackedTarget.shortCoords() : "Not set";
+        String serverId = TrackedChestState.resolveServerId(this.minecraft);
+        int totalChests = TrackedChestState.entriesForServer(config, serverId).size();
+        int activeChests = TrackedChestState.activeChestCount(config, serverId);
+        String trackedInfo = totalChests == 0
+                ? "Not set"
+                : activeChests + "/" + totalChests + ": " + TrackedChestState.formatShortListSummary(config, serverId, 2);
         this.addRenderableWidget(
                 CycleButton.onOffBuilder(config.plannerUseTrackedChest)
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.tracked_chest.tooltip", trackedInfo)))
@@ -196,10 +199,27 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 6, totalW, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 6, colW, BUTTON_H)
                 .build();
         openPlannerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(openPlannerBtn);
+
+        Button openMinerBtn = Button.builder(Component.translatable("sfrecipes.config.open_miner_areas"), b -> {
+                    if (this.minecraft != null
+                            && SlimefunRecipeViewerClient.INDEX != null
+                            && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
+                        this.minecraft.gui.setScreen(new MinerAreasScreen(
+                                this,
+                                SlimefunRecipeViewerClient.INDEX,
+                                SlimefunRecipeViewerClient.STACK_FACTORY
+                        ));
+                    }
+                })
+                .tooltip(Tooltip.create(Component.translatable("sfrecipes.config.miner_areas.tooltip")))
+                .bounds(rightX, y + ROW_STEP * 6, colW, BUTTON_H)
+                .build();
+        openMinerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
+        this.addRenderableWidget(openMinerBtn);
 
         int w3 = (totalW - 8) / 3;
         int w3Last = totalW - w3 * 2 - 8;

@@ -4,8 +4,11 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractContainerScreenAccessor",
+		"ChestRendererMixin",
 		"EffectsInInventoryMixin",
-		"ScreenWidgetInvoker"
+		"GuiGraphicsExtractorInvoker",
+		"ScreenWidgetInvoker",
+		"ShulkerBoxRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

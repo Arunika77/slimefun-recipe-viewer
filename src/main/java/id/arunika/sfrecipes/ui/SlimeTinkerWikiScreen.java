@@ -377,19 +377,12 @@ public final class SlimeTinkerWikiScreen extends Screen {
             Rect tr = modeTabRect(i);
             boolean active = activeTab == wt;
             boolean hov = tr.contains(mouseX, mouseY);
-            g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
-            if (active) {
-                g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
-            }
             String lbl = switch (wt) {
                 case BUILDER -> wt.baseLabel;
                 case EFFECTS -> "Effects (" + tinkerData.totalTraitCount() + ")";
                 case MATERIALS -> "Materials (" + tinkerData.allMaterials().size() + ")";
             };
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, tr.x() + tr.w() / 2, tr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawModeTab(g, this.font, p, tr, lbl, active, hov);
         }
 
         boolean showFilter = activeTab == WikiTab.BUILDER
@@ -429,18 +422,19 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
     private void renderFilterBox(GuiGraphicsExtractor g, Palette p, Rect searchRect, Rect clearRect,
                                  int mx, int my, float tickDelta, String placeholder) {
-        g.fill(searchRect.x(), searchRect.y(), searchRect.x() + searchRect.w(), searchRect.y() + searchRect.h(), p.searchBg());
-        g.outline(searchRect.x(), searchRect.y(), searchRect.w(), searchRect.h(),
-                filterBox.isFocused() ? p.searchFocusBorder() : p.panelBorder());
+        MinecraftGuiDraw.drawSearchField(g, p, searchRect, filterBox.isFocused(), false);
+        boolean darkField = p.minecraftNative();
         filterBox.setX(searchRect.x() + 4);
         filterBox.setY(searchRect.y() + 3);
         filterBox.setWidth(Math.max(20, searchRect.w() - 8));
         filterBox.setHeight(12);
-        filterBox.setTextColor(p.textPrimary());
+        filterBox.setTextColor(darkField ? 0xFFF3F4F6 : p.textPrimary());
+        filterBox.setTextShadow(darkField || p.textShadow());
         filterBox.extractRenderState(g, mx, my, tickDelta);
         if (filterBox.getValue().isEmpty() && !filterBox.isFocused()) {
             g.text(this.font, this.font.plainSubstrByWidth(placeholder, searchRect.w() - 10),
-                    searchRect.x() + 4, searchRect.y() + 4, p.textMuted(), p.textShadow());
+                    searchRect.x() + 4, searchRect.y() + 4,
+                    darkField ? 0xFF9CA3AF : p.textMuted(), darkField || p.textShadow());
         }
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, clearRect, "x", mx, my);
     }
@@ -451,23 +445,15 @@ public final class SlimeTinkerWikiScreen extends Screen {
         // Top controls: Tool vs Armor toggle + Plan All button
         Rect modeBtn = builderModeToggleRect();
         boolean modeHov = modeBtn.contains(mx, my);
-        g.fill(modeBtn.x(), modeBtn.y(), modeBtn.x() + modeBtn.w(), modeBtn.y() + modeBtn.h(),
-                modeHov ? p.buttonHoverBg() : p.headerBg());
-        g.outline(modeBtn.x(), modeBtn.y(), modeBtn.w(), modeBtn.h(), p.selectedBorder());
         String modeLbl = armourMode ? "Mode: Armor (Plates / Gambeson / Links)" : "Mode: Tool (Head / Binder / Rod)";
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, this.font.plainSubstrByWidth(modeLbl, modeBtn.w() - 8),
-                modeBtn.x() + modeBtn.w() / 2, modeBtn.y() + 4, p.accentText(), p.textShadow());
+        MinecraftGuiDraw.drawPill(g, this.font, p, modeBtn, this.font.plainSubstrByWidth(modeLbl, modeBtn.w() - 8),
+                false, modeHov, modeHov ? p.buttonHoverBg() : p.headerBg(), p.selectedBorder(), p.accentText());
 
         Rect planBtn = builderPlanAllRect();
         boolean hasPlanKeys = !summary.planItemKeys().isEmpty();
         boolean planHov = hasPlanKeys && planBtn.contains(mx, my);
-        g.fill(planBtn.x(), planBtn.y(), planBtn.x() + planBtn.w(), planBtn.y() + planBtn.h(),
-                hasPlanKeys ? (planHov ? p.okColor() : p.buttonBg()) : p.headerBg());
-        g.outline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), hasPlanKeys ? p.okColor() : p.panelBorder());
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Plan All (" + summary.planItemKeys().size() + ")",
-                planBtn.x() + planBtn.w() / 2, planBtn.y() + 4,
-                planHov ? p.onAccentText() : (hasPlanKeys ? p.okColor() : p.textMuted()),
-                planHov || p.textShadow());
+        MinecraftGuiDraw.drawButton(g, this.font, p, planBtn, "Plan All (" + summary.planItemKeys().size() + ")",
+                hasPlanKeys ? p.okColor() : p.textMuted(), mx, my, false);
 
         // Left: 3 clickable Slot Cards
         List<BuildSlotSummary> slots = summary.slots();
@@ -476,10 +462,9 @@ public final class SlimeTinkerWikiScreen extends Screen {
             Rect card = builderSlotCardRect(i);
             boolean active = activeSlotIdx == i;
             boolean hov = card.contains(mx, my);
-            g.fill(card.x(), card.y(), card.x() + card.w(), card.y() + card.h(),
-                    active ? p.selectedBg() : (hov ? p.slotHoverBg() : p.headerBg()));
-            g.outline(card.x(), card.y(), card.w(), card.h(),
-                    active ? p.selectedBorder() : p.panelBorder());
+            MinecraftGuiDraw.drawCard(g, p, card,
+                    active ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                    active ? p.selectedBorder() : p.panelBorder(), active || hov);
 
             if (bs.material() != null) {
                 g.fakeItem(iconForMaterial(bs.material()), card.x() + 3, card.y() + 3);
@@ -499,8 +484,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 "Filter " + activeBuilderPartSlot().displayName() + " effects...");
 
         Rect picker = builderPickerListRect();
-        g.fill(picker.x(), picker.y(), picker.x() + picker.w(), picker.y() + picker.h(), p.headerBg());
-        g.outline(picker.x(), picker.y(), picker.w(), picker.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, picker, p.headerBg(), p.panelBorder());
 
         List<TraitMatch> choices = filteredBuilderPicker();
         String curMatId = activeSelectionArray()[activeSlotIdx];
@@ -512,9 +496,9 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 Rect row = new Rect(picker.x() + 2, py, picker.w() - 4, PICKER_ROW_H - 1);
                 boolean sel = m.material().id().equals(curMatId);
                 boolean hov = picker.contains(mx, my) && row.contains(mx, my);
-                g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
-                        sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), sel ? p.selectedBorder() : p.panelBorder());
+                MinecraftGuiDraw.drawCard(g, p, row,
+                        sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                        sel ? p.selectedBorder() : p.panelBorder(), sel || hov);
                 g.fakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
                 String top = m.trait().name() + " - " + m.material().name();
                 g.text(this.font, this.font.plainSubstrByWidth(top, row.w() - 22),
@@ -528,8 +512,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         // Right: Live Combined Build Breakdown
         Rect det = builderDetailRect();
-        g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, det, p.headerBg(), p.panelBorder());
 
         g.enableScissor(det.x() + 1, det.y() + 1, det.x() + det.w() - 1, det.y() + det.h() - 1);
         int dy = det.y() + 5 - detailScroll;
@@ -556,11 +539,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
             if (rKey != null) {
                 Rect rBtn = new Rect(det.x() + det.w() - 40, dy + 2, 34, 13);
                 boolean rHov = det.contains(mx, my) && rBtn.contains(mx, my);
-                g.fill(rBtn.x(), rBtn.y(), rBtn.x() + rBtn.w(), rBtn.y() + rBtn.h(),
-                        rHov ? p.buttonHoverBg() : p.buttonBg());
-                g.outline(rBtn.x(), rBtn.y(), rBtn.w(), rBtn.h(), p.panelBorder());
-                ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Rec", rBtn.x() + rBtn.w() / 2, rBtn.y() + 3,
-                        p.textPrimary(), p.textShadow());
+                MinecraftGuiDraw.drawButton(g, this.font, p, rBtn, "Rec", p.textPrimary(),
+                        rHov ? (rBtn.x() + 1) : -1, rHov ? (rBtn.y() + 1) : -1, false);
             }
             dy += 23;
 
@@ -570,7 +550,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
             g.text(this.font, this.font.plainSubstrByWidth(bs.sourceFormula(), innerW - 4),
                     det.x() + 7, dy + 1, p.okColor(), p.textShadow());
             dy += 15;
-            g.fill(det.x() + 6, dy - 3, det.x() + det.w() - 6, dy - 2, p.panelBorder());
+            MinecraftGuiDraw.drawDivider(g, p, det.x() + 6, dy - 3, det.x() + det.w() - 6);
         }
 
         if (!summary.planItemKeys().isEmpty()) {
@@ -592,20 +572,18 @@ public final class SlimeTinkerWikiScreen extends Screen {
             Rect pr = effectSlotPillRect(i, pillSlots.length);
             boolean active = effectSlotFilter == pillSlots[i];
             boolean hov = pr.contains(mx, my);
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = pillSlots[i] == null ? "All" : shortSlotLabel(pillSlots[i]);
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawPill(g, this.font, p, pr, lbl, active, hov,
+                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()),
+                    active ? p.selectedBorder() : p.panelBorder(),
+                    active ? p.accentText() : p.textPrimary());
         }
 
         renderFilterBox(g, p, topFilterRect(), topFilterClearRect(), mx, my, tickDelta,
                 "Search effect (smelt, 3x3, haste, fortune, heal, poison, exp)...");
 
         Rect list = effectListRect();
-        g.fill(list.x(), list.y(), list.x() + list.w(), list.y() + list.h(), p.headerBg());
-        g.outline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, list, p.headerBg(), p.panelBorder());
 
         List<TraitMatch> matches = filteredEffects();
         TraitMatch selected = selectedEffectMatch();
@@ -619,9 +597,9 @@ public final class SlimeTinkerWikiScreen extends Screen {
                         && selected.material().id().equals(m.material().id())
                         && selected.slot() == m.slot();
                 boolean hov = list.contains(mx, my) && row.contains(mx, my);
-                g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
-                        isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
+                MinecraftGuiDraw.drawCard(g, p, row,
+                        isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                        isSel ? p.selectedBorder() : p.panelBorder(), isSel || hov);
                 g.fakeItem(iconForMaterial(m.material()), row.x() + 2, row.y() + 3);
                 String top = m.trait().name() + " [" + shortSlotLabel(m.slot()) + "]";
                 String sub = m.material().name() + ": " + m.trait().description();
@@ -639,8 +617,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         g.disableScissor();
 
         Rect det = effectDetailRect();
-        g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, det, p.headerBg(), p.panelBorder());
         if (selected == null) {
             return;
         }
@@ -668,8 +645,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
             dy += 13;
         }
 
-        g.fill(det.x() + 6, dy, det.x() + det.w() - 6, dy + 1, p.panelBorder());
-        dy += 5;
+        MinecraftGuiDraw.drawDivider(g, p, det.x() + 6, dy, det.x() + det.w() - 6);
+        dy += 6;
         g.fakeItem(iconForMaterial(mat), det.x() + 6, dy);
         g.text(this.font, this.font.plainSubstrByWidth(mat.name() + " (" + mat.addon() + ")", innerW - 22),
                 det.x() + 26, dy + 4, p.accentText(), p.textShadow());
@@ -679,22 +656,15 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
         Rect useBtn = new Rect(det.x() + 6, dy, Math.min(112, (det.w() - 16) / 2 + 12), 16);
         boolean uHov = det.contains(mx, my) && useBtn.contains(mx, my);
-        g.fill(useBtn.x(), useBtn.y(), useBtn.x() + useBtn.w(), useBtn.y() + useBtn.h(),
-                uHov ? p.okColor() : p.buttonBg());
-        g.outline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Use in Builder",
-                useBtn.x() + useBtn.w() / 2, useBtn.y() + 4, uHov ? p.onAccentText() : p.okColor(),
-                uHov || p.textShadow());
+        MinecraftGuiDraw.drawButton(g, this.font, p, useBtn, "Use in Builder", p.okColor(),
+                uHov ? (useBtn.x() + 1) : -1, uHov ? (useBtn.y() + 1) : -1, false);
 
         String rKey = recipeLookupKey(mat);
         if (rKey != null) {
             Rect recBtn = new Rect(useBtn.x() + useBtn.w() + 6, dy, Math.min(90, det.x() + det.w() - useBtn.x() - useBtn.w() - 12), 16);
             boolean rHov = det.contains(mx, my) && recBtn.contains(mx, my);
-            g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
-                    rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, "View Recipe",
-                    recBtn.x() + recBtn.w() / 2, recBtn.y() + 4, p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawButton(g, this.font, p, recBtn, "View Recipe", p.textPrimary(),
+                    rHov ? (recBtn.x() + 1) : -1, rHov ? (recBtn.y() + 1) : -1, false);
         }
         g.disableScissor();
     }
@@ -706,11 +676,10 @@ public final class SlimeTinkerWikiScreen extends Screen {
             Rect pr = effectSlotPillRect(i, pills.length);
             boolean active = matAddonFilter.equals(pills[i]);
             boolean hov = pr.contains(mx, my);
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, labels[i], pr.x() + pr.w() / 2, pr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawPill(g, this.font, p, pr, labels[i], active, hov,
+                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.headerBg()),
+                    active ? p.selectedBorder() : p.panelBorder(),
+                    active ? p.accentText() : p.textPrimary());
         }
 
         if ("MODIFIERS".equals(matAddonFilter)) {
@@ -722,8 +691,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 "Filter material name or trait keyword...");
 
         Rect list = matListRect();
-        g.fill(list.x(), list.y(), list.x() + list.w(), list.y() + list.h(), p.headerBg());
-        g.outline(list.x(), list.y(), list.w(), list.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, list, p.headerBg(), p.panelBorder());
 
         List<MaterialInfo> mats = filteredMaterials();
         MaterialInfo sel = selectedMaterial();
@@ -735,9 +703,9 @@ public final class SlimeTinkerWikiScreen extends Screen {
                 Rect row = new Rect(list.x() + 2, myY, list.w() - 4, MAT_ROW_H - 1);
                 boolean isSel = sel != null && sel.id().equals(mat.id());
                 boolean hov = list.contains(mx, my) && row.contains(mx, my);
-                g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(),
-                        isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-                g.outline(row.x(), row.y(), row.w(), row.h(), isSel ? p.selectedBorder() : p.panelBorder());
+                MinecraftGuiDraw.drawCard(g, p, row,
+                        isSel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                        isSel ? p.selectedBorder() : p.panelBorder(), isSel || hov);
                 g.fakeItem(iconForMaterial(mat), row.x() + 1, row.y() + 1);
                 String tag = switch (mat.addon()) {
                     case "DynaTech" -> "Dyna";
@@ -754,8 +722,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
         g.disableScissor();
 
         Rect det = matDetailRect();
-        g.fill(det.x(), det.y(), det.x() + det.w(), det.y() + det.h(), p.headerBg());
-        g.outline(det.x(), det.y(), det.w(), det.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, det, p.headerBg(), p.panelBorder());
         if (sel == null) {
             return;
         }
@@ -772,29 +739,23 @@ public final class SlimeTinkerWikiScreen extends Screen {
         if (rKey != null) {
             Rect recBtn = new Rect(det.x() + det.w() - 78, dy + 1, 36, 14);
             boolean rHov = det.contains(mx, my) && recBtn.contains(mx, my);
-            g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
-                    rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Recipe", recBtn.x() + recBtn.w() / 2, recBtn.y() + 3,
-                    p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawButton(g, this.font, p, recBtn, "Recipe", p.textPrimary(),
+                    rHov ? (recBtn.x() + 1) : -1, rHov ? (recBtn.y() + 1) : -1, false);
 
             String planK = sel.preferredPlannerKey();
             if (planK != null && !planK.startsWith("minecraft:") && index.getItem(planK) != null) {
                 Rect planBtn = new Rect(det.x() + det.w() - 40, dy + 1, 34, 14);
                 boolean pHov = det.contains(mx, my) && planBtn.contains(mx, my);
-                g.fill(planBtn.x(), planBtn.y(), planBtn.x() + planBtn.w(), planBtn.y() + planBtn.h(),
-                        pHov ? p.okColor() : p.buttonBg());
-                g.outline(planBtn.x(), planBtn.y(), planBtn.w(), planBtn.h(), p.okColor());
-                ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Plan", planBtn.x() + planBtn.w() / 2, planBtn.y() + 3,
-                        pHov ? p.onAccentText() : p.okColor(), pHov || p.textShadow());
+                MinecraftGuiDraw.drawButton(g, this.font, p, planBtn, "Plan", p.okColor(),
+                        pHov ? (planBtn.x() + 1) : -1, pHov ? (planBtn.y() + 1) : -1, false);
             }
         }
         dy += 20;
 
         dy = drawWrappedText(g, sel.formatSourceFormula(), det.x() + 6, dy, innerW, p.okColor(), p.textShadow());
         dy += 4;
-        g.fill(det.x() + 6, dy, det.x() + det.w() - 6, dy + 1, p.panelBorder());
-        dy += 5;
+        MinecraftGuiDraw.drawDivider(g, p, det.x() + 6, dy, det.x() + det.w() - 6);
+        dy += 6;
 
         for (PartSlot slot : PartSlot.values()) {
             TraitInfo tr = sel.traitFor(slot);
@@ -804,11 +765,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
                 Rect useBtn = new Rect(det.x() + det.w() - 36, dy, 30, 12);
                 boolean uHov = det.contains(mx, my) && useBtn.contains(mx, my);
-                g.fill(useBtn.x(), useBtn.y(), useBtn.x() + useBtn.w(), useBtn.y() + useBtn.h(),
-                        uHov ? p.okColor() : p.buttonBg());
-                g.outline(useBtn.x(), useBtn.y(), useBtn.w(), useBtn.h(), p.okColor());
-                ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Use", useBtn.x() + useBtn.w() / 2, useBtn.y() + 2,
-                        uHov ? p.onAccentText() : p.okColor(), uHov || p.textShadow());
+                MinecraftGuiDraw.drawButton(g, this.font, p, useBtn, "Use", p.okColor(),
+                        uHov ? (useBtn.x() + 1) : -1, uHov ? (useBtn.y() + 1) : -1, false);
 
                 dy += 14;
                 dy = drawWrappedText(g, tr.description(), det.x() + 10, dy, innerW - 6, p.textPrimary(), p.textShadow());
@@ -823,8 +781,7 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
     private void renderModifiersAndPartCosts(GuiGraphicsExtractor g, Palette p, int mx, int my) {
         Rect pane = modifiersPaneRect();
-        g.fill(pane.x(), pane.y(), pane.x() + pane.w(), pane.y() + pane.h(), p.headerBg());
-        g.outline(pane.x(), pane.y(), pane.w(), pane.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, pane, p.headerBg(), p.panelBorder());
 
         g.enableScissor(pane.x() + 1, pane.y() + 1, pane.x() + pane.w() - 1, pane.y() + pane.h() - 1);
         int y = pane.y() + 6 - matDetailScroll;
@@ -841,11 +798,8 @@ public final class SlimeTinkerWikiScreen extends Screen {
 
             Rect recBtn = new Rect(pane.x() + pane.w() - 44, y + 1, 36, 13);
             boolean rHov = pane.contains(mx, my) && recBtn.contains(mx, my);
-            g.fill(recBtn.x(), recBtn.y(), recBtn.x() + recBtn.w(), recBtn.y() + recBtn.h(),
-                    rHov ? p.buttonHoverBg() : p.buttonBg());
-            g.outline(recBtn.x(), recBtn.y(), recBtn.w(), recBtn.h(), p.panelBorder());
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, "Rec", recBtn.x() + recBtn.w() / 2, recBtn.y() + 3,
-                    p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawButton(g, this.font, p, recBtn, "Rec", p.textPrimary(),
+                    rHov ? (recBtn.x() + 1) : -1, rHov ? (recBtn.y() + 1) : -1, false);
 
             y += 18;
             y = drawWrappedText(g, m.description(), pane.x() + 10, y, innerW - 8, p.textPrimary(), p.textShadow());

@@ -2,6 +2,7 @@ package id.arunika.sfrecipes.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.ui.InventoryEffectsMode;
 import id.arunika.sfrecipes.ui.PlannerHudAnchor;
 import id.arunika.sfrecipes.ui.PlannerHudMode;
@@ -30,6 +31,8 @@ public final class ViewerConfig {
     public boolean plannerSubtractInventory = true;
     public boolean plannerAutoChecklist = true;
     public boolean plannerUseTrackedChest = true;
+    public List<TrackedChestEntry> trackedChests = new ArrayList<>();
+    // Legacy single-chest fields kept for automatic one-time config migration.
     public String trackedChestServer = null;
     public String trackedChestDim = null;
     public int trackedChestX = 0;
@@ -42,6 +45,48 @@ public final class ViewerConfig {
     public String trackedChestLabel = null;
     public long trackedChestLastSyncMs = 0L;
     public Map<String, Integer> trackedChestItems = new LinkedHashMap<>();
+
+    /**
+     * Persistent snapshot entry for one tracked storage container (Chest, Double Chest, Barrel, Shulker).
+     */
+    public static final class TrackedChestEntry {
+        public String serverId = null;
+        public String dimension = null;
+        public int x = 0;
+        public int y = 0;
+        public int z = 0;
+        public boolean hasPair = false;
+        public int x2 = 0;
+        public int y2 = 0;
+        public int z2 = 0;
+        public String label = null;
+        public String color = null;
+        public boolean enabled = true;
+        public long lastSyncMs = 0L;
+        public Map<String, Integer> items = new LinkedHashMap<>();
+    }
+
+    /**
+     * Persistent area marker for a Slimefun Industrial Miner / Advanced Industrial Miner footprint.
+     */
+    public static final class MinerAreaEntry {
+        public String serverId = null;
+        public String dimension = null;
+        public int x = 0;
+        public int y = 0;
+        public int z = 0;
+        public int radius = 5;
+        public boolean completed = false;
+        public long createdAtMs = 0L;
+        public long completedAtMs = 0L;
+        public int oresMined = -1;
+    }
+
+    public boolean minerAreaOverlayEnabled = true;
+    public boolean minerNextSuggestionEnabled = true;
+    public boolean minerHudVisible = true;
+    public int minerDefaultRadius = 5;
+    public List<MinerAreaEntry> minerAreas = new ArrayList<>();
     public boolean plannerHudVisible = true;
     public PlannerHudAnchor plannerHudAnchor = PlannerHudAnchor.TOP_LEFT;
     public PlannerHudMode plannerHudMode = PlannerHudMode.BOTH;
@@ -52,7 +97,8 @@ public final class ViewerConfig {
     public Map<String, Integer> activePlanTargets = new LinkedHashMap<>();
     public List<String> activePlanCompleted = new ArrayList<>();
     public List<String> automatedItems = new ArrayList<>();
-    public ViewerTheme theme = ViewerTheme.AUTO;
+    public Map<String, String> preferredRecipes = new LinkedHashMap<>();
+    public ViewerTheme theme = ViewerTheme.VANILLA;
     public boolean keepSearchQuery = true;
     public int maxColumns = 9;
     public String activeAddonTab = "all";
@@ -73,7 +119,7 @@ public final class ViewerConfig {
                 ViewerConfig loaded = GSON.fromJson(raw, ViewerConfig.class);
                 if (loaded != null) {
                     if (loaded.theme == null) {
-                        loaded.theme = ViewerTheme.AUTO;
+                        loaded.theme = ViewerTheme.VANILLA;
                     }
                     if (loaded.inventoryEffects == null) {
                         loaded.inventoryEffects = InventoryEffectsMode.COMPACT_NO_BG;
@@ -90,6 +136,17 @@ public final class ViewerConfig {
                     if (loaded.automatedItems == null) {
                         loaded.automatedItems = new ArrayList<>();
                     }
+                    Map<String, String> cleanPreferred = new LinkedHashMap<>();
+                    if (loaded.preferredRecipes != null) {
+                        for (Map.Entry<String, String> e : loaded.preferredRecipes.entrySet()) {
+                            String pk = e.getKey();
+                            String pv = e.getValue();
+                            if (pk != null && !pk.isBlank() && pv != null && !pv.isBlank()) {
+                                cleanPreferred.put(pk, pv);
+                            }
+                        }
+                    }
+                    loaded.preferredRecipes = cleanPreferred;
                     if (loaded.activePlanKey != null && loaded.activePlanKey.isBlank()) {
                         loaded.activePlanKey = null;
                     }
@@ -122,28 +179,58 @@ public final class ViewerConfig {
                     if (loaded.bookmarks == null) {
                         loaded.bookmarks = new ArrayList<>();
                     }
-                    if (loaded.trackedChestServer != null && loaded.trackedChestServer.isBlank()) {
-                        loaded.trackedChestServer = null;
-                    }
-                    if (loaded.trackedChestDim != null && loaded.trackedChestDim.isBlank()) {
-                        loaded.trackedChestDim = null;
-                    }
-                    if (loaded.trackedChestLabel != null && loaded.trackedChestLabel.isBlank()) {
-                        loaded.trackedChestLabel = null;
-                    }
-                    loaded.trackedChestLastSyncMs = Math.max(0L, loaded.trackedChestLastSyncMs);
-                    Map<String, Integer> cleanChest = new LinkedHashMap<>();
-                    if (loaded.trackedChestItems != null) {
-                        for (Map.Entry<String, Integer> e : loaded.trackedChestItems.entrySet()) {
-                            String ck = e.getKey();
-                            Integer cv = e.getValue();
-                            if (ck != null && !ck.isBlank() && cv != null && cv > 0) {
-                                cleanChest.put(ck, cv);
+                    List<TrackedChestEntry> cleanChests = new ArrayList<>();
+                    if (loaded.trackedChests != null) {
+                        for (TrackedChestEntry rawEntry : loaded.trackedChests) {
+                            TrackedChestEntry sanitized = sanitizeChestEntry(rawEntry);
+                            if (sanitized != null) {
+                                cleanChests.add(sanitized);
                             }
                         }
                     }
-                    loaded.trackedChestItems = cleanChest;
+                    if (cleanChests.isEmpty() && loaded.trackedChestDim != null && !loaded.trackedChestDim.isBlank()) {
+                        TrackedChestEntry migrated = new TrackedChestEntry();
+                        migrated.serverId = trimToNull(loaded.trackedChestServer);
+                        migrated.dimension = loaded.trackedChestDim.trim();
+                        migrated.x = loaded.trackedChestX;
+                        migrated.y = loaded.trackedChestY;
+                        migrated.z = loaded.trackedChestZ;
+                        migrated.hasPair = loaded.trackedChestHasPair;
+                        migrated.x2 = loaded.trackedChestX2;
+                        migrated.y2 = loaded.trackedChestY2;
+                        migrated.z2 = loaded.trackedChestZ2;
+                        migrated.label = trimToNull(loaded.trackedChestLabel);
+                        migrated.enabled = true;
+                        migrated.lastSyncMs = Math.max(0L, loaded.trackedChestLastSyncMs);
+                        migrated.items = sanitizeItemCounts(loaded.trackedChestItems);
+                        cleanChests.add(migrated);
+                    }
+                    loaded.trackedChests = cleanChests;
+                    // Clear migrated legacy fields so future saves remain compact.
+                    loaded.trackedChestServer = null;
+                    loaded.trackedChestDim = null;
+                    loaded.trackedChestX = 0;
+                    loaded.trackedChestY = 0;
+                    loaded.trackedChestZ = 0;
+                    loaded.trackedChestHasPair = false;
+                    loaded.trackedChestX2 = 0;
+                    loaded.trackedChestY2 = 0;
+                    loaded.trackedChestZ2 = 0;
+                    loaded.trackedChestLabel = null;
+                    loaded.trackedChestLastSyncMs = 0L;
+                    loaded.trackedChestItems = new LinkedHashMap<>();
                     loaded.maxColumns = Math.max(2, Math.min(12, loaded.maxColumns));
+                    loaded.minerDefaultRadius = (loaded.minerDefaultRadius == 3) ? 3 : 5;
+                    List<MinerAreaEntry> cleanMiners = new ArrayList<>();
+                    if (loaded.minerAreas != null) {
+                        for (MinerAreaEntry rawMiner : loaded.minerAreas) {
+                            MinerAreaEntry sanitizedMiner = sanitizeMinerEntry(rawMiner);
+                            if (sanitizedMiner != null) {
+                                cleanMiners.add(sanitizedMiner);
+                            }
+                        }
+                    }
+                    loaded.minerAreas = cleanMiners;
                     return loaded;
                 }
             } catch (Exception ignored) {
@@ -153,6 +240,69 @@ public final class ViewerConfig {
         ViewerConfig def = new ViewerConfig();
         def.save(path);
         return def;
+    }
+
+    private static TrackedChestEntry sanitizeChestEntry(TrackedChestEntry raw) {
+        if (raw == null || raw.dimension == null || raw.dimension.isBlank()) {
+            return null;
+        }
+        TrackedChestEntry clean = new TrackedChestEntry();
+        clean.serverId = trimToNull(raw.serverId);
+        clean.dimension = raw.dimension.trim();
+        clean.x = raw.x;
+        clean.y = raw.y;
+        clean.z = raw.z;
+        clean.hasPair = raw.hasPair && !(raw.x == raw.x2 && raw.y == raw.y2 && raw.z == raw.z2);
+        clean.x2 = clean.hasPair ? raw.x2 : 0;
+        clean.y2 = clean.hasPair ? raw.y2 : 0;
+        clean.z2 = clean.hasPair ? raw.z2 : 0;
+        clean.label = trimToNull(raw.label);
+        ChestColor parsedColor = ChestColor.byId(raw.color);
+        clean.color = parsedColor != null ? parsedColor.id() : null;
+        clean.enabled = raw.enabled;
+        clean.lastSyncMs = Math.max(0L, raw.lastSyncMs);
+        clean.items = sanitizeItemCounts(raw.items);
+        return clean;
+    }
+
+    private static MinerAreaEntry sanitizeMinerEntry(MinerAreaEntry raw) {
+        if (raw == null || raw.dimension == null || raw.dimension.isBlank()) {
+            return null;
+        }
+        MinerAreaEntry clean = new MinerAreaEntry();
+        clean.serverId = trimToNull(raw.serverId);
+        clean.dimension = raw.dimension.trim();
+        clean.x = raw.x;
+        clean.y = raw.y;
+        clean.z = raw.z;
+        clean.radius = Math.max(1, Math.min(16, raw.radius <= 0 ? 5 : raw.radius));
+        clean.completed = raw.completed;
+        clean.createdAtMs = Math.max(0L, raw.createdAtMs);
+        clean.completedAtMs = Math.max(0L, raw.completedAtMs);
+        clean.oresMined = Math.max(-1, raw.oresMined);
+        return clean;
+    }
+
+    private static Map<String, Integer> sanitizeItemCounts(Map<String, Integer> raw) {
+        Map<String, Integer> clean = new LinkedHashMap<>();
+        if (raw != null) {
+            for (Map.Entry<String, Integer> e : raw.entrySet()) {
+                String k = e.getKey();
+                Integer v = e.getValue();
+                if (k != null && !k.isBlank() && v != null && v > 0) {
+                    clean.put(k, v);
+                }
+            }
+        }
+        return clean;
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public void saveDefault() {

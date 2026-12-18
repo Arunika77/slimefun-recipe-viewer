@@ -2,12 +2,15 @@ package id.arunika.sfrecipes.ui;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
+import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor;
 import id.arunika.sfrecipes.mixin.ScreenWidgetInvoker;
+import id.arunika.sfrecipes.render.ColoredChestRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
@@ -23,6 +26,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -56,7 +60,11 @@ public final class ContainerOverlayController {
     private final long openedAtMs;
     private boolean sawServerContent = false;
     private Rect trackBtnRect = null;
+    private Rect colorBtnRect = null;
     private Rect untrackBtnRect = null;
+    private Rect chestInfoBtnRect = null;
+    private boolean colorPaletteOpen = false;
+    private Rect colorPaletteRect = null;
 
     private ContainerOverlayController(
             Minecraft client,
@@ -77,9 +85,10 @@ public final class ContainerOverlayController {
             this.containerTarget = TrackedChestState.consumeRecentInteract(client, 3000L);
             this.initialMenuStateId = screen.getMenu().getStateId();
             this.openedAtMs = System.currentTimeMillis();
-            if (TrackedChestState.matchesConfigured(this.config, this.containerTarget)) {
-                if (!this.config.trackedChestHasPair && this.containerTarget.hasPair()) {
-                    TrackedChestState.setTrackedTarget(this.config, this.containerTarget, false, false);
+            TrackedChestEntry existing = TrackedChestState.findMatchingEntry(this.config, this.containerTarget);
+            if (existing != null) {
+                if (!existing.hasPair && this.containerTarget.hasPair()) {
+                    TrackedChestState.addOrUpdateTarget(this.config, this.containerTarget, false, false);
                 }
                 activeTrackedController = this;
             }
@@ -113,7 +122,7 @@ public final class ContainerOverlayController {
         }
         Map<String, Integer> scanned = TrackedChestState.scanContainerMenu(
                 screen.getMenu(), client.player.getInventory(), stackFactory);
-        TrackedChestState.updateCachedItems(config, scanned, System.currentTimeMillis(), onClose);
+        TrackedChestState.updateCachedItems(config, containerTarget, scanned, System.currentTimeMillis(), onClose);
     }
 
     private boolean hasAnyContainerItem() {
@@ -183,94 +192,245 @@ public final class ContainerOverlayController {
             int cW = accessor.sfrecipes$getImageWidth();
             int cH = accessor.sfrecipes$getImageHeight();
             int btnY = Math.min(screen.height - 16, cTop + cH + 3);
-            boolean isTracked = TrackedChestState.matchesConfigured(config, containerTarget);
+            String serverId = TrackedChestState.resolveServerId(client);
+            TrackedChestEntry trackedEntry = TrackedChestState.findMatchingEntry(config, containerTarget);
+            List<TrackedChestEntry> allEntries = TrackedChestState.entriesForServer(config, serverId);
+            int serverTotal = allEntries.size();
+            int activeTotal = TrackedChestState.activeChestCount(config, serverId);
             Palette p = panels.resolvePalette();
             var font = screen.getFont();
-            if (isTracked) {
-                int mainW = Math.max(84, cW - 16);
-                trackBtnRect = new Rect(cLeft, btnY, mainW, 14);
-                untrackBtnRect = new Rect(cLeft + mainW + 2, btnY, 14, 14);
-                boolean hovMain = trackBtnRect.contains(mouseX, mouseY);
-                boolean hovUntrack = untrackBtnRect.contains(mouseX, mouseY);
-                graphics.fill(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.x() + trackBtnRect.w(), trackBtnRect.y() + trackBtnRect.h(),
-                        config.plannerUseTrackedChest
-                                ? (hovMain ? p.infoBgHover() : p.infoBg())
-                                : (hovMain ? p.buttonHoverBg() : p.buttonBg()));
-                graphics.outline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
-                        config.plannerUseTrackedChest ? p.infoText() : p.panelBorder());
-                String lbl = config.plannerUseTrackedChest
-                        ? "Tracked Chest: " + TrackedChestState.totalItemCount(config) + " items"
-                        : "Tracked Chest: PAUSED";
-                ItemPanelsRenderer.drawCenteredLabel(graphics, font, font.plainSubstrByWidth(lbl, trackBtnRect.w() - 6),
-                        trackBtnRect.x() + trackBtnRect.w() / 2, trackBtnRect.y() + 3,
-                        config.plannerUseTrackedChest ? p.infoText() : p.textMuted(), p.textShadow());
+            int infoW = serverTotal > 0 ? 46 : 0;
 
-                graphics.fill(untrackBtnRect.x(), untrackBtnRect.y(), untrackBtnRect.x() + untrackBtnRect.w(), untrackBtnRect.y() + untrackBtnRect.h(),
-                        hovUntrack ? p.buttonHoverBg() : p.buttonBg());
-                graphics.outline(untrackBtnRect.x(), untrackBtnRect.y(), untrackBtnRect.w(), untrackBtnRect.h(),
-                        hovUntrack ? p.dangerText() : p.panelBorder());
-                ItemPanelsRenderer.drawCenteredLabel(graphics, font, "x",
-                        untrackBtnRect.x() + untrackBtnRect.w() / 2, untrackBtnRect.y() + 3,
-                        hovUntrack ? p.dangerText() : p.textMuted(), p.textShadow());
+            if (trackedEntry != null) {
+                int mainW = Math.max(66, cW - 16 - 16 - (infoW > 0 ? infoW + 2 : 0));
+                trackBtnRect = new Rect(cLeft, btnY, mainW, 14);
+                colorBtnRect = new Rect(cLeft + mainW + 2, btnY, 14, 14);
+                untrackBtnRect = new Rect(colorBtnRect.x() + 16, btnY, 14, 14);
+                chestInfoBtnRect = infoW > 0 ? new Rect(untrackBtnRect.x() + 16, btnY, infoW, 14) : null;
+
+                boolean tipAllowed = !colorPaletteOpen;
+                boolean hovMain = tipAllowed && trackBtnRect.contains(mouseX, mouseY);
+                boolean hovColor = tipAllowed && colorBtnRect.contains(mouseX, mouseY);
+                boolean hovUntrack = tipAllowed && untrackBtnRect.contains(mouseX, mouseY);
+                boolean activeHere = config.plannerUseTrackedChest && trackedEntry.enabled;
+                ChestColor entryColor = TrackedChestState.getEntryColor(trackedEntry);
+                String lbl = activeHere
+                        ? "Tracked: " + TrackedChestState.totalItemCount(trackedEntry) + " items"
+                        : (config.plannerUseTrackedChest ? "This Chest: PAUSED" : "All Chests: OFF");
+                String trimmedLbl = font.plainSubstrByWidth(lbl, trackBtnRect.w() - 6);
+                drawChestActionBtn(graphics, font, p, trackBtnRect, trimmedLbl,
+                        activeHere ? p.infoText() : p.textMuted(), activeHere, hovMain, mouseX, mouseY);
+                ChestColorUi.drawSwatchButton(graphics, font, p, colorBtnRect, entryColor,
+                        tipAllowed ? mouseX : -1, tipAllowed ? mouseY : -1);
+                drawChestActionBtn(graphics, font, p, untrackBtnRect, "x",
+                        hovUntrack ? p.dangerText() : p.textMuted(), false, hovUntrack, mouseX, mouseY);
 
                 if (hovMain) {
                     String syncAge = TrackedChestState.formatRelativeSyncAge(
-                            config.trackedChestLastSyncMs, System.currentTimeMillis());
-                    graphics.setComponentTooltipForNextFrame(font, List.of(
-                            Component.literal("Tracked Chest (" + containerTarget.shortCoords() + ")").withStyle(ChatFormatting.AQUA),
-                            Component.literal("Synced: " + syncAge + " | " + TrackedChestState.distinctTypeCount(config)
-                                    + " types (" + TrackedChestState.totalItemCount(config) + " items)").withStyle(ChatFormatting.WHITE),
-                            Component.literal("Click to Pause/Resume  |  Contents auto-sync while open").withStyle(ChatFormatting.GRAY)
-                    ), mouseX, mouseY);
+                            trackedEntry.lastSyncMs, System.currentTimeMillis());
+                    String colorSuffix = entryColor != null ? " [" + entryColor.displayName() + "]" : "";
+                    List<ClientTooltipComponent> tips = new java.util.ArrayList<>();
+                    tips.add(ChestColorUi.swatchLine(
+                            Component.literal("This Chest (" + containerTarget.shortCoords() + ")" + colorSuffix)
+                                    .withStyle(activeHere ? ChatFormatting.AQUA : ChatFormatting.GRAY),
+                            entryColor != null ? List.of(entryColor) : List.of()));
+                    tips.add(ChestColorUi.textLine(Component.literal("Synced: " + syncAge + " | "
+                                    + TrackedChestState.distinctTypeCount(trackedEntry) + " types ("
+                                    + TrackedChestState.totalItemCount(trackedEntry) + " items)")
+                            .withStyle(ChatFormatting.WHITE)));
+                    tips.add(ChestColorUi.textLine(Component.literal("Total Active: " + activeTotal + "/" + serverTotal + " chests")
+                            .withStyle(ChatFormatting.GRAY)));
+                    tips.add(ChestColorUi.textLine(Component.literal("Click: Pause/Resume this chest | Syncs while open")
+                            .withStyle(ChatFormatting.GRAY)));
+                    ChestColorUi.showTooltip(graphics, font, tips, mouseX, mouseY);
+                } else if (hovColor) {
+                    List<ClientTooltipComponent> tips = new java.util.ArrayList<>();
+                    tips.add(ChestColorUi.swatchLine(
+                            Component.literal("Chest Color: " + (entryColor != null ? entryColor.displayName() : "Default"))
+                                    .withStyle(ChatFormatting.YELLOW),
+                            entryColor != null ? List.of(entryColor) : List.of()));
+                    tips.add(ChestColorUi.textLine(Component.literal("Left-Click: Pick 16 colors | Right-Click: Quick cycle")
+                            .withStyle(ChatFormatting.GRAY)));
+                    ChestColorUi.showTooltip(graphics, font, tips, mouseX, mouseY);
                 } else if (hovUntrack) {
                     graphics.setComponentTooltipForNextFrame(font, List.of(
-                            Component.literal("Stop tracking this chest").withStyle(ChatFormatting.RED)
+                            Component.literal("Remove only this chest from Tracked Chests").withStyle(ChatFormatting.RED)
                     ), mouseX, mouseY);
                 }
             } else {
-                int mainW = Math.min(cW, 114);
+                colorBtnRect = null;
+                colorPaletteOpen = false;
+                colorPaletteRect = null;
+                int mainW = serverTotal > 0 ? Math.max(76, cW - infoW - 2) : Math.min(cW, 118);
                 trackBtnRect = new Rect(cLeft, btnY, mainW, 14);
                 untrackBtnRect = null;
+                chestInfoBtnRect = serverTotal > 0 ? new Rect(cLeft + mainW + 2, btnY, infoW, 14) : null;
+
                 boolean hov = trackBtnRect.contains(mouseX, mouseY);
-                graphics.fill(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.x() + trackBtnRect.w(), trackBtnRect.y() + trackBtnRect.h(),
-                        hov ? p.buttonHoverBg() : p.buttonBg());
-                graphics.outline(trackBtnRect.x(), trackBtnRect.y(), trackBtnRect.w(), trackBtnRect.h(),
-                        hov ? p.slotHoverBorder() : p.panelBorder());
-                ItemPanelsRenderer.drawCenteredLabel(graphics, font, "Track This Chest",
-                        trackBtnRect.x() + trackBtnRect.w() / 2, trackBtnRect.y() + 3,
-                        p.textPrimary(), p.textShadow());
+                String lbl = serverTotal > 0 ? "+ Track This Chest" : "Track This Chest";
+                drawChestActionBtn(graphics, font, p, trackBtnRect,
+                        font.plainSubstrByWidth(lbl, trackBtnRect.w() - 6), p.textPrimary(), false, hov, mouseX, mouseY);
                 if (hov) {
                     graphics.setComponentTooltipForNextFrame(font, List.of(
-                            Component.literal("Monitor this chest for Crafting Planner").withStyle(ChatFormatting.YELLOW),
+                            Component.literal("Add chest #" + (serverTotal + 1) + " to Crafting Planner")
+                                    .withStyle(ChatFormatting.YELLOW),
                             Component.literal(containerTarget.shortCoords()).withStyle(ChatFormatting.GRAY),
-                            Component.literal("Updates snapshot whenever you open it").withStyle(ChatFormatting.GRAY)
+                            Component.literal("Multiple chests sum together automatically").withStyle(ChatFormatting.GRAY)
                     ), mouseX, mouseY);
                 }
             }
+
+            if (chestInfoBtnRect != null) {
+                boolean hovInfo = !colorPaletteOpen && chestInfoBtnRect.contains(mouseX, mouseY);
+                String infoLbl = "Info:" + serverTotal;
+                drawChestActionBtn(graphics, font, p, chestInfoBtnRect, infoLbl,
+                        activeTotal > 0 ? p.infoText() : p.textMuted(), activeTotal > 0, hovInfo, mouseX, mouseY);
+                if (hovInfo) {
+                    List<ClientTooltipComponent> lines = new java.util.ArrayList<>();
+                    lines.add(ChestColorUi.textLine(Component.literal("Tracked Chests (" + activeTotal + "/" + serverTotal + " active)")
+                            .withStyle(ChatFormatting.AQUA)));
+                    long now = System.currentTimeMillis();
+                    int limit = Math.min(allEntries.size(), 6);
+                    for (int i = 0; i < limit; i++) {
+                        TrackedChestEntry e = allEntries.get(i);
+                        ChestTarget ct = TrackedChestState.targetFromEntry(e);
+                        boolean active = config.plannerUseTrackedChest && e.enabled;
+                        String age = TrackedChestState.formatRelativeSyncAge(e.lastSyncMs, now);
+                        ChestColor col = TrackedChestState.getEntryColor(e);
+                        String loc = col != null
+                                ? col.displayName() + " Chest"
+                                : (ct != null ? ct.shortCoords() : (e.x + "," + e.y + "," + e.z));
+                        lines.add(ChestColorUi.swatchLine(
+                                Component.literal((active ? "[ON] " : "[OFF] ")
+                                                + loc + " - " + TrackedChestState.totalItemCount(e) + " (" + age + ")")
+                                        .withStyle(active ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY),
+                                col != null ? List.of(col) : List.of()));
+                    }
+                    if (allEntries.size() > limit) {
+                        lines.add(ChestColorUi.textLine(
+                                Component.literal("+" + (allEntries.size() - limit) + " more...").withStyle(ChatFormatting.GRAY)));
+                    }
+                    lines.add(ChestColorUi.textLine(
+                            Component.literal("Click to open Tracked Chests Manager").withStyle(ChatFormatting.BLUE)));
+                    ChestColorUi.showTooltip(graphics, font, lines, mouseX, mouseY);
+                }
+            }
+
+            if (trackedEntry != null && colorPaletteOpen && colorBtnRect != null) {
+                colorPaletteRect = ChestColorUi.computePalettePopupRect(
+                        colorBtnRect.x(), colorBtnRect.y(), colorBtnRect.h(), screen.width, screen.height);
+                ChestColorUi.renderPalettePopup(graphics, font, p, colorPaletteRect,
+                        TrackedChestState.getEntryColor(trackedEntry), mouseX, mouseY);
+            } else {
+                colorPaletteRect = null;
+            }
         } else {
             trackBtnRect = null;
+            colorBtnRect = null;
             untrackBtnRect = null;
+            chestInfoBtnRect = null;
+            colorPaletteOpen = false;
+            colorPaletteRect = null;
         }
     }
 
+    private void drawChestActionBtn(
+            GuiGraphicsExtractor g,
+            net.minecraft.client.gui.Font font,
+            Palette p,
+            Rect rect,
+            String label,
+            int textColor,
+            boolean highlightBg,
+            boolean hovered,
+            int mouseX,
+            int mouseY
+    ) {
+        if (p.minecraftNative()) {
+            MinecraftGuiDraw.drawButton(g, font, p, rect, label, textColor, mouseX, mouseY, false);
+            return;
+        }
+        int bg = highlightBg
+                ? (hovered ? p.infoBgHover() : p.infoBg())
+                : (hovered ? p.buttonHoverBg() : p.buttonBg());
+        int border = highlightBg ? p.infoText() : (hovered ? p.slotHoverBorder() : p.panelBorder());
+        g.fill(rect.x(), rect.y(), rect.x() + rect.w(), rect.y() + rect.h(), bg);
+        g.outline(rect.x(), rect.y(), rect.w(), rect.h(), border);
+        ItemPanelsRenderer.drawCenteredLabel(g, font, label,
+                rect.x() + rect.w() / 2, rect.y() + 3, textColor, p.textShadow());
+    }
+
     private boolean onAllowMouseClick(Screen s, MouseButtonEvent event) {
+        if (containerTarget != null && colorPaletteOpen && colorPaletteRect != null) {
+            TrackedChestEntry existing = TrackedChestState.findMatchingEntry(config, containerTarget);
+            if (existing != null) {
+                ChestColorUi.PaletteHit hit = ChestColorUi.handlePaletteClick(
+                        colorPaletteRect, event.x(), event.y());
+                if (hit.action() == ChestColorUi.HitAction.COLOR) {
+                    if (hit.color() != null) {
+                        TrackedChestState.setEntryColor(config, existing, hit.color(), true);
+                        ColoredChestRenderer.markChestSectionDirty(client, containerTarget);
+                        colorPaletteOpen = false;
+                    }
+                    return false;
+                }
+                if (hit.action() == ChestColorUi.HitAction.CLEAR) {
+                    TrackedChestState.setEntryColor(config, existing, null, true);
+                    ColoredChestRenderer.markChestSectionDirty(client, containerTarget);
+                    colorPaletteOpen = false;
+                    return false;
+                }
+            }
+            colorPaletteOpen = false;
+            if (colorBtnRect != null && colorBtnRect.contains(event.x(), event.y())) {
+                return false;
+            }
+        }
+        if (containerTarget != null && colorBtnRect != null && colorBtnRect.contains(event.x(), event.y())) {
+            TrackedChestEntry existing = TrackedChestState.findMatchingEntry(config, containerTarget);
+            if (existing != null) {
+                if (event.button() == 1) {
+                    ChestColor next = ChestColor.cycleNext(TrackedChestState.getEntryColor(existing));
+                    TrackedChestState.setEntryColor(config, existing, next, true);
+                    ColoredChestRenderer.markChestSectionDirty(client, containerTarget);
+                    colorPaletteOpen = false;
+                    return false;
+                }
+                if (event.button() == 0) {
+                    colorPaletteOpen = !colorPaletteOpen;
+                    return false;
+                }
+            }
+        }
         if (event.button() == 0 && containerTarget != null) {
             double mx = event.x();
             double my = event.y();
+            if (chestInfoBtnRect != null && chestInfoBtnRect.contains(mx, my)) {
+                client.gui.setScreen(CraftPlannerScreen.openTrackedChests(screen, index, stackFactory));
+                return false;
+            }
             if (untrackBtnRect != null && untrackBtnRect.contains(mx, my)) {
-                TrackedChestState.clearTrackedChest(config, true);
+                TrackedChestState.removeTarget(config, containerTarget, true);
+                ColoredChestRenderer.markChestSectionDirty(client, containerTarget);
+                colorPaletteOpen = false;
                 if (activeTrackedController == this) {
                     activeTrackedController = null;
                 }
                 return false;
             }
             if (trackBtnRect != null && trackBtnRect.contains(mx, my)) {
-                if (TrackedChestState.matchesConfigured(config, containerTarget)) {
-                    config.plannerUseTrackedChest = !config.plannerUseTrackedChest;
-                    config.saveDefault();
-                    PlannerState.markDirty();
+                TrackedChestEntry existing = TrackedChestState.findMatchingEntry(config, containerTarget);
+                if (existing != null) {
+                    if (!config.plannerUseTrackedChest) {
+                        config.plannerUseTrackedChest = true;
+                        existing.enabled = true;
+                        config.saveDefault();
+                        PlannerState.markDirty();
+                    } else {
+                        TrackedChestState.toggleEntryEnabled(config, existing, true);
+                    }
                 } else {
-                    TrackedChestState.setTrackedTarget(config, containerTarget, true, false);
+                    TrackedChestState.addOrUpdateTarget(config, containerTarget, true, false);
                     sawServerContent = true;
                     activeTrackedController = this;
                     syncIfTracked(true);
@@ -292,6 +452,10 @@ public final class ContainerOverlayController {
     }
 
     private boolean onAllowKeyPress(Screen s, KeyEvent event) {
+        if (colorPaletteOpen && event.isEscape()) {
+            colorPaletteOpen = false;
+            return false;
+        }
         if (panels.handleKeyPressed(event, screen)) {
             return false;
         }

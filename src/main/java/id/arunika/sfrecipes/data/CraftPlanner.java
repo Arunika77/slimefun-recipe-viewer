@@ -64,6 +64,13 @@ public final class CraftPlanner {
             "ALUMINUM_DUST", "MAGNESIUM_DUST", "LEAD_DUST", "SILVER_DUST", "SIFTED_ORE"
     );
 
+    private static final Set<String> CRAFT_ELIGIBLE_SECTIONS = Set.of(
+            "item_recipe", "ender_talisman", "multiblock_builtin", "electric_machine"
+    );
+
+    private record RecipeSignature(Map<String, Integer> inputs, int outputCount) {
+    }
+
     private CraftPlanner() {
     }
 
@@ -108,7 +115,7 @@ public final class CraftPlanner {
     }
 
     public static RecipeDef selectPrimaryRecipe(RecipeIndex index, String key, boolean isRoot) {
-        return selectPrimaryRecipe(index, key, isRoot, Set.of());
+        return selectPrimaryRecipe(index, key, isRoot, Set.of(), Map.of());
     }
 
     public static RecipeDef selectPrimaryRecipe(
@@ -117,22 +124,237 @@ public final class CraftPlanner {
             boolean isRoot,
             Set<String> automatedItems
     ) {
+        return selectPrimaryRecipe(index, key, isRoot, automatedItems, Map.of());
+    }
+
+    public static RecipeDef selectPrimaryRecipe(
+            RecipeIndex index,
+            String key,
+            boolean isRoot,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes
+    ) {
+        return resolvePrimaryRecipe(index, key, isRoot, automatedItems, preferredRecipes, new HashSet<>());
+    }
+
+    private static boolean isEligibleLeafStop(String key, boolean isRoot, Set<String> automatedItems) {
         if (key == null || key.isEmpty()) {
-            return null;
+            return true;
         }
         if (!isRoot && (key.startsWith("minecraft:") || key.startsWith("tag:") || BASE_DUSTS.contains(key))) {
+            return true;
+        }
+        return !isRoot && automatedItems != null && automatedItems.contains(key);
+    }
+
+    private static boolean isDefaultCraftSection(String section) {
+        return "item_recipe".equals(section) || "ender_talisman".equals(section);
+    }
+
+    private static RecipeSignature signatureOf(RecipeDef r, String targetKey) {
+        if (r == null || r.output() == null || r.grid() == null) {
             return null;
         }
-        if (!isRoot && automatedItems != null && automatedItems.contains(key)) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (SlotIngredient s : r.grid()) {
+            if (s == null || s.id() == null || s.id().isEmpty()) {
+                continue;
+            }
+            if (s.id().equals(targetKey)) {
+                return null; // Reject self-loops
+            }
+            counts.merge(s.id(), Math.max(1, s.count()), CraftPlanner::saturatedAdd);
+        }
+        if (counts.isEmpty()) {
             return null;
+        }
+        return new RecipeSignature(counts, Math.max(1, r.output().count()));
+    }
+
+    /**
+     * Returns deduplicated selectable crafting recipes for {@code key}, keeping default
+     * {@code item_recipe}/{@code ender_talisman} recipes first followed by multiblock and electric alternatives.
+     */
+    public static List<RecipeDef> selectableRecipesFor(
+            RecipeIndex index,
+            String key,
+            boolean isRoot,
+            Set<String> automatedItems
+    ) {
+        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
+            return List.of();
+        }
+        List<RecipeDef> all = index.getRecipesFor(key);
+        if (all.isEmpty()) {
+            return List.of();
+        }
+        List<RecipeDef> primaryTier = new ArrayList<>();
+        List<RecipeDef> builtinTier = new ArrayList<>();
+        List<RecipeDef> electricTier = new ArrayList<>();
+        for (RecipeDef r : all) {
+            if (r == null || NON_CRAFT_RECIPE_TYPES.contains(r.recipeType()) || !CRAFT_ELIGIBLE_SECTIONS.contains(r.section())) {
+                continue;
+            }
+            if (isDefaultCraftSection(r.section())) {
+                primaryTier.add(r);
+            } else if ("multiblock_builtin".equals(r.section())) {
+                builtinTier.add(r);
+            } else {
+                electricTier.add(r);
+            }
+        }
+        List<RecipeDef> ordered = new ArrayList<>(primaryTier.size() + builtinTier.size() + electricTier.size());
+        ordered.addAll(primaryTier);
+        ordered.addAll(builtinTier);
+        ordered.addAll(electricTier);
+
+        Set<RecipeSignature> seen = new HashSet<>();
+        List<RecipeDef> unique = new ArrayList<>();
+        for (RecipeDef r : ordered) {
+            RecipeSignature sig = signatureOf(r, key);
+            if (sig != null && seen.add(sig)) {
+                unique.add(r);
+            }
+        }
+        return Collections.unmodifiableList(unique);
+    }
+
+    /**
+     * Returns valid non-cyclic recipe alternatives for {@code key} under current overrides and automation.
+     */
+    public static List<RecipeDef> alternativeRecipesFor(
+            RecipeIndex index,
+            String key,
+            boolean isRoot,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes
+    ) {
+        List<RecipeDef> candidates = selectableRecipesFor(index, key, isRoot, automatedItems);
+        if (candidates.size() <= 1) {
+            return candidates;
+        }
+        List<RecipeDef> valid = new ArrayList<>(candidates.size());
+        for (RecipeDef cand : candidates) {
+            if (!wouldCreateCycle(index, key, cand, automatedItems, preferredRecipes)) {
+                valid.add(cand);
+            }
+        }
+        return Collections.unmodifiableList(valid);
+    }
+
+    private static RecipeDef pickCandidateWithoutCycleCheck(
+            RecipeIndex index,
+            String key,
+            boolean isRoot,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes
+    ) {
+        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
+            return null;
+        }
+        if (preferredRecipes != null && !preferredRecipes.isEmpty()) {
+            String prefId = preferredRecipes.get(key);
+            if (prefId != null && !prefId.isBlank()) {
+                for (RecipeDef cand : selectableRecipesFor(index, key, isRoot, automatedItems)) {
+                    if (prefId.equals(cand.id())) {
+                        return cand;
+                    }
+                }
+            }
         }
         for (RecipeDef r : index.getRecipesFor(key)) {
-            if (("item_recipe".equals(r.section()) || "ender_talisman".equals(r.section()))
-                    && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())) {
+            if (isDefaultCraftSection(r.section()) && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())) {
                 return r;
             }
         }
         return null;
+    }
+
+    private static RecipeDef resolvePrimaryRecipe(
+            RecipeIndex index,
+            String key,
+            boolean isRoot,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes,
+            Set<String> visiting
+    ) {
+        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems) || visiting.contains(key)) {
+            return null;
+        }
+        if (preferredRecipes != null && !preferredRecipes.isEmpty()) {
+            String prefId = preferredRecipes.get(key);
+            if (prefId != null && !prefId.isBlank()) {
+                for (RecipeDef cand : selectableRecipesFor(index, key, isRoot, automatedItems)) {
+                    if (prefId.equals(cand.id())
+                            && !wouldCreateCycle(index, key, cand, automatedItems, preferredRecipes)) {
+                        return cand;
+                    }
+                }
+            }
+        }
+        for (RecipeDef r : index.getRecipesFor(key)) {
+            if (isDefaultCraftSection(r.section())
+                    && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())
+                    && !wouldCreateCycle(index, key, r, automatedItems, preferredRecipes)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static boolean wouldCreateCycle(
+            RecipeIndex index,
+            String rootKey,
+            RecipeDef candidate,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes
+    ) {
+        if (candidate == null || candidate.grid() == null) {
+            return false;
+        }
+        Set<String> onStack = new HashSet<>();
+        Set<String> clean = new HashSet<>();
+        onStack.add(rootKey);
+        for (SlotIngredient slot : candidate.grid()) {
+            if (slot != null && slot.id() != null && !slot.id().isEmpty()) {
+                if (dfsCycle(index, slot.id(), automatedItems, preferredRecipes, onStack, clean)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean dfsCycle(
+            RecipeIndex index,
+            String key,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes,
+            Set<String> onStack,
+            Set<String> clean
+    ) {
+        if (onStack.contains(key)) {
+            return true;
+        }
+        if (clean.contains(key)) {
+            return false;
+        }
+        RecipeDef r = pickCandidateWithoutCycleCheck(index, key, false, automatedItems, preferredRecipes);
+        if (r == null || r.grid() == null) {
+            clean.add(key);
+            return false;
+        }
+        onStack.add(key);
+        for (SlotIngredient slot : r.grid()) {
+            if (slot != null && slot.id() != null && !slot.id().isEmpty()) {
+                if (dfsCycle(index, slot.id(), automatedItems, preferredRecipes, onStack, clean)) {
+                    return true;
+                }
+            }
+        }
+        onStack.remove(key);
+        clean.add(key);
+        return false;
     }
 
     public static PlanResult plan(
@@ -142,7 +364,7 @@ public final class CraftPlanner {
             Map<String, Integer> inventoryCounts,
             Set<String> completedStepKeys
     ) {
-        return plan(index, targetKey, targetQty, inventoryCounts, completedStepKeys, Set.of());
+        return plan(index, targetKey, targetQty, inventoryCounts, completedStepKeys, Set.of(), Map.of());
     }
 
     public static PlanResult plan(
@@ -153,12 +375,24 @@ public final class CraftPlanner {
             Set<String> completedStepKeys,
             Set<String> automatedItems
     ) {
+        return plan(index, targetKey, targetQty, inventoryCounts, completedStepKeys, automatedItems, Map.of());
+    }
+
+    public static PlanResult plan(
+            RecipeIndex index,
+            String targetKey,
+            int targetQty,
+            Map<String, Integer> inventoryCounts,
+            Set<String> completedStepKeys,
+            Set<String> automatedItems,
+            Map<String, String> preferredRecipes
+    ) {
         if (targetKey == null || targetKey.isBlank()) {
-            return planMulti(index, Map.of(), inventoryCounts, completedStepKeys, automatedItems);
+            return planMulti(index, Map.of(), inventoryCounts, completedStepKeys, automatedItems, true, preferredRecipes);
         }
         Map<String, Integer> single = new LinkedHashMap<>(1);
         single.put(targetKey, Math.max(1, targetQty));
-        return planMulti(index, single, inventoryCounts, completedStepKeys, automatedItems);
+        return planMulti(index, single, inventoryCounts, completedStepKeys, automatedItems, true, preferredRecipes);
     }
 
     public static PlanResult planMulti(
@@ -168,7 +402,7 @@ public final class CraftPlanner {
             Set<String> completedStepKeys,
             Set<String> automatedItems
     ) {
-        return planMulti(index, rawTargets, inventoryCounts, completedStepKeys, automatedItems, true);
+        return planMulti(index, rawTargets, inventoryCounts, completedStepKeys, automatedItems, true, Map.of());
     }
 
     public static PlanResult planMulti(
@@ -178,6 +412,18 @@ public final class CraftPlanner {
             Set<String> completedStepKeys,
             Set<String> automatedItems,
             boolean autoCheckSteps
+    ) {
+        return planMulti(index, rawTargets, inventoryCounts, completedStepKeys, automatedItems, autoCheckSteps, Map.of());
+    }
+
+    public static PlanResult planMulti(
+            RecipeIndex index,
+            Map<String, Integer> rawTargets,
+            Map<String, Integer> inventoryCounts,
+            Set<String> completedStepKeys,
+            Set<String> automatedItems,
+            boolean autoCheckSteps,
+            Map<String, String> preferredRecipes
     ) {
         boolean useInv = inventoryCounts != null;
         Map<String, Integer> targets = new LinkedHashMap<>();
@@ -202,6 +448,7 @@ public final class CraftPlanner {
 
         Set<String> completed = completedStepKeys != null ? completedStepKeys : Set.of();
         Set<String> auto = automatedItems != null ? automatedItems : Set.of();
+        Map<String, String> pref = preferredRecipes != null ? preferredRecipes : Map.of();
 
         // Available mutable inventory pool (do NOT subtract target keys themselves since user wants to craft those MORE)
         Map<String, Integer> availInv = new HashMap<>();
@@ -216,12 +463,12 @@ public final class CraftPlanner {
         // Collect reachable dependency nodes and compute topological depth across all targets
         Set<String> reachable = new LinkedHashSet<>();
         for (String tk : targetKeys) {
-            collectReachable(index, tk, targetKeys, auto, reachable);
+            collectReachable(index, tk, targetKeys, auto, pref, reachable);
         }
 
         Map<String, Integer> depthMap = new HashMap<>();
         for (String k : reachable) {
-            computeDepth(index, k, targetKeys, auto, depthMap, new HashSet<>());
+            computeDepth(index, k, targetKeys, auto, pref, depthMap, new HashSet<>());
         }
 
         List<String> topoDesc = new ArrayList<>(reachable);
@@ -246,7 +493,7 @@ public final class CraftPlanner {
                 continue;
             }
             boolean isRoot = targetKeys.contains(k);
-            RecipeDef rec = selectPrimaryRecipe(index, k, isRoot, auto);
+            RecipeDef rec = selectPrimaryRecipe(index, k, isRoot, auto, pref);
             if (rec == null) {
                 rawTotal.merge(k, qty, CraftPlanner::saturatedAdd);
                 if (useInv) {
@@ -332,19 +579,20 @@ public final class CraftPlanner {
             String key,
             Set<String> rootKeys,
             Set<String> auto,
+            Map<String, String> pref,
             Set<String> out
     ) {
         if (out.contains(key)) {
             return;
         }
         out.add(key);
-        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto);
+        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto, pref);
         if (r == null) {
             return;
         }
         for (SlotIngredient s : r.grid()) {
             if (s != null) {
-                collectReachable(index, s.id(), rootKeys, auto, out);
+                collectReachable(index, s.id(), rootKeys, auto, pref, out);
             }
         }
     }
@@ -354,6 +602,7 @@ public final class CraftPlanner {
             String key,
             Set<String> rootKeys,
             Set<String> auto,
+            Map<String, String> pref,
             Map<String, Integer> memo,
             Set<String> visiting
     ) {
@@ -363,7 +612,7 @@ public final class CraftPlanner {
         if (visiting.contains(key)) {
             return 0;
         }
-        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto);
+        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto, pref);
         if (r == null) {
             memo.put(key, 0);
             return 0;
@@ -372,7 +621,7 @@ public final class CraftPlanner {
         int maxChild = 0;
         for (SlotIngredient s : r.grid()) {
             if (s != null) {
-                maxChild = Math.max(maxChild, computeDepth(index, s.id(), rootKeys, auto, memo, visiting));
+                maxChild = Math.max(maxChild, computeDepth(index, s.id(), rootKeys, auto, pref, memo, visiting));
             }
         }
         visiting.remove(key);

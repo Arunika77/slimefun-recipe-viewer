@@ -230,14 +230,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             Rect tr = modeTabRect(i);
             boolean active = activeTab == wt;
             boolean hov = tr.contains(mouseX, mouseY);
-            g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
-            if (active) {
-                g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
-            }
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, wt.label, tr.x() + tr.w() / 2, tr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawModeTab(g, this.font, p, tr, wt.label, active, hov);
         }
 
         switch (activeTab) {
@@ -269,8 +262,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
     private void renderGuideTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
         Rect body = bodyRect();
-        g.fill(body.x(), body.y(), body.x() + body.w(), body.y() + body.h(), p.headerBg());
-        g.outline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, body, p.headerBg(), p.panelBorder());
 
         g.enableScissor(body.x() + 1, body.y() + 1, body.x() + body.w() - 1, body.y() + body.h() - 1);
         int curY = body.y() + 5 - guideScroll;
@@ -292,8 +284,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
             if (hov) {
                 hoveredStarter = pe;
             }
-            g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), hov ? p.slotHoverBg() : p.slotBg());
-            g.outline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
+            MinecraftGuiDraw.drawCard(g, p, cr, hov ? p.slotHoverBg() : p.slotBg(),
+                    hov ? p.selectedBorder() : p.slotBorder(), hov);
             g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), cr.x() + 2, cr.y() + 2);
             String lbl = pe.shortName() + " - " + (pe.obtainSummary().isEmpty() ? "World" : pe.obtainSummary());
             g.text(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
@@ -360,18 +352,16 @@ public final class CultivationBreedingWikiScreen extends Screen {
             Rect pr = tierFilterRect(idx, pillCount);
             boolean active = tierFilter == filterVal;
             boolean hov = pr.contains(mouseX, mouseY);
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = filterVal < 0 ? "All" : "T" + filterVal;
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawPill(g, this.font, p, pr, lbl, active, hov,
+                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()),
+                    active ? p.selectedBorder() : p.panelBorder(),
+                    active ? p.accentText() : p.textPrimary());
         }
 
         // Left: Plant list
         Rect listArea = treeListRect();
-        g.fill(listArea.x(), listArea.y(), listArea.x() + listArea.w(), listArea.y() + listArea.h(), p.headerBg());
-        g.outline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, listArea, p.headerBg(), p.panelBorder());
 
         List<PlantEntry> list = breeding.plantsByTier(tierFilter);
         PlantEntry hoveredEntry = null;
@@ -388,11 +378,9 @@ public final class CultivationBreedingWikiScreen extends Screen {
             if (hov) {
                 hoveredEntry = pe;
             }
-            g.fill(rowRect.x(), rowRect.y(), rowRect.x() + rowRect.w(), rowRect.y() + rowRect.h(),
-                    sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-            if (sel || hov) {
-                g.outline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
-            }
+            MinecraftGuiDraw.drawCard(g, p, rowRect,
+                    sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                    sel ? p.selectedBorder() : p.slotHoverBorder(), sel || hov);
 
             g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
             String badge = "T" + pe.tier();
@@ -408,8 +396,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
         // Right top: Selected Plant Inspector
         Rect insp = treeInspectorRect();
-        g.fill(insp.x(), insp.y(), insp.x() + insp.w(), insp.y() + insp.h(), p.headerBg());
-        g.outline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, insp, p.headerBg(), p.panelBorder());
 
         PlantEntry sel = breeding.byKey(selectedPlantKey);
         if (sel != null) {
@@ -441,8 +428,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
         // Right bottom: Lineage & Breeding Chain
         Rect linArea = treeLineageRect();
-        g.fill(linArea.x(), linArea.y(), linArea.x() + linArea.w(), linArea.y() + linArea.h(), p.panelBg());
-        g.outline(linArea.x(), linArea.y(), linArea.w(), linArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, linArea, p.panelBg(), p.panelBorder());
 
         BreedingRule hoveredRule = null;
         PlantEntry hoveredStepPlant = null;
@@ -460,8 +446,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
 
             if (parents.isEmpty()) {
                 Rect r = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
-                g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), p.slotBg());
-                g.outline(r.x(), r.y(), r.w(), r.h(), p.slotBorder());
+                MinecraftGuiDraw.drawCard(g, p, r, p.slotBg(), p.slotBorder(), false);
                 g.text(this.font, this.font.plainSubstrByWidth(sel.obtainSummary(), r.w() - 8),
                         r.x() + 4, r.y() + 7, p.okColor(), p.textShadow());
                 curY += LINEAGE_ROW_H + 4;
@@ -474,8 +459,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredRule = bp;
                             hoveredHint = "Click to load parents into Breeder";
                         }
-                        g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        MinecraftGuiDraw.drawCard(g, p, pr, hov ? p.slotHoverBg() : p.slotBg(),
+                                hov ? p.selectedBorder() : p.slotBorder(), hov);
                         g.fakeItem(stackFactory.getStackForSlimefun(bp.parent1Key(), 1), pr.x() + 2, pr.y() + 3);
                         g.text(this.font, "+", pr.x() + 19, pr.y() + 7, p.textMuted(), p.textShadow());
                         g.fakeItem(stackFactory.getStackForSlimefun(bp.parent2Key(), 1), pr.x() + 26, pr.y() + 3);
@@ -506,8 +491,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredStepPlant = cs.child();
                             hoveredHint = "Left-Click: Select plant | Right-Click: Cross in Breeder";
                         }
-                        g.fill(sr.x(), sr.y(), sr.x() + sr.w(), sr.y() + sr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(sr.x(), sr.y(), sr.w(), sr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        MinecraftGuiDraw.drawCard(g, p, sr, hov ? p.slotHoverBg() : p.slotBg(),
+                                hov ? p.selectedBorder() : p.slotBorder(), hov);
                         g.fakeItem(stackFactory.getStackForSlimefun(cs.child().itemKey(), 1), sr.x() + 2, sr.y() + 3);
                         String txt = (i + 1) + ". " + cs.parent1().shortName() + " + " + cs.parent2().shortName() + " -> " + cs.child().shortName();
                         g.text(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, sr.w() - 24)),
@@ -533,8 +518,8 @@ public final class CultivationBreedingWikiScreen extends Screen {
                             hoveredStepPlant = child;
                             hoveredHint = "Left-Click: Inspect " + child.shortName() + " | Right-Click: Cross in Breeder";
                         }
-                        g.fill(rr.x(), rr.y(), rr.x() + rr.w(), rr.y() + rr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                        g.outline(rr.x(), rr.y(), rr.w(), rr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                        MinecraftGuiDraw.drawCard(g, p, rr, hov ? p.slotHoverBg() : p.slotBg(),
+                                hov ? p.selectedBorder() : p.slotBorder(), hov);
                         g.fakeItem(stackFactory.getStackForSlimefun(child.itemKey(), 1), rr.x() + 2, rr.y() + 3);
                         String txt = "+ " + (mate != null ? mate.shortName() : cr.otherParent(sel.itemKey()))
                                 + " -> " + child.shortName() + " (T" + child.tier() + ")";
@@ -580,8 +565,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
             FloraStats st = row == 0 ? p1Stats : p2Stats;
             PlantEntry pe = breeding.byKey(pk);
 
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), p.headerBg());
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
+            MinecraftGuiDraw.drawInsetPanel(g, p, pr, p.headerBg(), p.panelBorder());
 
             g.text(this.font, row == 0 ? "P1:" : "P2:", pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
             if (pe != null) {
@@ -604,11 +588,9 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 }
                 boolean maxed = vals[si] >= 10;
                 int fg = maxed ? p.accentText() : (vals[si] >= 5 ? p.okColor() : p.infoText());
-                g.fill(pill.x(), pill.y(), pill.x() + pill.w(), pill.y() + pill.h(),
-                        hov ? p.slotHoverBg() : (maxed ? p.selectedBg() : p.slotBg()));
-                g.outline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
-                ItemPanelsRenderer.drawCenteredLabel(g, this.font, statNames[si] + vals[si] + "/10",
-                        pill.x() + pill.w() / 2, pill.y() + 3, fg, p.textShadow());
+                MinecraftGuiDraw.drawPill(g, this.font, p, pill, statNames[si] + vals[si] + "/10",
+                        maxed, hov, hov ? p.slotHoverBg() : (maxed ? p.selectedBg() : p.slotBg()),
+                        hov ? p.selectedBorder() : fg, fg);
             }
         }
 
@@ -626,8 +608,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
         }
 
         Rect resArea = breederResultListRect();
-        g.fill(resArea.x(), resArea.y(), resArea.x() + resArea.w(), resArea.y() + resArea.h(), p.headerBg());
-        g.outline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, resArea, p.headerBg(), p.panelBorder());
 
         int hdrY = breederTableHdrY();
         int outCount = crossResult != null ? crossResult.outcomes().size() : 0;
@@ -658,10 +639,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
                 if (hov) {
                     hoveredOutcome = oc;
                 }
-                g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(), hov ? p.slotHoverBg() : p.slotBg());
-                if (hov) {
-                    g.outline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
-                }
+                MinecraftGuiDraw.drawCard(g, p, row, hov ? p.slotHoverBg() : p.slotBg(), p.slotHoverBorder(), hov);
                 PlantEntry pe = oc.plant();
                 g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), row.x() + 2, row.y() + 1);
                 String role = oc.isChild() ? "CHILD " : (oc.mutatesStats() ? "SPREAD " : "COPY ");
@@ -720,10 +698,7 @@ public final class CultivationBreedingWikiScreen extends Screen {
     }
 
     private void drawBtn(GuiGraphicsExtractor g, Palette p, Rect r, String label, int mx, int my, int textColor) {
-        boolean hov = r.contains(mx, my);
-        g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, textColor, p.textShadow());
+        MinecraftGuiDraw.drawButton(g, this.font, p, r, label, textColor, mx, my, false);
     }
 
     @Override

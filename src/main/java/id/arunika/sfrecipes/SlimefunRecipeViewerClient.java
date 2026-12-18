@@ -2,26 +2,38 @@ package id.arunika.sfrecipes;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
+import id.arunika.sfrecipes.data.MinerAreaState;
+import id.arunika.sfrecipes.data.MinerAreaState.MinerDetection;
+import id.arunika.sfrecipes.data.MinerAreaState.NextSuggestion;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
+import id.arunika.sfrecipes.render.ColoredChestRenderer;
+import id.arunika.sfrecipes.render.MinerAreaRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
+import id.arunika.sfrecipes.ui.MinerAreasScreen;
 import id.arunika.sfrecipes.ui.PlannerHudOverlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -46,6 +58,8 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static KeyMapping OPEN_PLANNER_MENU_KEY;
     public static KeyMapping TOGGLE_PLANNER_HUD_KEY;
     public static KeyMapping TRACK_CHEST_KEY;
+    public static KeyMapping TOGGLE_MINER_OVERLAY_KEY;
+    public static KeyMapping MARK_MINER_AREA_KEY;
     public static KeyMapping TOGGLE_OVERLAY_KEY;
     public static KeyMapping FOCUS_SEARCH_KEY;
 
@@ -92,6 +106,16 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_K,
                 KEY_CATEGORY
         ));
+        TOGGLE_MINER_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.toggle_miner_overlay",
+                InputConstants.KEY_G,
+                KEY_CATEGORY
+        ));
+        MARK_MINER_AREA_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.mark_miner_area",
+                InputConstants.KEY_N,
+                KEY_CATEGORY
+        ));
         // Unbound by default so Ctrl+O works out-of-the-box without colliding with vanilla keys
         TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_overlay",
@@ -117,8 +141,18 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 PlannerHudOverlay::extractRenderState
         );
 
+        LevelRenderEvents.COLLECT_SUBMITS.register(ColoredChestRenderer::onCollectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(MinerAreaRenderer::onCollectSubmits);
+
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) {
+                MinerAreaState.onGameMessage(Minecraft.getInstance(), message);
+            }
+        });
+
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             TrackedChestState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
+            MinerAreaState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
             return InteractionResult.PASS;
         });
 
@@ -127,12 +161,17 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 return;
             }
             ContainerOverlayController.tickActiveTracked(client);
+            ColoredChestRenderer.tickWorldSync(client);
             if (client.gui.screen() != null) {
                 while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
                 }
                 while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 }
                 while (TRACK_CHEST_KEY.consumeClick()) {
+                }
+                while (TOGGLE_MINER_OVERLAY_KEY.consumeClick()) {
+                }
+                while (MARK_MINER_AREA_KEY.consumeClick()) {
                 }
                 return;
             }
@@ -155,29 +194,118 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 client.gui.hud.setOverlayMessage(msg, false);
             }
             while (TRACK_CHEST_KEY.consumeClick()) {
+                String serverId = TrackedChestState.resolveServerId(client);
                 if (client.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
                     ChestTarget t = TrackedChestState.fromWorldBlock(client, client.level, bhr.getBlockPos());
                     if (t != null) {
                         if (TrackedChestState.matchesConfigured(CONFIG, t)) {
-                            TrackedChestState.clearTrackedChest(CONFIG, true);
-                            client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.untracked"), false);
-                        } else {
-                            TrackedChestState.setTrackedTarget(CONFIG, t, true, true);
+                            TrackedChestState.removeTarget(CONFIG, t, true);
+                            ColoredChestRenderer.markChestSectionDirty(client, t);
+                            int remaining = TrackedChestState.entriesForServer(CONFIG, serverId).size();
                             client.gui.hud.setOverlayMessage(
-                                    Component.translatable("sfrecipes.chest.tracked_set", t.shortCoords()), false);
+                                    Component.translatable("sfrecipes.chest.untracked_one", t.shortCoords(), remaining),
+                                    false
+                            );
+                        } else {
+                            TrackedChestState.addOrUpdateTarget(CONFIG, t, true, true);
+                            int total = TrackedChestState.entriesForServer(CONFIG, serverId).size();
+                            client.gui.hud.setOverlayMessage(
+                                    Component.translatable("sfrecipes.chest.tracked_added", t.shortCoords(), total),
+                                    false
+                            );
                         }
+                    } else if (client.player.isShiftKeyDown()) {
+                        client.gui.setScreen(CraftPlannerScreen.openTrackedChests(null, INDEX, STACK_FACTORY));
                     } else {
                         client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
                     }
-                } else if (TrackedChestState.hasTrackedChest(CONFIG)) {
-                    ChestTarget cur = TrackedChestState.configuredTarget(CONFIG);
-                    String status = TrackedChestState.formatRelativeSyncAge(
-                            CONFIG.trackedChestLastSyncMs, System.currentTimeMillis());
+                } else if (client.player.isShiftKeyDown()) {
+                    client.gui.setScreen(CraftPlannerScreen.openTrackedChests(null, INDEX, STACK_FACTORY));
+                } else if (TrackedChestState.hasTrackedChest(CONFIG, serverId)) {
+                    int total = TrackedChestState.entriesForServer(CONFIG, serverId).size();
+                    int active = TrackedChestState.activeChestCount(CONFIG, serverId);
+                    String summary = TrackedChestState.formatShortListSummary(CONFIG, serverId, 2);
                     client.gui.hud.setOverlayMessage(
-                            Component.translatable("sfrecipes.chest.current_status",
-                                    cur != null ? cur.shortCoords() : "-", status), false);
+                            Component.translatable("sfrecipes.chest.multi_status", active, total, summary),
+                            false
+                    );
                 } else {
                     client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
+                }
+            }
+            while (TOGGLE_MINER_OVERLAY_KEY.consumeClick()) {
+                CONFIG.minerAreaOverlayEnabled = !CONFIG.minerAreaOverlayEnabled;
+                CONFIG.saveDefault();
+                if (!CONFIG.minerAreaOverlayEnabled) {
+                    client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.miner.overlay_off"), false);
+                } else {
+                    NextSuggestion best = MinerAreaState.bestNextCenter(CONFIG, client);
+                    Component msg = best != null
+                            ? Component.translatable("sfrecipes.miner.overlay_on_next",
+                                    best.coordsText(), best.directionLabel())
+                            : Component.translatable("sfrecipes.miner.overlay_on_empty",
+                                    MARK_MINER_AREA_KEY.getTranslatedKeyMessage());
+                    client.gui.hud.setOverlayMessage(msg, false);
+                }
+            }
+            while (MARK_MINER_AREA_KEY.consumeClick()) {
+                if (client.player.isShiftKeyDown()) {
+                    client.gui.setScreen(new MinerAreasScreen(null, INDEX, STACK_FACTORY));
+                    continue;
+                }
+                String serverId = TrackedChestState.resolveServerId(client);
+                String dim = client.level.dimension().identifier().toString();
+                int targetX;
+                int targetY;
+                int targetZ;
+                int targetRadius = CONFIG.minerDefaultRadius == MinerAreaState.BASIC_RADIUS
+                        ? MinerAreaState.BASIC_RADIUS
+                        : MinerAreaState.ADVANCED_RADIUS;
+
+                if (client.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+                    BlockPos hitPos = bhr.getBlockPos();
+                    MinerDetection det = MinerAreaState.detectMinerNearAim(client.level, hitPos);
+                    if (det != null) {
+                        targetX = det.x();
+                        targetY = det.y();
+                        targetZ = det.z();
+                        targetRadius = det.radius();
+                    } else {
+                        MinerAreaEntry existingAtHit = MinerAreaState.findContaining(
+                                CONFIG, serverId, dim, hitPos.getX(), hitPos.getZ());
+                        if (existingAtHit != null) {
+                            targetX = existingAtHit.x;
+                            targetY = existingAtHit.y;
+                            targetZ = existingAtHit.z;
+                        } else {
+                            BlockPos placed = bhr.getDirection() == Direction.UP ? hitPos.above() : hitPos;
+                            targetX = placed.getX();
+                            targetY = placed.getY();
+                            targetZ = placed.getZ();
+                        }
+                    }
+                } else {
+                    BlockPos feet = client.player.blockPosition();
+                    targetX = feet.getX();
+                    targetY = feet.getY();
+                    targetZ = feet.getZ();
+                }
+
+                long nowMs = System.currentTimeMillis();
+                MinerAreaEntry added = MinerAreaState.toggleManualMark(
+                        CONFIG, serverId, dim, targetX, targetY, targetZ, targetRadius, nowMs, true);
+                if (added != null) {
+                    int d = added.radius * 2 + 1;
+                    NextSuggestion best = MinerAreaState.bestNextCenter(CONFIG, client);
+                    String base = d + "x" + d + " at " + added.x + ", " + added.y + ", " + added.z;
+                    Component msg = best != null
+                            ? Component.literal("Marked " + base + " | Next: " + best.coordsText() + " (" + best.directionLabel() + ")")
+                                    .withStyle(ChatFormatting.GREEN)
+                            : Component.literal("Marked Miner Area " + base).withStyle(ChatFormatting.GREEN);
+                    client.gui.hud.setOverlayMessage(msg, false);
+                } else {
+                    client.gui.hud.setOverlayMessage(
+                            Component.translatable("sfrecipes.miner.removed_at", targetX, targetY, targetZ), false);
                 }
             }
         });

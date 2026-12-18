@@ -13,27 +13,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ViewerThemeTest {
     @Test
-    void detectsToInfinityDarkAndLightPacks() {
+    void defaultsAndAutoThemeUseNativeMinecraftUi() {
         assertEquals(
-                ViewerTheme.NEO_BRUTAL_DARK,
+                ViewerTheme.VANILLA,
                 ViewerTheme.detectAutoPackTheme(List.of("vanilla", "file/§bTo Infinity 26.2 [Neo Brutalism Dark].zip"))
         );
         assertEquals(
-                ViewerTheme.NEO_BRUTAL_LIGHT,
+                ViewerTheme.VANILLA,
                 ViewerTheme.detectAutoPackTheme(List.of("vanilla", "file/§bTo Infinity 26.2 [Neo Brutalism Light].zip"))
         );
         assertEquals(
-                ViewerTheme.NEO_BRUTAL_LIGHT,
-                ViewerTheme.detectAutoPackTheme(List.of("vanilla", "file/Clean Neo Brutalism GUI (26.2).zip"))
-        );
-        assertEquals(
-                ViewerTheme.NEO_BRUTAL_DARK,
+                ViewerTheme.VANILLA,
                 ViewerTheme.detectAutoPackTheme(List.of("vanilla"))
         );
+        assertEquals(ViewerTheme.VANILLA, new id.arunika.sfrecipes.config.ViewerConfig().theme);
+        assertEquals(ViewerTheme.VANILLA, ViewerTheme.resolve(ViewerTheme.AUTO, List.of("vanilla")));
+        assertEquals(ViewerTheme.NEO_BRUTAL_DARK, ViewerTheme.resolve(ViewerTheme.NEO_BRUTAL_DARK, List.of("vanilla")));
+        assertEquals(ViewerTheme.NEO_BRUTAL_LIGHT, ViewerTheme.resolve(ViewerTheme.NEO_BRUTAL_LIGHT, List.of("vanilla")));
     }
 
     /**
-     * Light and Vanilla Classic palettes draw dark text on light/gray panels, so drop shadows
+     * Light and Minecraft UI palettes draw dark text on light/gray panels, so drop shadows
      * smear characters, and every semantic foreground color must satisfy WCAG contrast.
      */
     @Test
@@ -41,6 +41,10 @@ class ViewerThemeTest {
         assertTrue(ViewerTheme.NEO_BRUTAL_DARK.palette().textShadow());
         assertFalse(ViewerTheme.NEO_BRUTAL_LIGHT.palette().textShadow());
         assertFalse(ViewerTheme.VANILLA.palette().textShadow());
+
+        assertTrue(ViewerTheme.VANILLA.palette().minecraftNative());
+        assertFalse(ViewerTheme.NEO_BRUTAL_DARK.palette().minecraftNative());
+        assertFalse(ViewerTheme.NEO_BRUTAL_LIGHT.palette().minecraftNative());
 
         for (ViewerTheme theme : new ViewerTheme[]{
                 ViewerTheme.NEO_BRUTAL_DARK,
@@ -92,12 +96,38 @@ class ViewerThemeTest {
                 "GceGeneticsWikiScreen.java",
                 "CultivationBreedingWikiScreen.java",
                 "SlimeTinkerWikiScreen.java",
-                "ContainerOverlayController.java"
+                "ContainerOverlayController.java",
+                "MinecraftGuiDraw.java"
         )) {
             String content = Files.readString(uiRoot.resolve(file));
             assertFalse(content.contains(".centeredText("),
                     file + " must not call forced-shadow GuiGraphicsExtractor.centeredText(");
         }
+    }
+
+    /**
+     * Minecraft UI draws black {@code widget/text_field} sprites behind search boxes, so dark text
+     * colors like {@code #383838} would vanish unless search fields switch to light text + shadow.
+     */
+    @Test
+    void minecraftNativeSearchBoxesEnforceLightTextOnDarkTextFieldSprite() throws IOException {
+        Path uiRoot = Path.of("src/main/java/id/arunika/sfrecipes/ui");
+        String mcDraw = Files.readString(uiRoot.resolve("MinecraftGuiDraw.java"));
+        assertTrue(mcDraw.contains("\"widget/button\""), "MinecraftGuiDraw must use vanilla widget/button sprite");
+        assertTrue(mcDraw.contains("\"widget/text_field\""), "MinecraftGuiDraw must use vanilla widget/text_field sprite");
+
+        String panels = Files.readString(uiRoot.resolve("ItemPanelsRenderer.java"));
+        assertTrue(panels.contains("boolean darkField = trans || p.minecraftNative();"),
+                "ItemPanelsRenderer searchBox must force light shadowed text in Minecraft UI mode");
+
+        String tinker = Files.readString(uiRoot.resolve("SlimeTinkerWikiScreen.java"));
+        assertTrue(tinker.contains("boolean darkField = p.minecraftNative();"),
+                "SlimeTinkerWikiScreen filterBox must force light shadowed text in Minecraft UI mode");
+
+        assertTrue(mcDraw.contains("drawGearButton"),
+                "MinecraftGuiDraw must define pixel-art drawGearButton for settings");
+        assertTrue(panels.contains("MinecraftGuiDraw.drawGearButton(") && !panels.contains("lay.actionBtn(), \"*\""),
+                "ItemPanelsRenderer settings action button must render gear icon instead of '*'");
     }
 
     private static void assertContrast(String label, int fgArgb, int bgArgb, double minRatio) {

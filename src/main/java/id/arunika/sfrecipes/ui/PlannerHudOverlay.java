@@ -2,13 +2,17 @@ package id.arunika.sfrecipes.ui;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
 import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
 import id.arunika.sfrecipes.data.CraftPlanner.RawMaterial;
+import id.arunika.sfrecipes.data.MinerAreaState;
+import id.arunika.sfrecipes.data.MinerAreaState.NextSuggestion;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.PlannerState.HudStepEntry;
 import id.arunika.sfrecipes.data.PlannerState.HudSummary;
 import id.arunika.sfrecipes.data.PlannerState.Readiness;
+import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
@@ -18,6 +22,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
 
 /**
  * In-world HUD overlay displaying the active Crafting Planner's bottom-up batch steps,
@@ -38,10 +44,7 @@ public final class PlannerHudOverlay {
     public static void extractRenderState(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
         Minecraft client = Minecraft.getInstance();
         ViewerConfig cfg = SlimefunRecipeViewerClient.CONFIG;
-        if (cfg == null || !cfg.plannerHudVisible || !PlannerState.hasActivePlan(cfg)) {
-            return;
-        }
-        if (client.player == null || client.level == null) {
+        if (cfg == null || client.player == null || client.level == null) {
             return;
         }
         if (client.gui.hud.isHidden() || client.getDebugOverlay().showDebugScreen()) {
@@ -51,18 +54,34 @@ public final class PlannerHudOverlay {
             return;
         }
 
-        HudSummary summary = PlannerState.getLiveHudSummary(
-                client,
-                SlimefunRecipeViewerClient.INDEX,
-                SlimefunRecipeViewerClient.STACK_FACTORY,
-                cfg
-        );
-        if (summary == null) {
-            return;
-        }
-
         var repo = client.getResourcePackRepository();
         Palette p = ViewerTheme.resolve(cfg.theme, repo != null ? repo.getSelectedIds() : null).palette();
+        Rect plannerBox = null;
+
+        if (cfg.plannerHudVisible && PlannerState.hasActivePlan(cfg)) {
+            HudSummary summary = PlannerState.getLiveHudSummary(
+                    client,
+                    SlimefunRecipeViewerClient.INDEX,
+                    SlimefunRecipeViewerClient.STACK_FACTORY,
+                    cfg
+            );
+            if (summary != null) {
+                plannerBox = renderPlannerPanel(g, client, cfg, p, summary);
+            }
+        }
+
+        if (cfg.minerAreaOverlayEnabled && cfg.minerHudVisible) {
+            renderMinerStatusStrip(g, client, cfg, p, plannerBox);
+        }
+    }
+
+    private static Rect renderPlannerPanel(
+            GuiGraphicsExtractor g,
+            Minecraft client,
+            ViewerConfig cfg,
+            Palette p,
+            HudSummary summary
+    ) {
         PlannerHudMode mode = cfg.plannerHudMode != null ? cfg.plannerHudMode : PlannerHudMode.BOTH;
         boolean showSteps = mode != PlannerHudMode.RAW_ONLY;
         boolean showRaw = mode != PlannerHudMode.STEPS_ONLY;
@@ -105,9 +124,15 @@ public final class PlannerHudOverlay {
 
         boolean trans = cfg.transparentOverlay;
         if (trans) {
-            g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), 0x580B0F17);
-            g.fill(box.x() + 1, box.y() + 1, box.x() + box.w() - 1, box.y() + 2, 0xBBFACC15);
-            g.outline(box.x(), box.y(), box.w(), box.h(), 0x444B5563);
+            if (p.minecraftNative()) {
+                g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), 0x58000000);
+                g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + HEADER_H + 4, 0x38000000);
+                g.outline(box.x(), box.y(), box.w(), box.h(), 0x55000000);
+            } else {
+                g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), 0x580B0F17);
+                g.fill(box.x() + 1, box.y() + 1, box.x() + box.w() - 1, box.y() + 2, 0xBBFACC15);
+                g.outline(box.x(), box.y(), box.w(), box.h(), 0x444B5563);
+            }
         } else {
             ItemPanelsRenderer.drawPanelBox(g, p, box, new Rect(box.x() + 1, box.y() + 1, box.w() - 2, HEADER_H));
         }
@@ -235,8 +260,65 @@ public final class PlannerHudOverlay {
         String hudKey = SlimefunRecipeViewerClient.TOGGLE_PLANNER_HUD_KEY != null
                 ? SlimefunRecipeViewerClient.TOGGLE_PLANNER_HUD_KEY.getTranslatedKeyMessage().getString()
                 : "H";
-        String hint = "[" + openKey + "] Planner   [" + hudKey + "] Hide HUD";
+        int activeChests = TrackedChestState.activeChestCount(cfg, TrackedChestState.resolveServerId(client));
+        String hint = activeChests > 0
+                ? "[" + openKey + "] Plan  [" + hudKey + "] Hide  | Chests:" + activeChests
+                : "[" + openKey + "] Planner   [" + hudKey + "] Hide HUD";
         g.text(font, font.plainSubstrByWidth(hint, box.w() - 12), box.x() + 6, curY + 1, textMuted, shadow);
+        return box;
+    }
+
+    private static void renderMinerStatusStrip(
+            GuiGraphicsExtractor g,
+            Minecraft client,
+            ViewerConfig cfg,
+            Palette p,
+            Rect plannerBox
+    ) {
+        String serverId = TrackedChestState.resolveServerId(client);
+        String dim = client.level.dimension().identifier().toString();
+        List<MinerAreaEntry> entries = MinerAreaState.entriesForDimension(cfg, serverId, dim);
+        if (entries.isEmpty()) {
+            return;
+        }
+        Font font = client.font;
+        NextSuggestion best = cfg.minerNextSuggestionEnabled ? MinerAreaState.bestNextCenter(cfg, client) : null;
+        String text;
+        int accentCol;
+        if (best != null) {
+            int distM = (int) Math.round(Math.hypot(
+                    (best.x() + 0.5) - client.player.getX(),
+                    (best.z() + 0.5) - client.player.getZ()));
+            text = "Miner [" + entries.size() + "] Next " + best.diameter() + "x" + best.diameter()
+                    + ": " + best.coordsText() + " (" + distM + "m " + best.directionLabel() + ")";
+            accentCol = cfg.transparentOverlay ? 0xFF4ADE80 : p.okColor();
+        } else {
+            text = "Miner Overlay: " + entries.size() + " area(s)";
+            accentCol = cfg.transparentOverlay ? 0xFF38BDF8 : p.infoText();
+        }
+
+        int sw = Math.min(230, Math.max(96, font.width(text) + 12));
+        int sh = 14;
+        boolean anchorOnLeft = cfg.plannerHudAnchor == null
+                || cfg.plannerHudAnchor == PlannerHudAnchor.TOP_LEFT
+                || cfg.plannerHudAnchor == PlannerHudAnchor.MIDDLE_LEFT;
+        int sx = 6;
+        int sy = 20;
+        if (plannerBox != null && anchorOnLeft && plannerBox.y() + plannerBox.h() + 4 + sh <= g.guiHeight() - 6) {
+            sx = plannerBox.x();
+            sy = plannerBox.y() + plannerBox.h() + 4;
+        }
+        Rect strip = new Rect(sx, sy, sw, sh);
+        boolean trans = cfg.transparentOverlay;
+        if (trans) {
+            g.fill(strip.x(), strip.y(), strip.x() + strip.w(), strip.y() + strip.h(),
+                    p.minecraftNative() ? 0x58000000 : 0x580B0F17);
+            g.outline(strip.x(), strip.y(), strip.w(), strip.h(), 0x5522E55E);
+        } else {
+            ItemPanelsRenderer.drawPanelBox(g, p, strip, new Rect(strip.x() + 1, strip.y() + 1, strip.w() - 2, sh - 2));
+        }
+        g.text(font, font.plainSubstrByWidth(text, sw - 10), strip.x() + 5, strip.y() + 3,
+                accentCol, trans || p.textShadow());
     }
 
     private static String stepQtyBadge(CraftStep step, Readiness readiness, boolean includeStacks) {

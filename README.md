@@ -15,15 +15,19 @@
 - **Fast Search & Filtering:** Search by item name, filter by `@group` or `#lore`, switch between addon tabs, and pin frequent items to **Bookmarks** (`A`).
 - **Recipe & Uses Lookup:** Press `R` (or left-click) to view an item's 3×3 recipe / machine setup, and `U` (or right-click) to see every recipe that uses it.
 - **Resource Pack Texture Integration:** Automatically renders custom Slimefun item textures when using **To Infinity** Slimefun resource packs.
-- **Customizable Themes:** Transparent overlay with readable **Neo Brutalism Dark**, **Neo Brutalism Light**, and **Classic** UI themes.
+- **Customizable Themes:** Native **Minecraft UI** container styling by default with a gear **Settings** button, alongside **Neo Brutalism Light** and **Neo Brutalism Dark** themes and optional transparent overlay mode.
 - **Clean Inventory Effects:** Active potion effects automatically shrink into compact icons inside the inventory gap with hover tooltips and optional background hiding so they never collide with the item grid.
 
-### Multi-Item Batch Craft Planner & Live HUD
-- **Full Recursive Breakdown:** Press `P` on any item to break down every intermediate step down to base raw materials, combining shared ingredients across targets for efficient batch crafting.
+### Multi-Item Batch Craft Planner, Multi-Tracked Colored Chests & Live HUD
+- **Full Recursive Breakdown & Alternative Recipes:** Press `P` on any item to break down every intermediate step down to base raw materials, switch between alternative recipes (`1/2`, click pill or open recipe picker), and combine shared ingredients across targets.
 - **Multi-Item Queue & Stack Formatting:** Plan multiple target items simultaneously with readable stack counts (e.g., `90 (1st+26)`).
 - **Progression Tree:** Mark items you already auto-produce as automated so the planner skips their sub-recipes automatically.
-- **Inventory & Chest Tracking:** Auto-check ingredients in your inventory, optionally link a target chest (`K`) to include its cached contents whenever opened, or switch to manual checklists. Completed steps move out of the way so your next craft step stays on top.
-- **In-Game HUD Overlay:** Keep your current crafting checklist visible while playing (`H` to toggle HUD, `V` to open the Planner menu).
+- **Multi-Tracked Colored Chests (`16 Dye Colors`):** Link multiple Chests, Double Chests, Barrels, Ender Chests, and Shulker Boxes (`K` or `+ Track This Chest`), paint any tracked container with **16 Minecraft dye colors** in-world (with Better Block Entities / Sodium / Iris compatibility), and see compact colored swatch boxes directly in step tooltips instead of coordinate clutter.
+- **In-Game HUD Overlay:** Keep your current crafting checklist (`H`) and active Industrial Miner Next-Center status bar visible while playing (`V` to open Planner).
+
+### Industrial Miner Area Marker (`11×11` / `7×7`) & Next-Center Advisor
+- **Auto-Detection & Completion:** Automatically records the `11×11` footprint when right-clicking an **Advanced Industrial Miner** (`7×7` for standard **Industrial Miner**) multiblock (`Blast Furnace + Chest + 2 upward Pistons + Diamond/Iron Blocks`) and switches status to **Done** upon Slimefun's completion chat message.
+- **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (`G`), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
 ### Built-In Addon Wikis
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
@@ -158,6 +162,34 @@ Browse all `57` Core, DynaTech, Networks, and Modifier materials to inspect allo
 
 ---
 
+### 7. Native Minecraft UI, Alternative Recipes & Multi-Tracked Colored Chests
+
+#### Native Minecraft UI Planner with Alternative Recipes & Color Swatches
+Features native 9-sliced **Minecraft UI** styling, clickable alternative recipe pills (`1/2`, `2/4`), multi-chest inventory tracking (`Chests:4`), Industrial Miner shortcut (`Mine:2`), and compact inline **colored chest swatches** directly inside step ingredient tooltips (`Quartz Block`) so you immediately know which color chest stores each material.
+
+![Multi Planner Minecraft UI and Colored Tooltip Swatch](docs/screenshots/21-planner-colored-swatch-tooltip.jpg)
+
+#### 16-Color Chest Palette Picker
+Open any tracked Chest, Double Chest, Barrel, Ender Chest, or Shulker Box to pick from **16 Minecraft dye presets** (`White` to `Pink` plus `Clear Color`) from the bottom bar (`Right-Click` quick-cycles colors, `Info:N` opens the Tracked Chests Manager).
+
+![16-Color Chest Palette Picker](docs/screenshots/22-colored-chest-palette-picker.jpg)
+
+#### Real In-World Colored Containers
+Tracked containers dynamically change color in 3D space with animated lids, shadows, and clean compatibility with Vanilla, Sodium, Iris shaders, and Better Block Entities (`BBE`).
+
+![In-World Colored Chests and Shulker Boxes](docs/screenshots/23-colored-chests-in-world.jpg)
+
+---
+
+### 8. Industrial Miner Area Marker (`11×11`) & Next-Center Advisor
+
+#### Mined Territory Boxes & Suggested Next Center Beacon
+Tracks completed (`Coral-Red`) and currently mining (`Cyan`) `11×11` Advanced Industrial Miner (or `7×7` Industrial Miner) zones in 3D, auto-updates on Slimefun's completion message, and highlights the optimal edge-to-edge **Next Center** (`Next 11x11: X, Y, Z`) with an emerald beacon pillar and HUD strip for zero-gap, zero-overlap mining.
+
+![Industrial Miner 11x11 Overlay and Next Center](docs/screenshots/24-industrial-miner-area-overlay.jpg)
+
+---
+
 ## Supported Slimefun Ecosystems (19)
 
 - **Slimefun4** (Core)
@@ -194,7 +226,9 @@ Browse all `57` Core, DynaTech, Networks, and Modifier materials to inspect allo
 | Add Item to Craft Planner | `P` |
 | Open Craft Planner Menu | `V` |
 | Toggle Planner HUD | `H` |
-| Track Target Chest | `K` |
+| Track / Info Target Chest | `K` / `Shift + K` |
+| Toggle Industrial Miner 3D Overlay | `G` |
+| Mark/Toggle Miner Area (Shift = Manager) | `N` / `Shift + N` |
 | Toggle Overlay | `Ctrl + O` *(or custom keybind)* |
 
 All keybinds can be customized in **Options → Controls**, and visual/planner settings are accessible via **Mod Menu**.

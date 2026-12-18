@@ -54,5 +54,9 @@ class InputIsolationGuardTest {
         String stWiki = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/SlimeTinkerWikiScreen.java"));
         assertTrue(stWiki.contains("this.addWidget(this.panels.getSearchBox())"));
         assertTrue(stWiki.contains("this.addWidget(this.filterBox)"));
+
+        String minerScreen = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/MinerAreasScreen.java"));
+        assertTrue(minerScreen.contains("this.addWidget(this.panels.getSearchBox())"),
+                "MinerAreasScreen must register SF searchBox into screen.children()");
     }
 }

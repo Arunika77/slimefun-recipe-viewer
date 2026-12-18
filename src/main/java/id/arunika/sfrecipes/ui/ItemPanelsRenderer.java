@@ -233,7 +233,7 @@ public final class ItemPanelsRenderer {
         if (lay.planBtn().w() > 0) {
             drawHeaderButton(g, font, p, lay.planBtn(), "P", mouseX, mouseY, trans);
         }
-        drawHeaderButton(g, font, p, lay.actionBtn(), "*", mouseX, mouseY, trans);
+        MinecraftGuiDraw.drawGearButton(g, p, lay.actionBtn(), mouseX, mouseY, trans);
 
         String pageLabel = (rightPage + 1) + "/" + totalPages;
         int centerX = (lay.prevBtn().x() + lay.prevBtn().w() + lay.nextBtn().x()) / 2;
@@ -259,8 +259,7 @@ public final class ItemPanelsRenderer {
 
         // Footer search box
         Rect sb = lay.searchBar();
-        g.fill(sb.x(), sb.y(), sb.x() + sb.w(), sb.y() + sb.h(), trans ? p.transparentSearchBg() : p.searchBg());
-        g.outline(sb.x(), sb.y(), sb.w(), sb.h(), isSearchFocused() ? p.searchFocusBorder() : (trans ? 0x88555D6E : p.panelBorder()));
+        MinecraftGuiDraw.drawSearchField(g, p, sb, isSearchFocused(), trans);
         g.enableScissor(sb.x() + 2, sb.y() + 1, sb.x() + sb.w() - 2, sb.y() + sb.h() - 1);
         searchBox.setRectangle(Math.max(10, sb.w() - 6), 10, sb.x() + 3, sb.y() + 4);
         searchBox.extractRenderState(g, mouseX, mouseY, tickDelta);
@@ -318,26 +317,15 @@ public final class ItemPanelsRenderer {
             boolean active = tab.id().equals(activeId);
             boolean hov = r.contains(mouseX, mouseY);
 
-            if (trans) {
-                int bg = active ? 0x88141A24 : (hov ? p.transparentBtnHover() : 0x38000000);
-                g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), bg);
-                if (active) {
-                    g.outline(r.x(), r.y(), r.w(), r.h(), 0xBBFACC15);
-                    g.fill(r.x() + 1, r.y() + r.h() - 2, r.x() + r.w() - 1, r.y() + r.h() - 1, 0xFFFACC15);
-                } else if (hov) {
-                    g.outline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
-                }
-            } else {
-                int bg = active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg());
-                g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), bg);
-                g.outline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
-                if (active && p.topAccent() != 0) {
-                    g.fill(r.x() + 1, r.y() + r.h() - 2, r.x() + r.w() - 1, r.y() + r.h() - 1, p.topAccent());
-                }
-            }
+            MinecraftGuiDraw.drawTopTab(g, p, r, active, hov, trans);
 
             ItemStack icon = stackFactory.getStackForIcon(tab.icon());
-            int fg = active ? (trans ? 0xFFFACC15 : p.textPrimary()) : (trans ? 0xFFE5E7EB : p.textMuted());
+            int fg;
+            if (trans) {
+                fg = active ? (p.minecraftNative() ? 0xFFFFFF55 : 0xFFFACC15) : 0xFFE5E7EB;
+            } else {
+                fg = active ? p.textPrimary() : (p.minecraftNative() ? 0xFF282828 : p.textMuted());
+            }
             boolean shadow = trans || p.textShadow();
 
             if (r.w() >= 40) {
@@ -367,52 +355,19 @@ public final class ItemPanelsRenderer {
     }
 
     public static void drawPanelBox(GuiGraphicsExtractor g, Palette p, Rect panel, Rect header) {
-        if (p.hardShadow() != 0) {
-            g.fill(panel.x() + 2, panel.y() + 2, panel.x() + panel.w() + 2, panel.y() + panel.h() + 2, p.hardShadow());
-        }
-        g.fill(panel.x(), panel.y(), panel.x() + panel.w(), panel.y() + panel.h(), p.panelBg());
-        if (header != null && header.w() > 0) {
-            g.fill(panel.x() + 1, panel.y() + 1, panel.x() + panel.w() - 1, header.y() + header.h(), p.headerBg());
-        }
-        if (p.topAccent() != 0) {
-            g.fill(panel.x() + 1, panel.y() + 1, panel.x() + panel.w() - 1, panel.y() + 3, p.topAccent());
-        }
-        g.outline(panel.x(), panel.y(), panel.w(), panel.h(), p.panelBorder());
+        MinecraftGuiDraw.drawPanel(g, p, panel, header);
     }
 
     public static void drawSmallButton(GuiGraphicsExtractor g, Font font, Palette p, Rect r, String label, int mx, int my) {
-        boolean hov = r.contains(mx, my);
-        g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), p.panelBorder());
-        drawCenteredLabel(g, font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, p.textPrimary(), p.textShadow());
+        MinecraftGuiDraw.drawButton(g, font, p, r, label, p.textPrimary(), mx, my, false);
     }
 
     private static void drawHeaderButton(GuiGraphicsExtractor g, Font font, Palette p, Rect r, String label, int mx, int my, boolean transparent) {
-        if (!transparent) {
-            drawSmallButton(g, font, p, r, label, mx, my);
-            return;
-        }
-        boolean hov = r.contains(mx, my);
-        g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.transparentBtnHover() : p.transparentBtnBg());
-        if (hov) {
-            g.outline(r.x(), r.y(), r.w(), r.h(), p.slotHoverBorder());
-        }
-        int fg = hov ? 0xFFFFFFFF : 0xFFE5E7EB;
-        drawCenteredLabel(g, font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, fg, true);
+        MinecraftGuiDraw.drawButton(g, font, p, r, label, p.textPrimary(), mx, my, transparent);
     }
 
     private static void drawOverlaySlot(GuiGraphicsExtractor g, Palette p, Rect slot, boolean hovered, boolean transparent) {
-        if (transparent) {
-            if (hovered) {
-                g.fill(slot.x(), slot.y(), slot.x() + slot.w(), slot.y() + slot.h(), p.slotHoverBg());
-                g.outline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
-            }
-            return;
-        }
-        g.fill(slot.x(), slot.y(), slot.x() + slot.w(), slot.y() + slot.h(), hovered ? p.slotHoverBg() : p.slotBg());
-        if (hovered) {
-            g.outline(slot.x(), slot.y(), slot.w(), slot.h(), p.slotHoverBorder());
-        }
+        MinecraftGuiDraw.drawItemSlot(g, p, slot, hovered, false, transparent);
     }
 
     public static void drawCenteredLabel(GuiGraphicsExtractor g, Font font, String text, int cx, int y, int color, boolean shadow) {
@@ -454,11 +409,12 @@ public final class ItemPanelsRenderer {
         }
         lastPalette = p;
         lastTransparent = trans;
-        searchBox.setTextColor(trans ? 0xFFF9FAFB : p.textPrimary());
-        searchBox.setTextColorUneditable(trans ? 0xFFF9FAFB : p.textPrimary());
-        searchBox.setTextShadow(trans || p.textShadow());
+        boolean darkField = trans || p.minecraftNative();
+        searchBox.setTextColor(darkField ? 0xFFF9FAFB : p.textPrimary());
+        searchBox.setTextColorUneditable(darkField ? 0xFFF9FAFB : p.textPrimary());
+        searchBox.setTextShadow(darkField || p.textShadow());
         searchBox.setHint(Component.translatable("sfrecipes.search.placeholder")
-                .withStyle(Style.EMPTY.withColor(trans ? 0xFF9CA3AF : p.hintColor())));
+                .withStyle(Style.EMPTY.withColor(darkField ? 0xFF9CA3AF : p.hintColor())));
     }
 
     public String getHoveredKey(double mx, double my) {

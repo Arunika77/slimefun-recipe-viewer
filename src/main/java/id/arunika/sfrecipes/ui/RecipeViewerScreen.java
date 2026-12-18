@@ -159,13 +159,15 @@ public final class RecipeViewerScreen extends Screen {
         // Render left/right JEI panels around the center recipe box
         panels.render(g, this.font, this.width, this.height, bx, bx + bw, mouseX, mouseY, tickDelta);
 
-        // Render RecipeType tabs above main box
-        renderTabs(g, p, mouseX, mouseY);
+        // Render inactive RecipeType tabs behind the main panel border, then fuse active tab on top
+        renderTabsPass(g, p, mouseX, mouseY, false);
 
         // Main recipe box
         Rect box = new Rect(bx, by, bw, bh);
         Rect hdr = new Rect(bx + 4, by + 4, bw - 8, 22);
         ItemPanelsRenderer.drawPanelBox(g, p, box, hdr);
+
+        renderTabsPass(g, p, mouseX, mouseY, true);
 
         // Header controls: Back, Title, [DNA / Breed / Tinker Wiki], Plan button, Bookmark star, Close
         boolean gceCtx = isGceContext();
@@ -240,8 +242,8 @@ public final class RecipeViewerScreen extends Screen {
         int gridSpan = cell * gridDim;
 
         // Grid backdrop
-        g.fill(gridX - 3, gridY - 3, gridX + gridSpan + 3, gridY + gridSpan + 3, p.headerBg());
-        g.outline(gridX - 3, gridY - 3, gridSpan + 6, gridSpan + 6, p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, new Rect(gridX - 3, gridY - 3, gridSpan + 6, gridSpan + 6),
+                p.headerBg(), p.panelBorder());
 
         SlotIngredient hoveredIng = null;
         int hoveredSlotIdx = -1;
@@ -254,10 +256,7 @@ public final class RecipeViewerScreen extends Screen {
             boolean isCatalyst = "ANCIENT_ALTAR".equals(recipe.recipeType()) && i == 4;
             boolean hov = sr.contains(mouseX, mouseY);
 
-            g.fill(sr.x(), sr.y(), sr.x() + sr.w(), sr.y() + sr.h(),
-                    hov ? p.slotHoverBg() : (isCatalyst ? p.catalystBg() : p.slotBg()));
-            g.outline(sr.x(), sr.y(), sr.w(), sr.h(),
-                    hov ? p.slotHoverBorder() : (isCatalyst ? p.catalystBorder() : p.slotBorder()));
+            MinecraftGuiDraw.drawItemSlot(g, p, sr, hov, isCatalyst, false);
 
             SlotIngredient ing = recipe.grid().get(i);
             if (ing != null) {
@@ -286,11 +285,15 @@ public final class RecipeViewerScreen extends Screen {
         // Output slot
         Rect outRect = outputSlotRect();
         boolean outHov = outRect.contains(mouseX, mouseY);
-        if (p.hardShadow() != 0) {
-            g.fill(outRect.x() + 2, outRect.y() + 2, outRect.x() + outRect.w() + 2, outRect.y() + outRect.h() + 2, p.hardShadow());
+        if (p.minecraftNative()) {
+            MinecraftGuiDraw.drawItemSlot(g, p, outRect, outHov, false, false);
+        } else {
+            if (p.hardShadow() != 0) {
+                g.fill(outRect.x() + 2, outRect.y() + 2, outRect.x() + outRect.w() + 2, outRect.y() + outRect.h() + 2, p.hardShadow());
+            }
+            g.fill(outRect.x(), outRect.y(), outRect.x() + outRect.w(), outRect.y() + outRect.h(), outHov ? p.slotHoverBg() : p.outputBg());
+            g.outline(outRect.x(), outRect.y(), outRect.w(), outRect.h(), outHov ? p.slotHoverBorder() : p.outputBorder());
         }
-        g.fill(outRect.x(), outRect.y(), outRect.x() + outRect.w(), outRect.y() + outRect.h(), outHov ? p.slotHoverBg() : p.outputBg());
-        g.outline(outRect.x(), outRect.y(), outRect.w(), outRect.h(), outHov ? p.slotHoverBorder() : p.outputBorder());
 
         SlotIngredient out = recipe.output();
         ItemStack outStack = stackFactory.getStackForSlot(out, nowMs);
@@ -340,7 +343,7 @@ public final class RecipeViewerScreen extends Screen {
         }
     }
 
-    private void renderTabs(GuiGraphicsExtractor g, Palette p, int mx, int my) {
+    private void renderTabsPass(GuiGraphicsExtractor g, Palette p, int mx, int my, boolean activePass) {
         if (tabs.isEmpty()) {
             return;
         }
@@ -349,24 +352,27 @@ public final class RecipeViewerScreen extends Screen {
         int ty = currentBoxY() - TAB_H + 2;
 
         if (tabs.size() > MAX_VISIBLE_TABS) {
-            ItemPanelsRenderer.drawSmallButton(g, this.font, p, tabPrevRect(), "<", mx, my);
-            ItemPanelsRenderer.drawSmallButton(g, this.font, p, tabNextRect(), ">", mx, my);
+            if (!activePass) {
+                ItemPanelsRenderer.drawSmallButton(g, this.font, p, tabPrevRect(), "<", mx, my);
+                ItemPanelsRenderer.drawSmallButton(g, this.font, p, tabNextRect(), ">", mx, my);
+            }
             startX += 16;
         }
 
         for (int i = 0; i < visible; i++) {
             int tIdx = tabScroll + i;
-            Rect tr = new Rect(startX + i * (TAB_W + 2), ty, TAB_W, TAB_H);
             boolean active = tIdx == tabIndex;
+            if (active != activePass) {
+                continue;
+            }
+            Rect tr = new Rect(startX + i * (TAB_W + 2), ty, TAB_W, TAB_H);
             boolean hov = tr.contains(mx, my);
-            g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), p.panelBorder());
+            MinecraftGuiDraw.drawTopTab(g, p, tr, active, hov, false);
 
             String rtKey = tabs.get(tIdx).getKey();
             RecipeTypeDef rt = index.getRecipeType(rtKey);
             ItemStack icon = stackFactory.getStackForIcon(rt != null ? rt.icon() : null);
-            g.fakeItem(icon, tr.x() + 4, tr.y() + 3);
+            g.fakeItem(icon, tr.x() + 4, tr.y() + (active ? 3 : 4));
         }
     }
 

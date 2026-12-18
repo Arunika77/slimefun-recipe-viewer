@@ -1,6 +1,8 @@
 package id.arunika.sfrecipes;
 
 import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
+import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
 import id.arunika.sfrecipes.data.CraftPlanner.PlanResult;
@@ -10,6 +12,7 @@ import id.arunika.sfrecipes.data.PlannerState.Readiness;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData;
 import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.data.TrackedChestState.ChestItemContribution;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.ui.PlannerHudAnchor;
 import id.arunika.sfrecipes.ui.PlannerHudMode;
@@ -316,17 +319,30 @@ class PlannerStateTest {
         ViewerConfig cfg = new ViewerConfig();
         assertTrue(cfg.plannerAutoChecklist);
         assertTrue(cfg.plannerUseTrackedChest);
-        TrackedChestState.setTrackedTarget(cfg, leftSide, true, false);
+        TrackedChestState.addOrUpdateTarget(cfg, leftSide, true, false);
         assertTrue(TrackedChestState.hasTrackedChest(cfg));
         assertTrue(TrackedChestState.matchesConfigured(cfg, rightSide));
 
         boolean changed = TrackedChestState.updateCachedItems(
-                cfg, Map.of("DAMASCUS_STEEL_INGOT", 32, "INVALID_ZERO", 0), 1_000_000L, false);
+                cfg, rightSide, Map.of("DAMASCUS_STEEL_INGOT", 32, "INVALID_ZERO", 0), 1_000_000L, false);
         assertTrue(changed);
         assertEquals(32, TrackedChestState.getActiveCount(cfg, "hamauniverse.my.id", "DAMASCUS_STEEL_INGOT"));
         assertEquals(0, TrackedChestState.getActiveCount(cfg, "other.server", "DAMASCUS_STEEL_INGOT"));
-        assertEquals(32, TrackedChestState.totalItemCount(cfg));
-        assertEquals(1, TrackedChestState.distinctTypeCount(cfg));
+        assertEquals(32, TrackedChestState.totalItemCount(cfg, "hamauniverse.my.id"));
+        assertEquals(1, TrackedChestState.distinctTypeCount(cfg, "hamauniverse.my.id"));
+
+        // Expanding single chest to double chest upgrades geometry in-place without wiping synced items
+        ChestTarget singleHalf = ChestTarget.canonical(
+                "hamauniverse.my.id", "minecraft:overworld", 40, 64, 50, null, null, null, "Chest");
+        TrackedChestState.addOrUpdateTarget(cfg, singleHalf, true, false);
+        TrackedChestState.updateCachedItems(cfg, singleHalf, Map.of("COPPER_INGOT", 64), 1_001_000L, false);
+        ChestTarget doubledHalf = ChestTarget.canonical(
+                "hamauniverse.my.id", "minecraft:overworld", 41, 64, 50, 40, 64, 50, "Double Chest");
+        TrackedChestEntry upgradedEntry = TrackedChestState.addOrUpdateTarget(cfg, doubledHalf, false, false);
+        assertNotNull(upgradedEntry);
+        assertTrue(upgradedEntry.hasPair);
+        assertEquals(2, TrackedChestState.entriesForServer(cfg, "hamauniverse.my.id").size());
+        assertEquals(64, TrackedChestState.getActiveCount(cfg, "hamauniverse.my.id", "COPPER_INGOT"));
 
         assertEquals("Never (open chest)", TrackedChestState.formatRelativeSyncAge(0L, 1_000_000L));
         assertEquals("just now", TrackedChestState.formatRelativeSyncAge(1_000_000L, 1_002_000L));
@@ -340,12 +356,198 @@ class PlannerStateTest {
         ViewerConfig reloaded = ViewerConfig.load(cfgPath);
         assertFalse(reloaded.plannerAutoChecklist);
         assertTrue(TrackedChestState.hasTrackedChest(reloaded));
+        assertEquals(2, TrackedChestState.entriesForServer(reloaded, "hamauniverse.my.id").size());
         assertTrue(TrackedChestState.matchesConfigured(reloaded, rightSide));
-        assertEquals(32, reloaded.trackedChestItems.get("DAMASCUS_STEEL_INGOT"));
-        assertEquals(1, reloaded.trackedChestItems.size());
+        assertEquals(32, TrackedChestState.getActiveCount(reloaded, "hamauniverse.my.id", "DAMASCUS_STEEL_INGOT"));
+        assertEquals(64, TrackedChestState.getActiveCount(reloaded, "hamauniverse.my.id", "COPPER_INGOT"));
 
-        TrackedChestState.clearTrackedChest(reloaded, false);
+        assertTrue(TrackedChestState.removeTarget(reloaded, rightSide, false));
+        assertEquals(1, TrackedChestState.entriesForServer(reloaded, "hamauniverse.my.id").size());
+        TrackedChestState.clearAllTrackedChests(reloaded, "hamauniverse.my.id", false);
         assertFalse(TrackedChestState.hasTrackedChest(reloaded));
-        assertTrue(reloaded.trackedChestItems.isEmpty());
+    }
+
+    @Test
+    void multiTrackedChestsAggregateStockToggleIndividuallyAndMigrateLegacyConfig(@TempDir Path tmp) throws Exception {
+        ViewerConfig cfg = new ViewerConfig();
+        String srv = "hamauniverse.my.id";
+        ChestTarget ingotsChest = ChestTarget.canonical(srv, "minecraft:overworld", 10, 64, 20, null, null, null, "Chest");
+        ChestTarget barrelBackup = ChestTarget.canonical(srv, "minecraft:overworld", 12, 64, 20, null, null, null, "Barrel");
+        ChestTarget netherShulker = ChestTarget.canonical(srv, "minecraft:the_nether", 5, 70, 5, null, null, null, "Shulker Box");
+        ChestTarget otherServerChest = ChestTarget.canonical("other.server", "minecraft:overworld", 1, 64, 1, null, null, null, "Chest");
+
+        TrackedChestEntry e1 = TrackedChestState.addOrUpdateTarget(cfg, ingotsChest, true, false);
+        TrackedChestEntry e2 = TrackedChestState.addOrUpdateTarget(cfg, barrelBackup, true, false);
+        TrackedChestEntry e3 = TrackedChestState.addOrUpdateTarget(cfg, netherShulker, true, false);
+        TrackedChestState.addOrUpdateTarget(cfg, otherServerChest, true, false);
+
+        TrackedChestState.updateCachedItems(cfg, ingotsChest, Map.of("COPPER_INGOT", 128, "TIN_INGOT", 64), 10_000L, false);
+        TrackedChestState.updateCachedItems(cfg, barrelBackup, Map.of("COPPER_INGOT", 256), 20_000L, false);
+        TrackedChestState.updateCachedItems(cfg, netherShulker, Map.of("COPPER_INGOT", 32, "REDSTONE_ALLOY", 16), 30_000L, false);
+        TrackedChestState.updateCachedItems(cfg, otherServerChest, Map.of("COPPER_INGOT", 999), 40_000L, false);
+
+        assertEquals(3, TrackedChestState.entriesForServer(cfg, srv).size());
+        assertEquals(3, TrackedChestState.activeChestCount(cfg, srv));
+        assertEquals(416, TrackedChestState.getActiveCount(cfg, srv, "COPPER_INGOT"));
+        assertEquals(999, TrackedChestState.getActiveCount(cfg, "other.server", "COPPER_INGOT"));
+        assertEquals(30_000L, TrackedChestState.latestSyncMs(cfg, srv));
+
+        // Contributions sorted descending so UI tooltips highlight largest chests first
+        List<ChestItemContribution> contribs = TrackedChestState.getItemContributions(cfg, srv, "COPPER_INGOT");
+        assertEquals(3, contribs.size());
+        assertEquals(256, contribs.get(0).count());
+        assertEquals(128, contribs.get(1).count());
+        assertEquals(32, contribs.get(2).count());
+
+        // Top items sorted descending per chest
+        var top1 = TrackedChestState.topItems(e1, 2);
+        assertEquals("COPPER_INGOT", top1.get(0).getKey());
+        assertEquals(128, top1.get(0).getValue());
+
+        // Pausing a single chest subtracts only its contents
+        assertFalse(TrackedChestState.toggleEntryEnabled(cfg, e2, false));
+        assertEquals(2, TrackedChestState.activeChestCount(cfg, srv));
+        assertEquals(160, TrackedChestState.getActiveCount(cfg, srv, "COPPER_INGOT"));
+        assertTrue(TrackedChestState.toggleEntryEnabled(cfg, e2, false));
+        assertEquals(416, TrackedChestState.getActiveCount(cfg, srv, "COPPER_INGOT"));
+
+        // Clearing current server's chests leaves other servers intact
+        TrackedChestState.clearAllTrackedChests(cfg, srv, false);
+        assertEquals(0, TrackedChestState.entriesForServer(cfg, srv).size());
+        assertEquals(1, TrackedChestState.entriesForServer(cfg, "other.server").size());
+        assertNotNull(e3);
+
+        // Legacy single-chest config JSON automatically migrates to trackedChests on load
+        Path legacyPath = tmp.resolve("legacy-chest.json");
+        Files.writeString(legacyPath, """
+                {
+                  "plannerUseTrackedChest": true,
+                  "trackedChestServer": "hamauniverse.my.id",
+                  "trackedChestDim": "minecraft:overworld",
+                  "trackedChestX": 50,
+                  "trackedChestY": 64,
+                  "trackedChestZ": 80,
+                  "trackedChestHasPair": true,
+                  "trackedChestX2": 51,
+                  "trackedChestY2": 64,
+                  "trackedChestZ2": 80,
+                  "trackedChestLabel": "Double Chest",
+                  "trackedChestLastSyncMs": 55555,
+                  "trackedChestItems": {
+                    "BRONZE_INGOT": 48
+                  }
+                }
+                """);
+        ViewerConfig migrated = ViewerConfig.load(legacyPath);
+        assertEquals(1, migrated.trackedChests.size());
+        assertNull(migrated.trackedChestDim);
+        assertTrue(migrated.trackedChestItems.isEmpty());
+        assertEquals(48, TrackedChestState.getActiveCount(migrated, "hamauniverse.my.id", "BRONZE_INGOT"));
+        assertTrue(TrackedChestState.matchesConfigured(migrated,
+                ChestTarget.canonical("hamauniverse.my.id", "minecraft:overworld", 51, 64, 80, null, null, null, "Chest")));
+    }
+
+    @Test
+    void preferredRecipeOverrideUpdatesPlanAndPersistsAcrossConfigReload(@TempDir Path tmp) throws Exception {
+        ViewerConfig cfg = new ViewerConfig();
+        PlannerState.setTarget(cfg, "CARBON", 8, false);
+        PlannerState.setPreferredRecipe(cfg, "CARBON", "builtin:GRIND_STONE:22", false);
+        assertEquals("builtin:GRIND_STONE:22", PlannerState.getPreferredRecipeId(cfg, "CARBON"));
+
+        PlanResult plan = CraftPlanner.planMulti(
+                index,
+                PlannerState.getTargets(cfg),
+                null,
+                Set.of(),
+                Set.of(),
+                true,
+                PlannerState.preferredRecipesMap(cfg)
+        );
+        CraftPlanner.RawMaterial diamond = plan.rawMaterials().stream()
+                .filter(r -> "minecraft:diamond".equals(r.key()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(2, diamond.totalNeeded());
+
+        Path cfgPath = tmp.resolve("preferred-recipes.json");
+        cfg.save(cfgPath);
+        ViewerConfig reloaded = ViewerConfig.load(cfgPath);
+        assertEquals("builtin:GRIND_STONE:22", PlannerState.getPreferredRecipeId(reloaded, "CARBON"));
+
+        PlannerState.setPreferredRecipe(reloaded, "CARBON", null, false);
+        assertNull(PlannerState.getPreferredRecipeId(reloaded, "CARBON"));
+        assertTrue(reloaded.preferredRecipes.isEmpty());
+    }
+
+    @Test
+    void coloredChestAssignmentPersistsResolvesBothDoubleHalvesAndSortsItemSwatches(@TempDir Path tmp) throws Exception {
+        // All 16 dye presets round-trip and cycle cleanly back to default (null)
+        assertEquals(16, ChestColor.values().length);
+        assertEquals(ChestColor.RED, ChestColor.byId(" Red "));
+        assertEquals(ChestColor.LIGHT_GRAY, ChestColor.byId("light gray"));
+        assertNull(ChestColor.byId("not_a_dye_color"));
+        assertNull(ChestColor.byId(""));
+
+        ChestColor cur = null;
+        for (ChestColor expected : ChestColor.values()) {
+            cur = ChestColor.cycleNext(cur);
+            assertEquals(expected, cur);
+        }
+        assertNull(ChestColor.cycleNext(cur));
+        assertNotEquals(ChestColor.BLACK.swatchBorderArgb(), ChestColor.YELLOW.swatchBorderArgb());
+
+        ViewerConfig cfg = new ViewerConfig();
+        String srv = "hamauniverse.my.id";
+        ChestTarget dbl = ChestTarget.canonical(srv, "minecraft:overworld", 10, 64, 20, 11, 64, 20, "Double Chest");
+        ChestTarget blueBarrel = ChestTarget.canonical(srv, "minecraft:overworld", 30, 64, 20, null, null, null, "Barrel");
+        ChestTarget secondRed = ChestTarget.canonical(srv, "minecraft:overworld", 32, 64, 20, null, null, null, "Chest");
+        ChestTarget plainChest = ChestTarget.canonical(srv, "minecraft:overworld", 34, 64, 20, null, null, null, "Chest");
+        ChestTarget netherShulker = ChestTarget.canonical(srv, "minecraft:the_nether", 10, 64, 20, null, null, null, "Shulker Box");
+
+        TrackedChestEntry eDbl = TrackedChestState.addOrUpdateTarget(cfg, dbl, true, false);
+        TrackedChestEntry eBlue = TrackedChestState.addOrUpdateTarget(cfg, blueBarrel, true, false);
+        TrackedChestEntry eRed2 = TrackedChestState.addOrUpdateTarget(cfg, secondRed, true, false);
+        TrackedChestEntry ePlain = TrackedChestState.addOrUpdateTarget(cfg, plainChest, true, false);
+        TrackedChestEntry eNether = TrackedChestState.addOrUpdateTarget(cfg, netherShulker, true, false);
+
+        TrackedChestState.setEntryColor(cfg, eDbl, ChestColor.RED, false);
+        TrackedChestState.setEntryColor(cfg, eBlue, ChestColor.BLUE, false);
+        TrackedChestState.setEntryColor(cfg, eRed2, ChestColor.RED, false);
+        TrackedChestState.setEntryColor(cfg, eNether, ChestColor.CYAN, false);
+
+        // Render color lookup resolves both halves of a Double Chest & isolates dimensions/servers
+        assertEquals(ChestColor.RED, TrackedChestState.getRenderColor(cfg, srv, "minecraft:overworld", 10, 64, 20));
+        assertEquals(ChestColor.RED, TrackedChestState.getRenderColor(cfg, srv, "minecraft:overworld", 11, 64, 20));
+        assertEquals(ChestColor.BLUE, TrackedChestState.getRenderColor(cfg, srv, "minecraft:overworld", 30, 64, 20));
+        assertNull(TrackedChestState.getRenderColor(cfg, srv, "minecraft:overworld", 34, 64, 20));
+        assertEquals(ChestColor.CYAN, TrackedChestState.getRenderColor(cfg, srv, "minecraft:the_nether", 10, 64, 20));
+        assertNull(TrackedChestState.getRenderColor(cfg, "other.server", "minecraft:overworld", 10, 64, 20));
+
+        // Populate items and verify item swatches deduplicate and sort by descending item count
+        TrackedChestState.updateCachedItems(cfg, dbl, Map.of("REINFORCED_ALLOY_INGOT", 64), 100L, false);
+        TrackedChestState.updateCachedItems(cfg, blueBarrel, Map.of("REINFORCED_ALLOY_INGOT", 256), 100L, false);
+        TrackedChestState.updateCachedItems(cfg, secondRed, Map.of("REINFORCED_ALLOY_INGOT", 32), 100L, false);
+        TrackedChestState.updateCachedItems(cfg, plainChest, Map.of("REINFORCED_ALLOY_INGOT", 512), 100L, false);
+
+        assertEquals(List.of(ChestColor.BLUE, ChestColor.RED),
+                TrackedChestState.getItemColors(cfg, srv, "REINFORCED_ALLOY_INGOT"));
+
+        // Pausing blue chest drops BLUE from active item swatches, while in-world color stays assigned
+        TrackedChestState.toggleEntryEnabled(cfg, eBlue, false);
+        assertEquals(List.of(ChestColor.RED),
+                TrackedChestState.getItemColors(cfg, srv, "REINFORCED_ALLOY_INGOT"));
+        assertEquals(ChestColor.BLUE, TrackedChestState.getRenderColor(cfg, srv, "minecraft:overworld", 30, 64, 20));
+
+        // Clearing or saving/reloading config preserves valid colors and sanitizes bad strings
+        Path cfgPath = tmp.resolve("colored-chests.json");
+        cfg.save(cfgPath);
+        String json = Files.readString(cfgPath).replace("\"color\": \"cyan\"", "\"color\": \"rainbow_bogus\"");
+        Files.writeString(cfgPath, json);
+
+        ViewerConfig reloaded = ViewerConfig.load(cfgPath);
+        TrackedChestState.invalidateColorCache();
+        assertEquals(ChestColor.RED, TrackedChestState.getRenderColor(reloaded, srv, "minecraft:overworld", 11, 64, 20));
+        assertNull(TrackedChestState.getRenderColor(reloaded, srv, "minecraft:the_nether", 10, 64, 20));
+        assertNotNull(ePlain);
     }
 }

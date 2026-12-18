@@ -199,14 +199,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             Rect tr = modeTabRect(i);
             boolean active = activeTab == wt;
             boolean hov = tr.contains(mouseX, mouseY);
-            g.fill(tr.x(), tr.y(), tr.x() + tr.w(), tr.y() + tr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.tabInactiveBg()));
-            g.outline(tr.x(), tr.y(), tr.w(), tr.h(), active ? p.selectedBorder() : p.panelBorder());
-            if (active) {
-                g.fill(tr.x() + 1, tr.y() + tr.h() - 2, tr.x() + tr.w() - 1, tr.y() + tr.h() - 1, p.selectedBorder());
-            }
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, wt.label, tr.x() + tr.w() / 2, tr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawModeTab(g, this.font, p, tr, wt.label, active, hov);
         }
 
         switch (activeTab) {
@@ -240,8 +233,7 @@ public final class GceGeneticsWikiScreen extends Screen {
 
     private void renderGuideTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
         Rect body = bodyRect();
-        g.fill(body.x(), body.y(), body.x() + body.w(), body.y() + body.h(), p.headerBg());
-        g.outline(body.x(), body.y(), body.w(), body.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, body, p.headerBg(), p.panelBorder());
 
         g.enableScissor(body.x() + 1, body.y() + 1, body.x() + body.w() - 1, body.y() + body.h() - 1);
         int curY = body.y() + 5 - guideScroll;
@@ -263,8 +255,8 @@ public final class GceGeneticsWikiScreen extends Screen {
             if (hov && ce != null) {
                 hoveredAllele = ce;
             }
-            g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), hov ? p.slotHoverBg() : p.slotBg());
-            g.outline(cr.x(), cr.y(), cr.w(), cr.h(), hov ? p.selectedBorder() : p.slotBorder());
+            MinecraftGuiDraw.drawCard(g, p, cr, hov ? p.slotHoverBg() : p.slotBg(),
+                    hov ? p.selectedBorder() : p.slotBorder(), hov);
             if (ce != null) {
                 g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), cr.x() + 2, cr.y() + 2);
                 String lbl = GceGenetics.ALLELES[i] + " (" + GceGenetics.formatGene(i, GceGenetics.STATE_REC) + ") - " + GceGenetics.ALLELE_NAMES[i];
@@ -335,18 +327,16 @@ public final class GceGeneticsWikiScreen extends Screen {
             Rect pr = tierFilterRect(idx);
             boolean active = tierFilter == filterVal;
             boolean hov = pr.contains(mouseX, mouseY);
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(),
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()));
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), active ? p.selectedBorder() : p.panelBorder());
             String lbl = filterVal < 0 ? "All" : "T" + filterVal;
-            ItemPanelsRenderer.drawCenteredLabel(g, this.font, lbl, pr.x() + pr.w() / 2, pr.y() + 4,
-                    active ? p.accentText() : p.textPrimary(), p.textShadow());
+            MinecraftGuiDraw.drawPill(g, this.font, p, pr, lbl, active, hov,
+                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()),
+                    active ? p.selectedBorder() : p.panelBorder(),
+                    active ? p.accentText() : p.textPrimary());
         }
 
         // Left: Chicken list
         Rect listArea = treeListRect();
-        g.fill(listArea.x(), listArea.y(), listArea.x() + listArea.w(), listArea.y() + listArea.h(), p.headerBg());
-        g.outline(listArea.x(), listArea.y(), listArea.w(), listArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, listArea, p.headerBg(), p.panelBorder());
 
         List<ChickenEntry> list = genetics.chickensByTier(tierFilter);
         ChickenEntry hoveredEntry = null;
@@ -363,11 +353,9 @@ public final class GceGeneticsWikiScreen extends Screen {
             if (hov) {
                 hoveredEntry = ce;
             }
-            g.fill(rowRect.x(), rowRect.y(), rowRect.x() + rowRect.w(), rowRect.y() + rowRect.h(),
-                    sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()));
-            if (sel || hov) {
-                g.outline(rowRect.x(), rowRect.y(), rowRect.w(), rowRect.h(), sel ? p.selectedBorder() : p.slotHoverBorder());
-            }
+            MinecraftGuiDraw.drawCard(g, p, rowRect,
+                    sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
+                    sel ? p.selectedBorder() : p.slotHoverBorder(), sel || hov);
 
             g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
             String badge = "T" + ce.tier();
@@ -384,8 +372,7 @@ public final class GceGeneticsWikiScreen extends Screen {
 
         // Right: Selected Chicken Inspector + Optimal Breeding Pairs
         Rect insp = treeInspectorRect();
-        g.fill(insp.x(), insp.y(), insp.x() + insp.w(), insp.y() + insp.h(), p.headerBg());
-        g.outline(insp.x(), insp.y(), insp.w(), insp.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, insp, p.headerBg(), p.panelBorder());
 
         ChickenEntry sel = genetics.byTyping(selectedTyping);
         if (sel != null) {
@@ -422,8 +409,7 @@ public final class GceGeneticsWikiScreen extends Screen {
 
         // Optimal Breeding Pairs viewport
         Rect pairsArea = treePairsRect();
-        g.fill(pairsArea.x(), pairsArea.y(), pairsArea.x() + pairsArea.w(), pairsArea.y() + pairsArea.h(), p.panelBg());
-        g.outline(pairsArea.x(), pairsArea.y(), pairsArea.w(), pairsArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, pairsArea, p.panelBg(), p.panelBorder());
 
         BreedingPair hoveredPair = null;
         if (sel != null) {
@@ -463,8 +449,8 @@ public final class GceGeneticsWikiScreen extends Screen {
                     if (hov) {
                         hoveredPair = bp;
                     }
-                    g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), hov ? p.slotHoverBg() : p.slotBg());
-                    g.outline(pr.x(), pr.y(), pr.w(), pr.h(), hov ? p.selectedBorder() : p.slotBorder());
+                    MinecraftGuiDraw.drawCard(g, p, pr, hov ? p.slotHoverBg() : p.slotBg(),
+                            hov ? p.selectedBorder() : p.slotBorder(), hov);
 
                     g.fakeItem(stackFactory.getStackForSlimefun(bp.parent1().itemKey(), 1), pr.x() + 2, pr.y() + 4);
                     g.text(this.font, "+", pr.x() + 19, pr.y() + 8, p.textMuted(), p.textShadow());
@@ -507,8 +493,7 @@ public final class GceGeneticsWikiScreen extends Screen {
         for (int row = 0; row < 2; row++) {
             Rect pr = parentBoxRect(row);
             int[] states = row == 0 ? p1States : p2States;
-            g.fill(pr.x(), pr.y(), pr.x() + pr.w(), pr.y() + pr.h(), p.headerBg());
-            g.outline(pr.x(), pr.y(), pr.w(), pr.h(), p.panelBorder());
+            MinecraftGuiDraw.drawInsetPanel(g, p, pr, p.headerBg(), p.panelBorder());
 
             int typing = GceGenetics.typingFromStates(states);
             ChickenEntry ce = genetics.byTyping(typing);
@@ -536,10 +521,8 @@ public final class GceGeneticsWikiScreen extends Screen {
                     default -> p.textMuted();
                 };
                 int bg = st == GceGenetics.STATE_REC ? p.selectedBg() : (st == GceGenetics.STATE_HET ? p.infoBg() : p.slotBg());
-                g.fill(pill.x(), pill.y(), pill.x() + pill.w(), pill.y() + pill.h(), hov ? p.slotHoverBg() : bg);
-                g.outline(pill.x(), pill.y(), pill.w(), pill.h(), hov ? p.selectedBorder() : fg);
-                ItemPanelsRenderer.drawCenteredLabel(g, this.font, GceGenetics.formatGene(gi, st),
-                        pill.x() + pill.w() / 2, pill.y() + 3, fg, p.textShadow());
+                MinecraftGuiDraw.drawPill(g, this.font, p, pill, GceGenetics.formatGene(gi, st),
+                        st == GceGenetics.STATE_REC, hov, hov ? p.slotHoverBg() : bg, hov ? p.selectedBorder() : fg, fg);
             }
         }
 
@@ -556,8 +539,7 @@ public final class GceGeneticsWikiScreen extends Screen {
 
         // Offspring Results Table
         Rect resArea = punnettResultListRect();
-        g.fill(resArea.x(), resArea.y(), resArea.x() + resArea.w(), resArea.y() + resArea.h(), p.headerBg());
-        g.outline(resArea.x(), resArea.y(), resArea.w(), resArea.h(), p.panelBorder());
+        MinecraftGuiDraw.drawInsetPanel(g, p, resArea, p.headerBg(), p.panelBorder());
 
         // Table header
         int hdrY = punnettTableHdrY();
@@ -580,10 +562,7 @@ public final class GceGeneticsWikiScreen extends Screen {
             if (hov) {
                 hoveredOffspring = oc;
             }
-            g.fill(row.x(), row.y(), row.x() + row.w(), row.y() + row.h(), hov ? p.slotHoverBg() : p.slotBg());
-            if (hov) {
-                g.outline(row.x(), row.y(), row.w(), row.h(), p.slotHoverBorder());
-            }
+            MinecraftGuiDraw.drawCard(g, p, row, hov ? p.slotHoverBg() : p.slotBg(), p.slotHoverBorder(), hov);
 
             ChickenEntry ce = oc.chicken();
             g.fakeItem(stackFactory.getStackForSlimefun(ce.itemKey(), 1), row.x() + 2, row.y() + 1);
@@ -634,10 +613,7 @@ public final class GceGeneticsWikiScreen extends Screen {
     }
 
     private void drawBtn(GuiGraphicsExtractor g, Palette p, Rect r, String label, int mx, int my, int textColor) {
-        boolean hov = r.contains(mx, my);
-        g.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? p.buttonHoverBg() : p.buttonBg());
-        g.outline(r.x(), r.y(), r.w(), r.h(), hov ? p.selectedBorder() : p.panelBorder());
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, label, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, textColor, p.textShadow());
+        MinecraftGuiDraw.drawButton(g, this.font, p, r, label, textColor, mx, my, false);
     }
 
     @Override

@@ -307,6 +307,38 @@ public final class PlannerState {
         }
     }
 
+    public static Map<String, String> preferredRecipesMap(ViewerConfig cfg) {
+        if (cfg == null || cfg.preferredRecipes == null || cfg.preferredRecipes.isEmpty()) {
+            return Map.of();
+        }
+        return Collections.unmodifiableMap(cfg.preferredRecipes);
+    }
+
+    public static String getPreferredRecipeId(ViewerConfig cfg, String itemKey) {
+        if (cfg == null || cfg.preferredRecipes == null || itemKey == null || itemKey.isBlank()) {
+            return null;
+        }
+        return cfg.preferredRecipes.get(itemKey);
+    }
+
+    public static void setPreferredRecipe(ViewerConfig cfg, String itemKey, String recipeId, boolean save) {
+        if (cfg == null || itemKey == null || itemKey.isBlank()) {
+            return;
+        }
+        if (cfg.preferredRecipes == null) {
+            cfg.preferredRecipes = new LinkedHashMap<>();
+        }
+        if (recipeId == null || recipeId.isBlank()) {
+            cfg.preferredRecipes.remove(itemKey);
+        } else {
+            cfg.preferredRecipes.put(itemKey, recipeId);
+        }
+        markDirty();
+        if (save) {
+            cfg.saveDefault();
+        }
+    }
+
     public static void clearPlan(ViewerConfig cfg, boolean save) {
         if (cfg == null) {
             return;
@@ -419,7 +451,8 @@ public final class PlannerState {
                 subtractStock,
                 completed,
                 automatedSet(cfg),
-                cfg.plannerAutoChecklist
+                cfg.plannerAutoChecklist,
+                preferredRecipesMap(cfg)
         );
         cachedInv = liveInv;
         cachedPlan = plan;

@@ -864,4 +864,63 @@ class CraftPlannerTest {
         assertNotNull(primary);
         assertEquals("INTERACT", primary.recipeType());
     }
+
+    @Test
+    void carbonAlternativeRecipesSwitchRawMaterialsFromCoalToDiamondSafely() {
+        List<SlimefunData.RecipeDef> alts = CraftPlanner.alternativeRecipesFor(
+                index, "CARBON", false, Set.of(), Map.of());
+        assertTrue(alts.size() >= 3, "Expected Coal, Diamond (Grind Stone), and Coal Block alternatives for CARBON: " + alts);
+        assertEquals("item:CARBON", alts.get(0).id());
+        assertTrue(alts.stream().anyMatch(r -> "builtin:GRIND_STONE:22".equals(r.id())),
+                "Grind Stone diamond -> 4 Carbon alternative must be offered");
+        // Cyclic decompression (Compressed Carbon -> Carbon) must be excluded while Compressed Carbon depends on Carbon
+        assertTrue(alts.stream().noneMatch(r -> "builtin:ORE_CRUSHER:16".equals(r.id())),
+                "Cyclic Compressed Carbon -> Carbon recipe must be filtered out by default");
+
+        // When Compressed Carbon is marked Auto-Produced, grinding it back to Carbon becomes non-cyclic and valid
+        List<SlimefunData.RecipeDef> altsWithAutoCc = CraftPlanner.alternativeRecipesFor(
+                index, "CARBON", false, Set.of("COMPRESSED_CARBON"), Map.of());
+        assertTrue(altsWithAutoCc.stream().anyMatch(r -> "builtin:ORE_CRUSHER:16".equals(r.id())),
+                "Compressed Carbon -> Carbon should be valid when COMPRESSED_CARBON is automated");
+
+        // Selecting Grind Stone diamond recipe for CARBON in Reinforced Alloy x16 -> 32 diamonds instead of 1024 coal
+        PlanResult diamondPlan = CraftPlanner.planMulti(
+                index,
+                Map.of("REINFORCED_ALLOY_INGOT", 16),
+                null,
+                Set.of(),
+                Set.of(),
+                true,
+                Map.of("CARBON", "builtin:GRIND_STONE:22")
+        );
+        CraftStep carbon = diamondPlan.steps().stream()
+                .filter(s -> "CARBON".equals(s.itemKey()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("builtin:GRIND_STONE:22", carbon.recipe().id());
+        assertEquals(32, carbon.batches());
+        assertEquals(128, carbon.produced());
+        assertTrue(diamondPlan.rawMaterials().stream().noneMatch(r -> "minecraft:coal".equals(r.key())));
+        RawMaterial diamond = diamondPlan.rawMaterials().stream()
+                .filter(r -> "minecraft:diamond".equals(r.key()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(32, diamond.totalNeeded());
+
+        // Cyclic manual override must degrade safely back to acyclic recipe with zero infinite recursion
+        PlanResult cycleFallback = CraftPlanner.planMulti(
+                index,
+                Map.of("CARBON", 4),
+                null,
+                Set.of(),
+                Set.of(),
+                true,
+                Map.of("CARBON", "builtin:ORE_CRUSHER:16")
+        );
+        CraftStep safeCarbon = cycleFallback.steps().stream()
+                .filter(s -> "CARBON".equals(s.itemKey()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("item:CARBON", safeCarbon.recipe().id());
+    }
 }
