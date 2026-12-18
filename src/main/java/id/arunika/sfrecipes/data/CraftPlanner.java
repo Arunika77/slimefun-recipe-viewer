@@ -450,11 +450,12 @@ public final class CraftPlanner {
         Set<String> auto = automatedItems != null ? automatedItems : Set.of();
         Map<String, String> pref = preferredRecipes != null ? preferredRecipes : Map.of();
 
-        // Available mutable inventory pool (do NOT subtract target keys themselves since user wants to craft those MORE)
+        // [planner-target] A target quantity is the total the user wants to own, so finished targets count as stock too.
+        // Ignoring them made a finished target (e.g. NTW_CONTROLLER) demand its whole recipe tree again.
         Map<String, Integer> availInv = new HashMap<>();
         if (useInv) {
             for (Map.Entry<String, Integer> e : inventoryCounts.entrySet()) {
-                if (!targetKeys.contains(e.getKey()) && e.getValue() != null && e.getValue() > 0) {
+                if (e.getValue() != null && e.getValue() > 0) {
                     availInv.put(e.getKey(), e.getValue());
                 }
             }
@@ -509,7 +510,7 @@ public final class CraftPlanner {
 
             boolean isDone = completed.contains(k);
             int usedInv = 0;
-            if (!isDone && useInv && autoCheckSteps && !isRoot) {
+            if (!isDone && useInv && autoCheckSteps) {
                 int have = availInv.getOrDefault(k, 0);
                 usedInv = Math.min(qty, have);
                 if (usedInv > 0) {

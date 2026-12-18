@@ -49,8 +49,6 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private int ticks;
     private int stopAt;
     private int dustBefore;
-    private int bronzeBefore;
-    private int copperBefore;
     private int pass;
     private int fail;
     private Minecraft mc;
@@ -227,14 +225,20 @@ public final class AutoMakeE2e implements ClientModInitializer {
         run("dua target", "COPPER_INGOT", 5, () -> {
             cmd("clear");
             cmd("sf give AutoTest COPPER_INGOT 2");
-            bronzeBefore = chest("BRONZE_INGOT");
-            copperBefore = chest("COPPER_INGOT");
         }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
             check(AutoMakeController.lastRunSucceeded(), "dua target selesai: " + AutoMakeController.statusText());
-            int bronze = count("BRONZE_INGOT") + chest("BRONZE_INGOT") - bronzeBefore;
-            int copper = count("COPPER_INGOT") + chest("COPPER_INGOT") - copperBefore;
+            int bronze = count("BRONZE_INGOT") + chest("BRONZE_INGOT");
+            int copper = count("COPPER_INGOT") + chest("COPPER_INGOT");
             check(bronze == 3, "Bronze tepat 3 (" + bronze + ")");
-            check(copper == 7, "Copper tepat 2 lama + 5 baru (" + copper + ")");
+            check(copper == 5, "Copper total tepat 5, 2 lama ikut dihitung (" + copper + ")");
+        });
+        // --- [planner-target] Start sekali lagi dengan rencana yang sama tidak membuat apa pun
+        run("dua target lagi", "COPPER_INGOT", 5, () -> { }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 0,
+                    "Start ulang tidak membuat lagi: " + AutoMakeController.statusText());
+            var hud = PlannerState.computeNow(mc, id.arunika.sfrecipes.SlimefunRecipeViewerClient.INDEX,
+                    id.arunika.sfrecipes.SlimefunRecipeViewerClient.STACK_FACTORY, cfg);
+            check(hud.steps().stream().allMatch(s -> s.toCraft() <= 0), "checklist planner selesai semua");
         });
         crowdedScript(25, 50);
         // --- [e2e-jalan] barrel 20 blok dari mesin, di balik tembok dan undakan
@@ -461,7 +465,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             prepare.run();
             PlannerState.clearPlan(cfg, false);
             PlannerState.setTarget(cfg, key, qty, false);
-            if (name.equals("dua target")) {
+            if (name.startsWith("dua target")) {
                 PlannerState.addTarget(cfg, "BRONZE_INGOT", 3, false);
             }
         }, () -> ticks > 30, 60);

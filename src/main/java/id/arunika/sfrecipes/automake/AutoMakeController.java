@@ -121,13 +121,10 @@ public final class AutoMakeController {
     private static final Set<Place> fullBuffers = new HashSet<>();
     private static Set<String> planKeys = Set.of();
     /**
-     * [automake-target] Planner berarti "buat sekian LAGI" dan tidak menghitung stok barang target, jadi sisa
-     * target dicatat di sini. Stok awal dan barang target yang sudah jadi dikunci di {@code reserved} supaya
-     * tidak dimakan target lain yang memakainya sebagai bahan.
+     * [automake-target] Target berarti jumlah total yang ingin dimiliki, sama seperti di planner: stok lama dan yang
+     * sudah jadi dihitung, dan yang terpakai sebagai bahan target lain otomatis masuk kebutuhan.
      */
-    private static final Map<String, Integer> targetsLeft = new LinkedHashMap<>();
-    private static final Map<String, Integer> reserved = new LinkedHashMap<>();
-    private static boolean reservedInitial;
+    private static final Map<String, Integer> targets = new LinkedHashMap<>();
     private static boolean scanChosen;
     private static final List<Place> skipped = new ArrayList<>();
     /** [automake-jalan] Titik awal putaran (jarak diukur dari sini) dan tempat yang ternyata tidak ada jalannya. */
@@ -181,10 +178,8 @@ public final class AutoMakeController {
             finish(client, false, "Set a target in the Crafting Planner first");
             return;
         }
-        targetsLeft.clear();
-        PlannerState.getTargets(cfg).forEach((k, v) -> targetsLeft.put(k, Math.max(1, v)));
-        reserved.clear();
-        reservedInitial = false;
+        targets.clear();
+        PlannerState.getTargets(cfg).forEach((k, v) -> targets.put(k, Math.max(1, v)));
         toScan.clear();
         toClear.clear();
         machinesChecked = false;
@@ -329,26 +324,11 @@ public final class AutoMakeController {
         for (Place p : sources(client, cfg)) {
             contents(p).forEach((k, v) -> stock.merge(k, v, Integer::sum));
         }
-        if (!reservedInitial) {
-            reservedInitial = true;
-            targetsLeft.keySet().forEach(k -> reserved.put(k, stock.getOrDefault(k, 0)));
-        }
-        reserved.forEach((k, v) -> stock.computeIfPresent(k, (x, have) -> Math.max(0, have - v)));
-        Map<String, Integer> left = new LinkedHashMap<>();
-        targetsLeft.forEach((k, v) -> {
-            if (v > 0) {
-                left.put(k, v);
-            }
-        });
-        if (left.isEmpty()) {
-            finish(client, true, "Done: all targets are ready (" + totalCrafts + " crafts)");
-            return;
-        }
-        PlanResult plan = CraftPlanner.planMulti(index, left, stock, Set.of(),
+        PlanResult plan = CraftPlanner.planMulti(index, targets, stock, Set.of(),
                 PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
 
         List<String> missing = new ArrayList<>();
-        Set<String> related = new LinkedHashSet<>(targetsLeft.keySet());
+        Set<String> related = new LinkedHashSet<>(targets.keySet());
         for (RawMaterial rm : plan.rawMaterials()) {
             related.add(rm.key());
             if (rm.remaining() > 0) {
@@ -382,7 +362,6 @@ public final class AutoMakeController {
                 }
             }
             if (!toClear.isEmpty()) {
-                reservedInitial = false;
                 setStatus("Checking the machines for leftovers");
                 return;
             }
@@ -395,7 +374,6 @@ public final class AutoMakeController {
                     setStatus("Checking the other marked storage");
                     toScan.addAll(skipped);
                     skipped.clear();
-                    reservedInitial = false;
                     return;
                 }
                 finish(client, false, missingText(cfg, missing));
@@ -462,9 +440,9 @@ public final class AutoMakeController {
      */
     private static void chooseScans(Minecraft client, ViewerConfig cfg, RecipeIndex index) {
         // stok kosong membuat rencana memuat seluruh pohon resep, bukan hanya yang masih kurang
-        PlanResult full = CraftPlanner.planMulti(index, targetsLeft, Map.of(), Set.of(),
+        PlanResult full = CraftPlanner.planMulti(index, targets, Map.of(), Set.of(),
                 PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
-        Set<String> used = new HashSet<>(targetsLeft.keySet());
+        Set<String> used = new HashSet<>(targets.keySet());
         full.steps().forEach(s -> used.add(s.itemKey()));
         full.rawMaterials().forEach(r -> used.add(r.key()));
         List<Place> all = sources(client, cfg);
@@ -928,7 +906,6 @@ public final class AutoMakeController {
                 if (made > 0 && stableTicks >= 3) {
                     craftsDone += made;
                     totalCrafts += made;
-                    creditTarget(job.itemKey(), made * job.output());
                     retries = 0;
                     LOG.info("[automake] jadi {} craft ({}/{})", made, craftsDone, job.crafts());
                     setStatus("Crafting " + index.getDisplayName(job.itemKey()) + " "
@@ -947,15 +924,6 @@ public final class AutoMakeController {
                     wait = Math.max(20, cfg.autoMakeActionDelay);
                 }
             }
-        }
-    }
-
-    private static void creditTarget(String key, int amount) {
-        Integer left = targetsLeft.get(key);
-        if (left != null) {
-            int used = Math.min(left, amount);
-            targetsLeft.put(key, left - used);
-            reserved.merge(key, used, Integer::sum);
         }
     }
 

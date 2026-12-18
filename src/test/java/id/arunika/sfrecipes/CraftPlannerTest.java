@@ -923,4 +923,47 @@ class CraftPlannerTest {
                 .orElseThrow();
         assertEquals("item:CARBON", safeCarbon.recipe().id());
     }
+
+    /** Kejadian nyata: sesudah NTW_CONTROLLER (target) jadi, checklist mengulang seluruh bahannya. */
+    @Test
+    void finishedTargetsDoNotRestartTheChecklist() {
+        Map<String, Integer> targets = new java.util.LinkedHashMap<>();
+        targets.put("NTW_CONTROLLER", 1);
+        targets.put("NTW_MONITOR", 64);
+        targets.put("NTW_BRIDGE", 64);
+        targets.put("NTW_GRABBER", 64);
+        targets.put("NTW_PUSHER", 64);
+        targets.put("NTW_POWER_DISPLAY", 1);
+        targets.put("NTW_CAPACITOR_4", 1);
+        Map<String, Integer> stock = new java.util.HashMap<>();
+        PlanResult plan = CraftPlanner.planMulti(index, targets, stock, Set.of(), Set.of());
+        plan.rawMaterials().forEach(r -> stock.put(r.key(), r.totalNeeded()));
+        int total = plan.steps().size();
+        int before = Integer.MAX_VALUE;
+        for (int done = 0; done <= total; done++) {
+            plan = CraftPlanner.planMulti(index, targets, stock, Set.of(), Set.of());
+            var pending = plan.steps().stream().filter(s -> s.toCraft() > 0).toList();
+            assertTrue(pending.size() < before, "langkah tersisa naik sesudah " + done + ": " + before + " -> " + pending.size());
+            assertTrue(plan.rawMaterials().stream().allMatch(r -> r.remaining() == 0), "bahan mentah mendadak kurang");
+            before = pending.size();
+            if (pending.isEmpty()) {
+                break;
+            }
+            var step = pending.get(0);
+            step.stepIngredients().forEach((k, v) -> stock.merge(k, -v, Integer::sum));
+            stock.merge(step.itemKey(), step.produced(), Integer::sum);
+        }
+        assertEquals(0, before);
+        targets.forEach((k, v) -> assertTrue(stock.get(k) >= v, k + ": " + stock.get(k)));
+    }
+
+    @Test
+    void ownedTargetsCountTowardsTheTotalOnlyInAutoMode() {
+        Map<String, Integer> targets = Map.of("NTW_MONITOR", 64);
+        Map<String, Integer> stock = Map.of("NTW_MONITOR", 10);
+        var auto = CraftPlanner.planMulti(index, targets, stock, Set.of(), Set.of());
+        assertEquals(54, auto.steps().get(auto.steps().size() - 1).toCraft());
+        var manual = CraftPlanner.planMulti(index, targets, stock, Set.of(), Set.of(), false);
+        assertEquals(64, manual.steps().get(manual.steps().size() - 1).toCraft());
+    }
 }
