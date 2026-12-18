@@ -81,6 +81,9 @@ public final class AutoMakeE2e implements ClientModInitializer {
         }
         Step s = steps.get(at);
         ticks++;
+        if ("foto".equals(System.getenv("SFR_E2E"))) {
+            mc.gui.hud.getChat().clearMessages(false); // pesan perintah jangan ikut terfoto
+        }
         if (ticks < 0) {
             return;
         }
@@ -121,6 +124,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("sf research AutoTest all");
         }, () -> ticks > 100, 140);
 
+        if ("foto".equals(System.getenv("SFR_E2E"))) {
+            photoScript();
+            return;
+        }
         if ("warna".equals(System.getenv("SFR_E2E"))) {
             colorScript();
             return;
@@ -374,6 +381,78 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("setblock -3 " + (Y + 1) + " 0 air");
             cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
         }, () -> ticks > 10, 20);
+    }
+
+    /** [e2e-foto] Mode singkat (SFR_E2E=foto): foto layar AutoMake untuk README, dari permainan sungguhan. */
+    private void photoScript() {
+        add("cuaca", () -> {
+            cmd("gamerule send_command_feedback false");
+            cfg.overlayVisible = false; // panel item dan HUD menutupi mesin di foto
+            cfg.plannerHudVisible = false;
+            cmd("weather clear");
+        }, () -> ticks > 10, 20);
+        place("FM_FAST_SMELTERY", -2, 0);
+        place("FM_FAST_ENHANCED_CRAFTING_TABLE", -1, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("FM_FAST_COMPRESSOR", 1, 0);
+        place("IE_INFINITY_PANEL", 2, 0);
+        place("MINI_FLUFFY_BARREL", -1, 1);
+        place("MINI_FLUFFY_BARREL", 0, 1);
+        add("peti", () -> {
+            cmd("setblock -2 " + (Y + 1) + " 0 barrel[facing=south]");
+            cmd("setblock 1 " + (Y + 1) + " 0 chest[facing=south]");
+        }, () -> ticks > 20, 40);
+        fillBarrel(-1, 1, "COPPER_DUST", 1000);
+        fillBarrel(0, 1, "TIN_DUST", 1000);
+        openAt(-2, 0, "foto tombol tanda", () -> cmd("time set noon"), () -> {
+            if (ticks == 20) {
+                shot("foto_tandai");
+            }
+            return ticks > 40;
+        });
+        for (int x : new int[]{-2, -1, 1}) {
+            openAt(x, 0, "tandai mesin " + x, this::clickMark, () -> ticks > 5);
+        }
+        add("layar AutoMake", () -> {
+            track(1, 1, false);
+            track(-2, 1, true);
+            PlannerState.clearPlan(cfg, false);
+            PlannerState.setTarget(cfg, "BRONZE_INGOT", 256, false);
+            cfg.autoMakeActionDelay = new ViewerConfig().autoMakeActionDelay; // tampilkan nilai bawaan
+            cfg.autoMakeMoveDelay = new ViewerConfig().autoMakeMoveDelay;
+            cmd("clear");
+            cmd("time set noon");
+            mc.gui.setScreen(new AutoMakeScreen(null));
+        }, () -> {
+            if (ticks == 30) {
+                shot("foto_layar");
+            }
+            return ticks > 50;
+        }, 80);
+        add("dinding mesin", () -> {
+            mc.gui.setScreen(null);
+            cmd("tp AutoTest 0.5 " + Y + " 4.4 180 8");
+        }, () -> {
+            if (ticks == 40) {
+                shot("foto_dinding");
+            }
+            return ticks > 60;
+        }, 80);
+        add("kembali", () -> {
+            cmd("tp AutoTest 0.5 " + Y + " 2.6 180 0");
+            cfg.autoMakeActionDelay = 5;
+            cfg.autoMakeMoveDelay = 2;
+        }, () -> ticks > 10, 20);
+        add("foto bekerja", () -> AutoMakeController.start(mc, cfg), () -> {
+            if (mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks % 15 == 0) {
+                shot("foto_kerja_" + ticks);
+            }
+            return !AutoMakeController.isRunning();
+        }, 20 * 120);
+        add("hasil foto", () -> check(AutoMakeController.lastRunSucceeded()
+                        && count("BRONZE_INGOT") + chest("BRONZE_INGOT") == 256,
+                "256 Bronze jadi: " + AutoMakeController.statusText()), () -> ticks > 5, 20);
+        add("selesai", this::finish, () -> true, 5);
     }
 
     /** [e2e-warna] Mode singkat (SFR_E2E=warna): peti merah, biru, dan polos berjajar, lalu difoto. */

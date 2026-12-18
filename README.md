@@ -36,7 +36,7 @@
 - Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
 - **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
 - It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Close a menu or press `J` to stop.
-- With a buffer chest turned on, finished items are stored after every round so the next round stays large. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
+- With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
 - **Action Delay** and **Item Delay** can be raised for busy servers.
 
 ### Built-In Addon Wikis
@@ -200,6 +200,32 @@ Tracks completed (`Coral-Red`) and currently mining (`Cyan`) `11×11` Advanced I
 
 ---
 
+### 9. AutoMake with Fast Machines (Minecraft 26.2 and 26.3)
+
+#### Step 1: Place Your Machines and Storage
+Put Fast Machines, Fluffy Barrels and chests close together and give the machines power. In this example, two Fluffy Barrels hold the dusts and the vanilla barrel on the left is the buffer for finished items.
+
+![AutoMake Setup with Fast Machines and Fluffy Barrels](docs/screenshots/25-automake-setup.png)
+
+#### Step 2: Mark Each Machine and Fluffy Barrel
+Open the block and click **+ Mark for AutoMake** below its menu. Click the button again to unmark it. Normal chests and barrels only need to be tracked with `K`.
+
+![Mark for AutoMake Button](docs/screenshots/26-automake-mark-button.png)
+
+#### Step 3: Check the List and Press Start
+Set a target in the Craft Planner (`P`), then press `J`. The screen lists every marked block and whether it is `In reach`, can be reached on foot (`Walk`) or is too far (`Far`). Set **Buffer: ON** for the chests that may receive finished items, then choose **Start**.
+
+![AutoMake Screen](docs/screenshots/27-automake-screen.png)
+
+#### Step 4: Let It Craft
+AutoMake collects the materials, loads the machine, picks the recipe and crafts every step of the plan. The text above the menu shows what it is doing. Close the menu with `Esc` or press `J` to stop.
+
+![AutoMake Crafting Bronze Ingots](docs/screenshots/28-automake-crafting.png)
+
+> Some servers do not allow automation. Check the server rules before using AutoMake.
+
+---
+
 ## Supported Slimefun Ecosystems (19)
 
 - **Slimefun4** (Core)
@@ -237,6 +263,7 @@ Tracks completed (`Coral-Red`) and currently mining (`Cyan`) `11×11` Advanced I
 | Open Craft Planner Menu | `V` |
 | Toggle Planner HUD | `H` |
 | Track / Info Target Chest | `K` / `Shift + K` |
+| Open AutoMake / Stop AutoMake | `J` |
 | Toggle Industrial Miner 3D Overlay | `G` |
 | Mark/Toggle Miner Area (Shift = Manager) | `N` / `Shift + N` |
 | Toggle Overlay | `Ctrl + O` *(or custom keybind)* |
