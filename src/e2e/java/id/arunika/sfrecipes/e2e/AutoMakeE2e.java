@@ -199,6 +199,8 @@ public final class AutoMakeE2e implements ClientModInitializer {
         // --- 5 mesin, 10 langkah, bahan dari peti dan barrel
         run("lima mesin", "SMG_GENERATOR_SAND_X8", 1, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 240, () -> {
             check(AutoMakeController.lastRunSucceeded(), "rencana 5 mesin selesai: " + AutoMakeController.statusText());
+            check(AutoMakeController.scannedPlaces() == 5, "membaca 3 barrel + 2 peti, Tin Dust dilewati ("
+                    + AutoMakeController.scannedPlaces() + ")");
             check(count("SMG_GENERATOR_SAND_X8") == 1, "hasil tepat 1 (" + count("SMG_GENERATOR_SAND_X8") + ")");
             check(count("BILLON_INGOT") == 0 && count("DURALUMIN_INGOT") == 0, "bahan antara habis terpakai");
             check(stored("SILVER_DUST") + count("SILVER_DUST") == 1000 - 64, "Silver Dust terpakai tepat 64 (sisa "
@@ -212,6 +214,8 @@ public final class AutoMakeE2e implements ClientModInitializer {
             dustBefore = stored("TIN_DUST"); // uji tanpa daya sudah mengambil satu tumpukan
         }, () -> !AutoMakeController.isRunning(), 20 * 240, () -> {
             check(AutoMakeController.lastRunSucceeded(), "600 Tin Ingot selesai: " + AutoMakeController.statusText());
+            check(AutoMakeController.scannedPlaces() == 3, "membaca 1 barrel + 2 peti ("
+                    + AutoMakeController.scannedPlaces() + ")");
             int total = count("TIN_INGOT") + chest("TIN_INGOT");
             check(total == 600, "Tin Ingot tepat 600 (" + total + ", di peti penyangga " + chest("TIN_INGOT") + ")");
             check(stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST") == dustBefore - 600, "Tin Dust terpakai tepat 600 dari " + dustBefore + " (sisa "

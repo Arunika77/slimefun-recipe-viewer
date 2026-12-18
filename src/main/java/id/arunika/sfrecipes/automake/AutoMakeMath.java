@@ -205,4 +205,9 @@ public final class AutoMakeMath {
     public static int hiddenPush(int seenStatus, int seenOut, int hidden, int status, int out) {
         return status != seenStatus ? 0 : hidden + Math.max(0, out - seenOut);
     }
+
+    /** [automake-pindai] Barrel perlu dibuka kalau isinya dipakai, atau tercatat kosong dan mungkin sudah diisi. */
+    public static boolean barrelNeedsScan(String type, int stored, java.util.Set<String> used) {
+        return type == null || stored <= 0 || used.contains(type);
+    }
 }

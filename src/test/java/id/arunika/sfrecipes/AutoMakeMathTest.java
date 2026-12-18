@@ -81,6 +81,15 @@ class AutoMakeMathTest {
     }
 
     @Test
+    void onlyUsefulBarrelsAreOpened() {
+        java.util.Set<String> used = java.util.Set.of("TIN_DUST", "TIN_INGOT");
+        assertTrue(AutoMakeMath.barrelNeedsScan("TIN_DUST", 500, used));
+        assertFalse(AutoMakeMath.barrelNeedsScan("GOLD_DUST", 500, used));
+        assertTrue(AutoMakeMath.barrelNeedsScan("GOLD_DUST", 0, used));
+        assertTrue(AutoMakeMath.barrelNeedsScan(null, 0, used));
+    }
+
+    @Test
     void readsMenuTitlesAndBarrelStatus() {
         assertEquals("SMELTERY", AutoMakeMath.machineTypeFromTitle("Fast Smeltery"));
         assertEquals("ENHANCED_CRAFTING_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Enhanced Crafting Table"));

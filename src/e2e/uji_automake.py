@@ -53,6 +53,7 @@ srv = subprocess.Popen([str(JDK / "bin/java.exe"), "-Xms1G", "-Xmx3G", "-jar", "
                        cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True, encoding="utf8", errors="replace")
 ready = threading.Event()
+early = threading.Event()  # klien butuh sekitar 30 detik untuk dimuat, jadi dimulai selagi server menyala
 
 
 def pump():
@@ -60,6 +61,8 @@ def pump():
         for line in srv.stdout:
             f.write(line)
             f.flush()
+            if "Preparing level" in line:
+                early.set()
             if "Done (" in line:
                 ready.set()
 
@@ -67,9 +70,9 @@ def pump():
 threading.Thread(target=pump, daemon=True).start()
 code = 1
 try:
-    if not ready.wait(180):
+    if not early.wait(180):
         raise SystemExit("server tidak menyala")
-    print("server siap", flush=True)
+    print("server mulai memuat dunia", flush=True)
     env = dict(os.environ, JAVA_HOME=str(JDK))
     with open(work / "uji-klien.log", "w", encoding="utf8") as f:
         cl = subprocess.Popen([str(ROOT / "gradlew.bat"), "runE2e", "--console=plain"], cwd=ROOT, env=env,

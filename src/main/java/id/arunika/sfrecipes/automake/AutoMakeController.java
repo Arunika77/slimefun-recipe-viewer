@@ -119,6 +119,8 @@ public final class AutoMakeController {
     private static final Map<String, Integer> targetsLeft = new LinkedHashMap<>();
     private static final Map<String, Integer> reserved = new LinkedHashMap<>();
     private static boolean reservedInitial;
+    private static boolean scanChosen;
+    private static int scanned;
     private static String status = "Idle";
     private static boolean lastRunOk;
 
@@ -142,6 +144,11 @@ public final class AutoMakeController {
         return totalCrafts;
     }
 
+    /** Jumlah barrel dan peti yang dibuka untuk dibaca isinya di awal putaran terakhir. */
+    public static int scannedPlaces() {
+        return scanned;
+    }
+
     // ------------------------------------------------------------------ mulai dan berhenti
 
     public static void start(Minecraft client, ViewerConfig cfg) {
@@ -160,9 +167,8 @@ public final class AutoMakeController {
         reservedInitial = false;
         toScan.clear();
         fullBuffers.clear();
-        for (Place p : sources(client, cfg)) {
-            toScan.add(p);
-        }
+        scanChosen = false;
+        scanned = 0;
         op = null;
         job = null;
         failures = 0;
@@ -171,7 +177,6 @@ public final class AutoMakeController {
         wait = 0;
         phase = Phase.PLAN;
         setStatus("Reading marked storage");
-        LOG.info("[automake] mulai, {} sumber dalam jangkauan", toScan.size());
         if (client.gui.screen() != null) {
             client.gui.setScreen(null);
         }
@@ -261,6 +266,10 @@ public final class AutoMakeController {
     // ------------------------------------------------------------------ rencana
 
     private static void plan(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        if (!scanChosen) {
+            scanChosen = true;
+            chooseScans(client, cfg, index);
+        }
         if (!toScan.isEmpty()) {
             begin(new Operation(Kind.SCAN, toScan.poll(), null, 0));
             return;
@@ -370,6 +379,27 @@ public final class AutoMakeController {
         finish(client, false, missing.isEmpty()
                 ? "Stopped: no step can be crafted from what is within reach"
                 : "Missing within reach: " + shorten(missing));
+    }
+
+    /**
+     * [automake-pindai] Hanya barrel yang isinya dipakai target yang dibuka, ditambah barrel yang tercatat kosong
+     * karena mungkin sudah diisi lagi. Peti selalu dibuka karena isinya bisa campuran.
+     */
+    private static void chooseScans(Minecraft client, ViewerConfig cfg, RecipeIndex index) {
+        // stok kosong membuat rencana memuat seluruh pohon resep, bukan hanya yang masih kurang
+        PlanResult full = CraftPlanner.planMulti(index, targetsLeft, Map.of(), Set.of(),
+                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+        Set<String> used = new HashSet<>(targetsLeft.keySet());
+        full.steps().forEach(s -> used.add(s.itemKey()));
+        full.rawMaterials().forEach(r -> used.add(r.key()));
+        List<Place> all = sources(client, cfg);
+        for (Place p : all) {
+            if (p.station() == null || AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)) {
+                toScan.add(p);
+            }
+        }
+        scanned = toScan.size();
+        LOG.info("[automake] mulai, membaca {} dari {} sumber dalam jangkauan", scanned, all.size());
     }
 
     private static Set<String> depositKeep = Set.of();
