@@ -1,0 +1,197 @@
+package id.arunika.sfrecipes.automake;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * [automake] Hitungan murni untuk AutoMake, tanpa kelas Minecraft supaya bisa diuji lewat JUnit.
+ */
+public final class AutoMakeMath {
+    /** [automake-batas] Daya penuh 4096 J dibagi 8 J per craft = 512 craft per klik. */
+    public static final int MAX_CRAFTS_PER_CLICK = 512;
+    public static final int MACHINE_INPUT_SLOTS = 36;
+
+    /** [automake-mesin] Jenis resep -> judul menu Fast Machine. Semuanya bertata letak slot sama. */
+    private static final Map<String, String> MACHINE_TITLES = new LinkedHashMap<>();
+
+    static {
+        MACHINE_TITLES.put("ENHANCED_CRAFTING_TABLE", "Fast Enhanced Crafting Table");
+        MACHINE_TITLES.put("SMELTERY", "Fast Smeltery");
+        MACHINE_TITLES.put("COMPRESSOR", "Fast Compressor");
+        MACHINE_TITLES.put("GRIND_STONE", "Fast Grind Stone");
+        MACHINE_TITLES.put("ORE_CRUSHER", "Fast Ore Crusher");
+        MACHINE_TITLES.put("PRESSURE_CHAMBER", "Fast Pressure Chamber");
+        MACHINE_TITLES.put("ARMOR_FORGE", "Fast Armor Forge");
+        MACHINE_TITLES.put("MAGIC_WORKBENCH", "Fast Magic Workbench");
+        MACHINE_TITLES.put("JUICER", "Fast Juicer");
+        MACHINE_TITLES.put("ANCIENT_ALTAR", "Fast Ancient Altar");
+    }
+
+    private static final Pattern STORED = Pattern.compile(":\\s*([0-9][0-9.,]*)\\s*/");
+
+    private AutoMakeMath() {
+    }
+
+    /** Tombol craft Fast Machine: klik kiri 1, kanan 16, Shift + kiri 64, Shift + kanan sebanyak mungkin. */
+    public enum CraftClick {
+        ONE(1, 0, false),
+        SIXTEEN(16, 1, false),
+        STACK(64, 0, true),
+        MAX(MAX_CRAFTS_PER_CLICK, 1, true);
+
+        public final int amount;
+        public final int button;
+        public final boolean shift;
+
+        CraftClick(int amount, int button, boolean shift) {
+            this.amount = amount;
+            this.button = button;
+            this.shift = shift;
+        }
+    }
+
+    /**
+     * [automake-klik] Klik terbesar yang tidak membuat lebih dari {@code remaining}. Shift + klik kanan
+     * memakai semua bahan di mesin, jadi hanya dipakai kalau isi mesin tidak melebihi sisa kebutuhan.
+     */
+    public static CraftClick chooseClick(int remaining, int craftableNow) {
+        if (remaining <= 0 || craftableNow <= 0) {
+            return null;
+        }
+        if (Math.min(craftableNow, MAX_CRAFTS_PER_CLICK) <= remaining) {
+            return CraftClick.MAX;
+        }
+        if (remaining >= 64) {
+            return CraftClick.STACK;
+        }
+        if (remaining >= 16) {
+            return CraftClick.SIXTEEN;
+        }
+        return CraftClick.ONE;
+    }
+
+    /** Berapa kali resep bisa dibuat dari {@code have}. */
+    public static int craftable(Map<String, Integer> perCraft, Map<String, Integer> have) {
+        if (perCraft == null || perCraft.isEmpty()) {
+            return 0;
+        }
+        int best = Integer.MAX_VALUE;
+        for (Map.Entry<String, Integer> e : perCraft.entrySet()) {
+            best = Math.min(best, have.getOrDefault(e.getKey(), 0) / Math.max(1, e.getValue()));
+        }
+        return best;
+    }
+
+    /** Slot yang dipakai bahan untuk {@code crafts} kali craft. */
+    public static int ingredientStacks(int crafts, Map<String, Integer> perCraft, Map<String, Integer> maxStack) {
+        long total = 0;
+        for (Map.Entry<String, Integer> e : perCraft.entrySet()) {
+            int stack = Math.max(1, maxStack.getOrDefault(e.getKey(), 64));
+            long need = (long) crafts * e.getValue();
+            total += (need + stack - 1) / stack;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    /**
+     * [automake-putaran] Jumlah craft terbesar untuk satu putaran: dibatasi kebutuhan, stok, 512 per klik,
+     * dan jumlah slot yang bisa dibawa. Satu slot tambahan per bahan disisakan untuk tumpukan yang tidak pas.
+     */
+    public static int roundSize(
+            int wanted,
+            int stockCrafts,
+            Map<String, Integer> perCraft,
+            Map<String, Integer> maxStack,
+            int outputPerCraft,
+            int outputMaxStack,
+            int usableSlots
+    ) {
+        int high = Math.min(Math.min(wanted, stockCrafts), MAX_CRAFTS_PER_CLICK);
+        int carry = Math.min(usableSlots, MACHINE_INPUT_SLOTS);
+        int low = 0;
+        while (low < high) {
+            int mid = (low + high + 1) >>> 1;
+            int in = ingredientStacks(mid, perCraft, maxStack) + perCraft.size();
+            long outItems = (long) mid * Math.max(1, outputPerCraft);
+            long out = (outItems + Math.max(1, outputMaxStack) - 1) / Math.max(1, outputMaxStack);
+            if (in <= carry && out <= carry) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        if (low == 0 && high == 0 && Math.min(wanted, stockCrafts) > 0
+                && ingredientStacks(1, perCraft, maxStack) <= carry) {
+            return 1; // inventori hampir penuh: tetap jalan satu per satu tanpa slot cadangan
+        }
+        return low;
+    }
+
+    /**
+     * [automake-tumpukan] Pilih tumpukan yang dipindah untuk kebutuhan {@code need}: yang terbesar selama tidak
+     * berlebih, kalau tidak ada yang terkecil. Mengembalikan indeks, -1 kalau kosong semua.
+     */
+    public static int pickStack(int[] counts, int need) {
+        int bestFit = -1;
+        int smallest = -1;
+        for (int i = 0; i < counts.length; i++) {
+            if (counts[i] <= 0) {
+                continue;
+            }
+            if (counts[i] <= need && (bestFit < 0 || counts[i] > counts[bestFit])) {
+                bestFit = i;
+            }
+            if (smallest < 0 || counts[i] < counts[smallest]) {
+                smallest = i;
+            }
+        }
+        return bestFit >= 0 ? bestFit : smallest;
+    }
+
+    /** Jenis resep dari judul menu, null kalau bukan Fast Machine yang didukung (versi Bedrock ditolak). */
+    public static String machineTypeFromTitle(String title) {
+        if (title == null) {
+            return null;
+        }
+        String t = title.trim().toLowerCase(Locale.ROOT);
+        for (Map.Entry<String, String> e : MACHINE_TITLES.entrySet()) {
+            if (t.equals(e.getValue().toLowerCase(Locale.ROOT))) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    public static boolean isBarrelTitle(String title) {
+        return title != null && title.trim().toLowerCase(Locale.ROOT).endsWith("fluffy barrel");
+    }
+
+    public static String machineName(String recipeType) {
+        String name = MACHINE_TITLES.get(recipeType);
+        return name != null ? name : recipeType;
+    }
+
+    public static boolean isSupported(String recipeType) {
+        return MACHINE_TITLES.containsKey(recipeType);
+    }
+
+    /** "Items Stored: 12345 / 172800" -> 12345, -1 kalau bukan teks isi barrel. */
+    public static int parseStored(String text) {
+        if (text == null) {
+            return -1;
+        }
+        Matcher m = STORED.matcher(text);
+        if (!m.find()) {
+            return -1;
+        }
+        String digits = m.group(1).replace(",", "").replace(".", "");
+        try {
+            return (int) Math.min(Integer.MAX_VALUE, Long.parseLong(digits));
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+}

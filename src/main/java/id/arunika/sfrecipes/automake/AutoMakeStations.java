@@ -1,0 +1,183 @@
+package id.arunika.sfrecipes.automake;
+
+import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
+import id.arunika.sfrecipes.data.RecipeIndex;
+import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.render.SlimefunStackFactory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * [automake] Penanda Fast Machine dan Fluffy Barrel: menyimpan, mencari, dan membaca isi barrel.
+ */
+public final class AutoMakeStations {
+    public static final String KIND_MACHINE = "machine";
+    public static final String KIND_BARREL = "barrel";
+
+    static final int[] BARREL_OUTPUT = {24, 25};
+    private static final int BARREL_STATUS = 22;
+    private static final int BARREL_DISPLAY = 31;
+
+    private static BlockPos lastPos;
+    private static String lastDim;
+    private static long lastMs;
+
+    private AutoMakeStations() {
+    }
+
+    /** Menu yang sedang terbuka dan bisa ditandai. */
+    public record Candidate(String serverId, String dimension, BlockPos pos, String kind, String type) {
+    }
+
+    public static void recordBlockInteract(Player player, Level level, BlockHitResult hit) {
+        if (level == null || !level.isClientSide() || hit == null || player == null) {
+            return;
+        }
+        lastPos = hit.getBlockPos().immutable();
+        lastDim = level.dimension().identifier().toString();
+        lastMs = System.currentTimeMillis();
+    }
+
+    /** Mengenali menu dari judulnya dan mencocokkannya dengan blok yang baru diklik. */
+    public static Candidate identify(Minecraft client, String title, AbstractContainerMenu menu) {
+        if (lastPos == null || client.level == null || System.currentTimeMillis() - lastMs > 5000L
+                || menu.slots.size() < 45 + 36) {
+            return null;
+        }
+        String dim = client.level.dimension().identifier().toString();
+        if (!dim.equals(lastDim)) {
+            return null;
+        }
+        String server = TrackedChestState.resolveServerId(client);
+        String machine = AutoMakeMath.machineTypeFromTitle(title);
+        if (machine != null && menu.slots.size() == 54 + 36) {
+            return new Candidate(server, dim, lastPos, KIND_MACHINE, machine);
+        }
+        if (AutoMakeMath.isBarrelTitle(title)) {
+            return new Candidate(server, dim, lastPos, KIND_BARREL, null);
+        }
+        return null;
+    }
+
+    public static List<StationEntry> forServer(ViewerConfig cfg, String serverId) {
+        List<StationEntry> out = new ArrayList<>();
+        for (StationEntry e : cfg.autoMakeStations) {
+            if (e.serverId == null || e.serverId.equals(serverId)) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    public static StationEntry find(ViewerConfig cfg, Candidate c) {
+        for (StationEntry e : cfg.autoMakeStations) {
+            if (e.x == c.pos().getX() && e.y == c.pos().getY() && e.z == c.pos().getZ()
+                    && Objects.equals(e.dimension, c.dimension()) && Objects.equals(e.serverId, c.serverId())) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    public static StationEntry mark(ViewerConfig cfg, Candidate c) {
+        StationEntry e = find(cfg, c);
+        if (e == null) {
+            e = new StationEntry();
+            cfg.autoMakeStations.add(e);
+        }
+        e.serverId = c.serverId();
+        e.dimension = c.dimension();
+        e.x = c.pos().getX();
+        e.y = c.pos().getY();
+        e.z = c.pos().getZ();
+        e.kind = c.kind();
+        e.type = c.type();
+        cfg.saveDefault();
+        return e;
+    }
+
+    public static void remove(ViewerConfig cfg, StationEntry e) {
+        if (cfg.autoMakeStations.removeIf(x -> x == e)) {
+            cfg.saveDefault();
+        }
+    }
+
+    public static BlockPos posOf(StationEntry e) {
+        return new BlockPos(e.x, e.y, e.z);
+    }
+
+    /** [automake-barrel] Membaca jenis dan jumlah isi barrel yang sedang terbuka. */
+    public static boolean syncBarrel(StationEntry e, AbstractContainerMenu menu, SlimefunStackFactory stacks) {
+        int stored = AutoMakeMath.parseStored(menu.getSlot(BARREL_STATUS).getItem().getHoverName().getString());
+        if (stored < 0) {
+            return false;
+        }
+        String key = null;
+        int out = 0;
+        for (int slot : BARREL_OUTPUT) {
+            ItemStack st = menu.getSlot(slot).getItem();
+            String k = stacks.identifyStack(st);
+            if (k != null) {
+                key = k;
+                out += st.getCount();
+            }
+        }
+        if (key == null && stored > 0) {
+            key = stacks.identifyStack(menu.getSlot(BARREL_DISPLAY).getItem());
+        }
+        e.type = key;
+        e.stored = key == null ? 0 : stored + out;
+        e.lastSyncMs = System.currentTimeMillis();
+        return true;
+    }
+
+    public static String label(StationEntry e, RecipeIndex index) {
+        if (KIND_MACHINE.equals(e.kind)) {
+            return AutoMakeMath.machineName(e.type);
+        }
+        return e.type == null ? "Barrel (empty)" : "Barrel: " + index.getDisplayName(e.type) + " x" + e.stored;
+    }
+
+    /**
+     * [automake-jangkauan] Titik blok yang benar-benar terlihat dan terjangkau dari posisi pemain sekarang,
+     * null kalau terlalu jauh atau terhalang blok lain. Hanya mengklik yang juga bisa diklik pemain sendiri.
+     */
+    public static BlockHitResult visibleHit(Minecraft client, BlockPos pos) {
+        if (client.player == null || client.level == null || !client.level.isLoaded(pos)) {
+            return null;
+        }
+        Vec3 eye = client.player.getEyePosition();
+        double range = client.player.blockInteractionRange();
+        double[][] offsets = {
+                {0.5, 0.5, 0.5}, {0.5, 0.5, 0.03}, {0.5, 0.5, 0.97}, {0.03, 0.5, 0.5}, {0.97, 0.5, 0.5},
+                {0.5, 0.97, 0.5}, {0.5, 0.03, 0.5}, {0.2, 0.8, 0.2}, {0.8, 0.8, 0.8}, {0.2, 0.8, 0.8}, {0.8, 0.8, 0.2}
+        };
+        for (double[] o : offsets) {
+            Vec3 point = new Vec3(pos.getX() + o[0], pos.getY() + o[1], pos.getZ() + o[2]);
+            Vec3 dir = point.subtract(eye);
+            if (dir.lengthSqr() < 1.0E-6) {
+                continue;
+            }
+            Vec3 end = eye.add(dir.normalize().scale(range));
+            BlockHitResult hit = client.level.clip(new ClipContext(
+                    eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, client.player));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) {
+                return hit;
+            }
+        }
+        return null;
+    }
+}

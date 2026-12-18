@@ -1,7 +1,10 @@
 package id.arunika.sfrecipes.ui;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.automake.AutoMakeController;
+import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
 import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
 import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.PlannerState;
@@ -56,6 +59,9 @@ public final class ContainerOverlayController {
     private final ViewerConfig config;
     private final ItemPanelsRenderer panels;
     private final ChestTarget containerTarget;
+    // [automake] terisi kalau menu ini Fast Machine atau Fluffy Barrel
+    private final AutoMakeStations.Candidate station;
+    private Rect stationBtnRect = null;
     private final int initialMenuStateId;
     private final long openedAtMs;
     private boolean sawServerContent = false;
@@ -79,7 +85,10 @@ public final class ContainerOverlayController {
         this.stackFactory = stackFactory;
         this.config = SlimefunRecipeViewerClient.CONFIG;
         this.panels = new ItemPanelsRenderer(client, index, stackFactory, screen.getFont());
-        if (!(screen instanceof InventoryScreen)
+        this.station = screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen
+                ? null
+                : AutoMakeStations.identify(client, screen.getTitle().getString(), screen.getMenu());
+        if (this.station == null && !(screen instanceof InventoryScreen)
                 && !(screen instanceof CreativeModeInventoryScreen)
                 && TrackedChestState.isStorageMenu(screen.getMenu())) {
             this.containerTarget = TrackedChestState.consumeRecentInteract(client, 3000L);
@@ -158,6 +167,7 @@ public final class ContainerOverlayController {
 
         ScreenEvents.remove(screen).register(s -> {
             syncIfTracked(true);
+            syncStation();
             if (activeTrackedController == this) {
                 activeTrackedController = null;
             }
@@ -186,6 +196,8 @@ public final class ContainerOverlayController {
         int cLeft = accessor.sfrecipes$getLeftPos();
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
+
+        renderStation(graphics, mouseX, mouseY);
 
         if (containerTarget != null) {
             int cTop = accessor.sfrecipes$getTopPos();
@@ -334,6 +346,45 @@ public final class ContainerOverlayController {
         }
     }
 
+    /** [automake] Tombol tandai di bawah menu mesin atau barrel, dan status selama AutoMake jalan. */
+    private void renderStation(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        var font = screen.getFont();
+        Palette p = panels.resolvePalette();
+        int cLeft = accessor.sfrecipes$getLeftPos();
+        int cTop = accessor.sfrecipes$getTopPos();
+        int cW = accessor.sfrecipes$getImageWidth();
+        if (AutoMakeController.isRunning()) {
+            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc: stop)", cW + 60);
+            int half = font.width(line) / 2 + 4;
+            int mid = cLeft + cW / 2;
+            int y = Math.max(2, cTop - 14);
+            g.fill(mid - half, y - 2, mid + half, y + 10, 0xC0000000);
+            ItemPanelsRenderer.drawCenteredLabel(g, font, line, mid, y, 0xFF55FFFF, true);
+        }
+        stationBtnRect = null;
+        if (station == null) {
+            return;
+        }
+        int btnY = Math.min(screen.height - 16, cTop + accessor.sfrecipes$getImageHeight() + 3);
+        StationEntry marked = AutoMakeStations.find(config, station);
+        stationBtnRect = new Rect(cLeft, btnY, cW, 14);
+        boolean hov = stationBtnRect.contains(mouseX, mouseY);
+        String lbl = marked == null ? "+ Mark for AutoMake"
+                : "AutoMake: " + AutoMakeStations.label(marked, index) + " (click: unmark)";
+        drawChestActionBtn(g, font, p, stationBtnRect, font.plainSubstrByWidth(lbl, cW - 6),
+                marked != null ? p.infoText() : p.textPrimary(), marked != null, hov, mouseX, mouseY);
+    }
+
+    private void syncStation() {
+        if (station == null || !AutoMakeStations.KIND_BARREL.equals(station.kind())) {
+            return;
+        }
+        StationEntry marked = AutoMakeStations.find(config, station);
+        if (marked != null && AutoMakeStations.syncBarrel(marked, screen.getMenu(), stackFactory)) {
+            config.saveDefault();
+        }
+    }
+
     private void drawChestActionBtn(
             GuiGraphicsExtractor g,
             net.minecraft.client.gui.Font font,
@@ -361,6 +412,17 @@ public final class ContainerOverlayController {
     }
 
     private boolean onAllowMouseClick(Screen s, MouseButtonEvent event) {
+        if (station != null && event.button() == 0 && stationBtnRect != null
+                && stationBtnRect.contains(event.x(), event.y())) {
+            StationEntry marked = AutoMakeStations.find(config, station);
+            if (marked != null) {
+                AutoMakeStations.remove(config, marked);
+            } else {
+                AutoMakeStations.mark(config, station);
+                syncStation();
+            }
+            return false;
+        }
         if (containerTarget != null && colorPaletteOpen && colorPaletteRect != null) {
             TrackedChestEntry existing = TrackedChestState.findMatchingEntry(config, containerTarget);
             if (existing != null) {

@@ -28,10 +28,31 @@ repositories {
 	mavenCentral()
 }
 
+// [automake-e2e] kode uji di game sungguhan, tidak ikut ke jar
+sourceSets {
+	e2e {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
 loom {
 	mods {
 		"slimefunrecipeviewer" {
 			sourceSet sourceSets.main
+		}
+		"sfrecipes_e2e" {
+			sourceSet sourceSets.e2e
+		}
+	}
+	runs {
+		// dipanggil oleh src/e2e/uji_automake.py yang menyalakan server Paper lebih dulu
+		e2e {
+			client()
+			name = "AutoMake E2E"
+			source sourceSets.e2e
+			programArgs "--username", "AutoTest", "--quickPlayMultiplayer", "127.0.0.1:25599", "--width", "1280", "--height", "720"
+			runDir "run/e2e"
 		}
 	}
 }

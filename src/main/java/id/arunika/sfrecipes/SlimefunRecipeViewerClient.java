@@ -1,6 +1,8 @@
 package id.arunika.sfrecipes;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import id.arunika.sfrecipes.automake.AutoMakeController;
+import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
 import id.arunika.sfrecipes.data.MinerAreaState;
@@ -14,6 +16,7 @@ import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.render.ColoredChestRenderer;
 import id.arunika.sfrecipes.render.MinerAreaRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
+import id.arunika.sfrecipes.ui.AutoMakeScreen;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.MinerAreasScreen;
@@ -60,6 +63,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static KeyMapping TRACK_CHEST_KEY;
     public static KeyMapping TOGGLE_MINER_OVERLAY_KEY;
     public static KeyMapping MARK_MINER_AREA_KEY;
+    public static KeyMapping AUTO_MAKE_KEY;
     public static KeyMapping TOGGLE_OVERLAY_KEY;
     public static KeyMapping FOCUS_SEARCH_KEY;
 
@@ -116,6 +120,12 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_N,
                 KEY_CATEGORY
         ));
+        // [automake] buka layar AutoMake; saat AutoMake jalan, tombol ini menghentikannya
+        AUTO_MAKE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.auto_make",
+                InputConstants.KEY_J,
+                KEY_CATEGORY
+        ));
         // Unbound by default so Ctrl+O works out-of-the-box without colliding with vanilla keys
         TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_overlay",
@@ -153,6 +163,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             TrackedChestState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
             MinerAreaState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
+            AutoMakeStations.recordBlockInteract(player, level, hitResult);
             return InteractionResult.PASS;
         });
 
@@ -161,6 +172,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 return;
             }
             ContainerOverlayController.tickActiveTracked(client);
+            AutoMakeController.tick(client, CONFIG, INDEX, STACK_FACTORY);
             ColoredChestRenderer.tickWorldSync(client);
             if (client.gui.screen() != null) {
                 while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
@@ -173,10 +185,19 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 }
                 while (MARK_MINER_AREA_KEY.consumeClick()) {
                 }
+                while (AUTO_MAKE_KEY.consumeClick()) {
+                }
                 return;
             }
             while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
                 client.gui.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
+            }
+            while (AUTO_MAKE_KEY.consumeClick()) {
+                if (AutoMakeController.isRunning()) {
+                    AutoMakeController.stop(client, "Stopped by you");
+                } else {
+                    client.gui.setScreen(new AutoMakeScreen(null));
+                }
             }
             while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 CONFIG.plannerHudVisible = !CONFIG.plannerHudVisible;

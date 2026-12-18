@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "sfrecipes_e2e",
+  "version": "1.0.0",
+  "name": "Slimefun Recipe Viewer E2E",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["id.arunika.sfrecipes.e2e.AutoMakeE2e"]
+  },
+  "depends": {
+    "slimefunrecipeviewer": "*"
+  }
+}

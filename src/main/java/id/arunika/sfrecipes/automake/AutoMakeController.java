@@ -1,0 +1,885 @@
+package id.arunika.sfrecipes.automake;
+
+import id.arunika.sfrecipes.automake.AutoMakeMath.CraftClick;
+import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
+import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
+import id.arunika.sfrecipes.data.CraftPlanner;
+import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
+import id.arunika.sfrecipes.data.CraftPlanner.PlanResult;
+import id.arunika.sfrecipes.data.CraftPlanner.RawMaterial;
+import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.RecipeIndex;
+import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
+import id.arunika.sfrecipes.data.SlimefunData.SlotIngredient;
+import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
+import id.arunika.sfrecipes.render.SlimefunStackFactory;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * [automake] Menjalankan rencana Crafting Planner dengan Fast Machine yang ditandai, dari tempat pemain berdiri
+ * (tahap 1: tanpa berjalan). Alurnya: baca isi semua sumber, hitung rencana, ambil bahan, isi mesin, pilih resep,
+ * craft, ambil hasil, lalu hitung ulang rencana dari stok yang ada. Setiap langkah menunggu bukti dari server
+ * sebelum lanjut, jadi server yang lambat hanya membuatnya menunggu, bukan salah hitung.
+ */
+public final class AutoMakeController {
+    private static final Logger LOG = LoggerFactory.getLogger("sfrecipes-automake");
+
+    // [automake-slot] tata letak Fast Machine
+    private static final int INPUTS = 36;
+    private static final int[] PREVIEWS = {36, 37, 38, 39, 40, 41, 45, 46, 47, 48, 49, 50};
+    private static final int SCROLL_DOWN = 51;
+    private static final int CHOICE = 52;
+    private static final int CRAFT = 53;
+
+    private static final int OPEN_TIMEOUT = 100;
+    private static final int OPERATION_TIMEOUT = 20 * 240;
+    private static final int MAX_CRAFT_RETRIES = 25;
+
+    private enum Phase { IDLE, PLAN, AIM, OPEN, WAIT_SCREEN, OPERATE, CLOSE }
+
+    private enum Kind { SCAN, WITHDRAW, DEPOSIT, MACHINE }
+
+    private enum Sub { CLEAR, LOAD, SELECT, SELECTED, CRAFT, CONFIRM, UNLOAD }
+
+    /** Sumber atau tujuan yang bisa dibuka: tepat satu dari station atau chest terisi. */
+    private record Place(StationEntry station, TrackedChestEntry chest) {
+        List<BlockPos> positions() {
+            if (station != null) {
+                return List.of(AutoMakeStations.posOf(station));
+            }
+            BlockPos a = new BlockPos(chest.x, chest.y, chest.z);
+            return chest.hasPair ? List.of(a, new BlockPos(chest.x2, chest.y2, chest.z2)) : List.of(a);
+        }
+
+        String dimension() {
+            return station != null ? station.dimension : chest.dimension;
+        }
+    }
+
+    private record Operation(Kind kind, Place place, String key, int need) {
+    }
+
+    private record Job(String itemKey, int crafts, Map<String, Integer> perCraft, StationEntry machine) {
+    }
+
+    private static Phase phase = Phase.IDLE;
+    private static Sub sub = Sub.CLEAR;
+    private static Operation op;
+    private static Job job;
+    private static final Deque<Place> toScan = new ArrayDeque<>();
+    private static int wait;
+    private static int ticks;
+    private static int opTicks;
+    private static int openTries;
+    private static int failures;
+    private static int retries;
+    private static int pages;
+    private static int stuckClicks;
+    private static int lastClickSlot;
+    private static int lastClickCount;
+    private static int craftsDone;
+    private static int stableTicks;
+    private static int lastTracked;
+    private static int trackedBefore;
+    private static int totalCrafts;
+    private static boolean checkedMaterials;
+    private static boolean depositTried;
+    private static final Set<Place> fullBuffers = new HashSet<>();
+    private static Set<String> planKeys = Set.of();
+    private static String status = "Idle";
+    private static boolean lastRunOk;
+
+    private AutoMakeController() {
+    }
+
+    public static boolean isRunning() {
+        return phase != Phase.IDLE;
+    }
+
+    public static String statusText() {
+        return status;
+    }
+
+    /** True kalau putaran terakhir selesai karena semua target sudah ada. */
+    public static boolean lastRunSucceeded() {
+        return lastRunOk;
+    }
+
+    public static int totalCrafts() {
+        return totalCrafts;
+    }
+
+    // ------------------------------------------------------------------ mulai dan berhenti
+
+    public static void start(Minecraft client, ViewerConfig cfg) {
+        if (client.player == null || client.level == null || isRunning()) {
+            return;
+        }
+        lastRunOk = false;
+        totalCrafts = 0;
+        if (!PlannerState.hasActivePlan(cfg)) {
+            finish(client, false, "Set a target in the Crafting Planner first");
+            return;
+        }
+        toScan.clear();
+        fullBuffers.clear();
+        for (Place p : sources(client, cfg)) {
+            toScan.add(p);
+        }
+        op = null;
+        job = null;
+        failures = 0;
+        checkedMaterials = false;
+        depositTried = false;
+        wait = 0;
+        phase = Phase.PLAN;
+        setStatus("Reading marked storage");
+        LOG.info("[automake] mulai, {} sumber dalam jangkauan", toScan.size());
+        if (client.gui.screen() != null) {
+            client.gui.setScreen(null);
+        }
+    }
+
+    public static void stop(Minecraft client, String reason) {
+        if (isRunning()) {
+            finish(client, false, reason);
+        }
+    }
+
+    private static void finish(Minecraft client, boolean ok, String message) {
+        boolean closeMenu = phase == Phase.OPERATE || phase == Phase.CLOSE;
+        phase = Phase.IDLE;
+        op = null;
+        job = null;
+        toScan.clear();
+        lastRunOk = ok;
+        status = message;
+        LOG.info("[automake] selesai ok={} craft={} pesan={}", ok, totalCrafts, message);
+        if (client.player != null) {
+            if (closeMenu && client.gui.screen() instanceof AbstractContainerScreen<?>) {
+                client.player.closeContainer();
+            }
+            client.player.sendSystemMessage(Component.literal("[AutoMake] ").withStyle(ChatFormatting.AQUA)
+                    .append(Component.literal(message).withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
+        }
+    }
+
+    private static void setStatus(String text) {
+        if (!text.equals(status)) {
+            status = text;
+            LOG.info("[automake] {}", text);
+        }
+    }
+
+    // ------------------------------------------------------------------ putaran per tick
+
+    public static void tick(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        if (!isRunning()) {
+            return;
+        }
+        if (client.player == null || client.level == null || client.gameMode == null) {
+            phase = Phase.IDLE;
+            status = "Stopped: left the world";
+            return;
+        }
+        if (!client.player.isAlive()) {
+            finish(client, false, "Stopped: you died");
+            return;
+        }
+        if (phase == Phase.OPERATE && !(client.gui.screen() instanceof AbstractContainerScreen<?>)) {
+            finish(client, false, "Stopped: the menu was closed");
+            return;
+        }
+        if (wait > 0) {
+            wait--;
+            return;
+        }
+        switch (phase) {
+            case PLAN -> {
+                if (client.gui.screen() == null) {
+                    plan(client, cfg, index, stacks);
+                }
+            }
+            case AIM -> aim(client);
+            case OPEN -> open(client);
+            case WAIT_SCREEN -> waitScreen(client, cfg);
+            case OPERATE -> {
+                if (++opTicks > OPERATION_TIMEOUT) {
+                    finish(client, false, "Stopped: the server did not respond in time");
+                    return;
+                }
+                operate(client, cfg, index, stacks, client.player.containerMenu);
+            }
+            case CLOSE -> {
+                client.player.closeContainer();
+                op = null;
+                phase = Phase.PLAN;
+                wait = cfg.autoMakeActionDelay;
+            }
+            default -> {
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ rencana
+
+    private static void plan(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        if (!toScan.isEmpty()) {
+            begin(new Operation(Kind.SCAN, toScan.poll(), null, 0));
+            return;
+        }
+        if (job != null) {
+            gather(client, cfg, index, stacks);
+            return;
+        }
+        Map<String, Integer> inv = inventoryCounts(client, stacks);
+        Map<String, Integer> stock = new LinkedHashMap<>(inv);
+        for (Place p : sources(client, cfg)) {
+            contents(p).forEach((k, v) -> stock.merge(k, v, Integer::sum));
+        }
+        PlanResult plan = CraftPlanner.planMulti(index, PlannerState.getTargets(cfg), stock, Set.of(),
+                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+
+        List<String> missing = new ArrayList<>();
+        Set<String> related = new LinkedHashSet<>(PlannerState.getTargets(cfg).keySet());
+        for (RawMaterial rm : plan.rawMaterials()) {
+            related.add(rm.key());
+            if (rm.remaining() > 0) {
+                missing.add(rm.remaining() + "x " + rm.displayName());
+            }
+        }
+        List<CraftStep> pending = new ArrayList<>();
+        for (CraftStep s : plan.steps()) {
+            related.add(s.itemKey());
+            if (s.toCraft() > 0) {
+                pending.add(s);
+            }
+        }
+        planKeys = related;
+
+        if (pending.isEmpty() && missing.isEmpty()) {
+            finish(client, true, totalCrafts == 0
+                    ? "Nothing to craft: the targets are already in stock"
+                    : "Done: all targets are ready (" + totalCrafts + " crafts)");
+            return;
+        }
+        if (!checkedMaterials) {
+            // [automake-cek] jangan mulai memakan bahan kalau rencananya belum bisa selesai
+            if (!missing.isEmpty()) {
+                finish(client, false, "Missing within reach: " + shorten(missing));
+                return;
+            }
+            Set<String> noMachine = new LinkedHashSet<>();
+            for (CraftStep s : pending) {
+                if (machineFor(client, cfg, s.recipeType()) == null) {
+                    noMachine.add(AutoMakeMath.isSupported(s.recipeType())
+                            ? AutoMakeMath.machineName(s.recipeType())
+                            : s.recipeType() + " (not supported)");
+                }
+            }
+            if (!noMachine.isEmpty()) {
+                finish(client, false, "No marked machine within reach: " + shorten(new ArrayList<>(noMachine)));
+                return;
+            }
+            checkedMaterials = true;
+        }
+
+        for (CraftStep s : pending) {
+            Map<String, Integer> per = perCraft(s.recipe());
+            int stockCrafts = AutoMakeMath.craftable(per, stock);
+            StationEntry machine = machineFor(client, cfg, s.recipeType());
+            if (stockCrafts <= 0 || machine == null) {
+                continue;
+            }
+            int usable = usableSlots(client, stacks, per.keySet());
+            if (usable < 12 && !depositTried) {
+                depositTried = true;
+                Place buffer = bufferFor(client, cfg);
+                if (buffer != null && hasDepositable(client, stacks, per.keySet())) {
+                    job = null;
+                    begin(new Operation(Kind.DEPOSIT, buffer, null, 0));
+                    depositKeep = Set.copyOf(per.keySet());
+                    return;
+                }
+            }
+            Map<String, Integer> maxStack = new LinkedHashMap<>();
+            per.keySet().forEach(k -> maxStack.put(k, maxStackOf(k, stacks)));
+            int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack,
+                    Math.max(1, s.recipe().output().count()), maxStackOf(s.itemKey(), stacks), usable);
+            if (crafts <= 0) {
+                finish(client, false, "Inventory is too full: free some slots or turn on a buffer chest");
+                return;
+            }
+            job = new Job(s.itemKey(), crafts, per, machine);
+            LOG.info("[automake] pekerjaan {} x{} di {}", s.itemKey(), crafts, machine.type);
+            gather(client, cfg, index, stacks);
+            return;
+        }
+        finish(client, false, missing.isEmpty()
+                ? "Stopped: no step can be crafted from what is within reach"
+                : "Missing within reach: " + shorten(missing));
+    }
+
+    private static Set<String> depositKeep = Set.of();
+
+    private static void gather(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        Map<String, Integer> inv = inventoryCounts(client, stacks);
+        for (Map.Entry<String, Integer> e : job.perCraft().entrySet()) {
+            int need = e.getValue() * job.crafts();
+            if (inv.getOrDefault(e.getKey(), 0) >= need) {
+                continue;
+            }
+            Place from = null;
+            int best = 0;
+            for (Place p : sources(client, cfg)) {
+                int have = contents(p).getOrDefault(e.getKey(), 0);
+                if (have > best) {
+                    best = have;
+                    from = p;
+                }
+            }
+            if (from == null) {
+                LOG.info("[automake] sumber {} habis, hitung ulang", e.getKey());
+                job = null;
+                if (++failures > 3) {
+                    finish(client, false, "Ran out of " + index.getDisplayName(e.getKey()));
+                }
+                return;
+            }
+            setStatus("Taking " + index.getDisplayName(e.getKey()) + " (" + need + ")");
+            begin(new Operation(Kind.WITHDRAW, from, e.getKey(), need));
+            return;
+        }
+        setStatus("Crafting " + index.getDisplayName(job.itemKey()) + " x" + job.crafts() + " in "
+                + AutoMakeMath.machineName(job.machine().type));
+        begin(new Operation(Kind.MACHINE, new Place(job.machine(), null), job.itemKey(), job.crafts()));
+    }
+
+    private static void begin(Operation next) {
+        op = next;
+        openTries = 0;
+        phase = Phase.AIM;
+    }
+
+    // ------------------------------------------------------------------ membuka blok
+
+    private static BlockHitResult hitFor(Minecraft client, Place place) {
+        if (!client.level.dimension().identifier().toString().equals(place.dimension())) {
+            return null;
+        }
+        for (BlockPos pos : place.positions()) {
+            BlockHitResult hit = AutoMakeStations.visibleHit(client, pos);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    private static void aim(Minecraft client) {
+        if (client.gui.screen() != null) {
+            return;
+        }
+        BlockHitResult hit = hitFor(client, op.place());
+        if (hit == null) {
+            finish(client, false, "Stopped: " + placeText(op.place()) + " is out of reach or blocked");
+            return;
+        }
+        Vec3 d = hit.getLocation().subtract(client.player.getEyePosition());
+        double flat = Math.sqrt(d.x * d.x + d.z * d.z);
+        client.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+        client.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, flat)));
+        phase = Phase.OPEN;
+        wait = 3; // beri waktu arah pandang baru sampai ke server
+    }
+
+    private static void open(Minecraft client) {
+        BlockHitResult hit = hitFor(client, op.place());
+        if (hit == null || client.gui.screen() != null) {
+            phase = Phase.AIM;
+            return;
+        }
+        if (client.player.isShiftKeyDown()) {
+            return; // jongkok sambil memegang blok berarti menaruh blok, bukan membuka menu
+        }
+        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+        client.player.swing(InteractionHand.MAIN_HAND);
+        phase = Phase.WAIT_SCREEN;
+        ticks = 0;
+    }
+
+    private static void waitScreen(Minecraft client, ViewerConfig cfg) {
+        if (client.gui.screen() instanceof AbstractContainerScreen<?> screen
+                && client.player.containerMenu != client.player.inventoryMenu) {
+            String title = screen.getTitle().getString();
+            StationEntry st = op.place().station();
+            boolean right = st == null
+                    ? TrackedChestState.isStorageMenu(client.player.containerMenu)
+                    && AutoMakeMath.machineTypeFromTitle(title) == null
+                    : AutoMakeStations.KIND_MACHINE.equals(st.kind)
+                    ? st.type.equals(AutoMakeMath.machineTypeFromTitle(title))
+                    : AutoMakeMath.isBarrelTitle(title);
+            if (!right) {
+                finishWithMenu(client, "Stopped: " + placeText(op.place()) + " opened \"" + title + "\" instead");
+                return;
+            }
+            phase = Phase.OPERATE;
+            sub = Sub.CLEAR;
+            opTicks = 0;
+            ticks = 0;
+            retries = 0;
+            pages = 0;
+            craftsDone = 0;
+            resetStuck();
+            wait = Math.max(6, cfg.autoMakeActionDelay);
+            return;
+        }
+        if (++ticks > OPEN_TIMEOUT) {
+            if (++openTries >= 3) {
+                finish(client, false, "Stopped: " + placeText(op.place()) + " did not open");
+                return;
+            }
+            phase = Phase.AIM;
+        }
+    }
+
+    private static void finishWithMenu(Minecraft client, String message) {
+        phase = Phase.OPERATE;
+        finish(client, false, message);
+    }
+
+    // ------------------------------------------------------------------ bekerja di dalam menu
+
+    private static void operate(Minecraft client, ViewerConfig cfg, RecipeIndex index,
+                                SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        if (!menu.getCarried().isEmpty()) {
+            // sisa prediksi klien sesudah klik tombol; server mengirim ulang isi yang benar
+            if (++ticks > 200) {
+                finish(client, false, "Stopped: an item is stuck on the cursor");
+            }
+            return;
+        }
+        switch (op.kind()) {
+            case SCAN -> {
+                sync(client, cfg, stacks, menu);
+                phase = Phase.CLOSE;
+            }
+            case WITHDRAW -> withdraw(client, cfg, stacks, menu);
+            case DEPOSIT -> deposit(client, cfg, stacks, menu);
+            case MACHINE -> machine(client, cfg, index, stacks, menu);
+        }
+    }
+
+    private static void sync(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        Place p = op.place();
+        if (p.station() != null) {
+            AutoMakeStations.syncBarrel(p.station(), menu, stacks);
+            cfg.saveDefault();
+        } else {
+            ChestTarget target = TrackedChestState.targetFromEntry(p.chest());
+            TrackedChestState.updateCachedItems(cfg, target,
+                    TrackedChestState.scanContainerMenu(menu, client.player.getInventory(), stacks),
+                    System.currentTimeMillis(), true);
+        }
+    }
+
+    private static void withdraw(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        int missing = op.need() - inventoryCounts(client, stacks).getOrDefault(op.key(), 0);
+        if (missing <= 0) {
+            sync(client, cfg, stacks, menu);
+            phase = Phase.CLOSE;
+            return;
+        }
+        List<Integer> slots = new ArrayList<>();
+        if (op.place().station() != null) {
+            // [automake-barrel] hanya dua slot hasil; barrel mengisinya lagi tiap beberapa tick
+            for (int s : AutoMakeStations.BARREL_OUTPUT) {
+                slots.add(s);
+            }
+        } else {
+            for (int i = 0; i < containerSize(menu); i++) {
+                slots.add(i);
+            }
+        }
+        int slot = pick(menu, slots, op.key(), missing, stacks);
+        if (slot >= 0) {
+            if (!quickMove(client, menu, slot, cfg)) {
+                sync(client, cfg, stacks, menu);
+                finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+            }
+            ticks = 0;
+            return;
+        }
+        if (op.place().station() == null || ++ticks > 100) {
+            // isinya kurang dari catatan; catatan diperbarui, rencana dihitung ulang
+            sync(client, cfg, stacks, menu);
+            if (op.place().station() != null) {
+                op.place().station().stored = 0;
+            }
+            phase = Phase.CLOSE;
+        }
+    }
+
+    private static void deposit(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        for (int i = containerSize(menu); i < menu.slots.size(); i++) {
+            String key = stacks.identifyStack(menu.getSlot(i).getItem());
+            if (key == null || !planKeys.contains(key) || depositKeep.contains(key)) {
+                continue;
+            }
+            if (quickMove(client, menu, i, cfg)) {
+                return;
+            }
+            fullBuffers.add(op.place());
+            depositTried = false; // coba peti penyangga lain kalau ada
+            break;
+        }
+        setStatus("Storing finished items");
+        sync(client, cfg, stacks, menu);
+        phase = Phase.CLOSE;
+    }
+
+    private static void machine(Minecraft client, ViewerConfig cfg, RecipeIndex index,
+                                SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        switch (sub) {
+            case CLEAR, UNLOAD -> {
+                for (int i = 0; i < INPUTS; i++) {
+                    if (menu.getSlot(i).hasItem()) {
+                        if (!quickMove(client, menu, i, cfg)) {
+                            finish(client, false, "Inventory is full: some items are still in the "
+                                    + AutoMakeMath.machineName(job.machine().type));
+                        }
+                        return;
+                    }
+                }
+                resetStuck();
+                if (sub == Sub.CLEAR) {
+                    sub = Sub.LOAD;
+                    return;
+                }
+                depositTried = false;
+                if (craftsDone > 0) {
+                    failures = 0;
+                }
+                job = null;
+                phase = Phase.CLOSE;
+            }
+            case LOAD -> {
+                Map<String, Integer> loaded = machineCounts(menu, stacks);
+                for (Map.Entry<String, Integer> e : job.perCraft().entrySet()) {
+                    int short_ = e.getValue() * job.crafts() - loaded.getOrDefault(e.getKey(), 0);
+                    if (short_ <= 0) {
+                        continue;
+                    }
+                    List<Integer> slots = new ArrayList<>();
+                    for (int i = containerSize(menu); i < menu.slots.size(); i++) {
+                        slots.add(i);
+                    }
+                    int slot = pick(menu, slots, e.getKey(), short_, stacks);
+                    if (slot < 0 || !quickMove(client, menu, slot, cfg)) {
+                        LOG.info("[automake] bahan {} kurang {} saat mengisi", e.getKey(), short_);
+                        sub = Sub.UNLOAD;
+                        if (++failures > 3) {
+                            finish(client, false, "Stopped: could not load " + index.getDisplayName(e.getKey()));
+                        }
+                    }
+                    return;
+                }
+                sub = Sub.SELECT;
+                ticks = 0;
+                wait = Math.max(5, cfg.autoMakeActionDelay);
+            }
+            case SELECT -> {
+                // server mungkin menolak sebagian perpindahan; pastikan isinya masih lengkap
+                if (AutoMakeMath.craftable(job.perCraft(), machineCounts(menu, stacks)) < job.crafts() - craftsDone) {
+                    sub = Sub.LOAD;
+                    return;
+                }
+                for (int slot : PREVIEWS) {
+                    if (job.itemKey().equals(stacks.identifyStack(menu.getSlot(slot).getItem()))) {
+                        click(client, menu, slot, 0, ContainerInput.PICKUP);
+                        sub = Sub.SELECTED;
+                        ticks = 0;
+                        wait = Math.max(5, cfg.autoMakeActionDelay);
+                        return;
+                    }
+                }
+                if (++ticks > 60 && pages < 8
+                        && stacks.identifyStack(menu.getSlot(PREVIEWS[PREVIEWS.length - 1]).getItem()) != null) {
+                    pages++;
+                    ticks = 0;
+                    click(client, menu, SCROLL_DOWN, 0, ContainerInput.PICKUP);
+                    wait = Math.max(15, cfg.autoMakeActionDelay);
+                } else if (ticks > 200) {
+                    finish(client, false, "Stopped: " + AutoMakeMath.machineName(job.machine().type)
+                            + " does not offer " + index.getDisplayName(job.itemKey()));
+                }
+            }
+            case SELECTED -> {
+                if (job.itemKey().equals(stacks.identifyStack(menu.getSlot(CHOICE).getItem()))) {
+                    sub = Sub.CRAFT;
+                } else if (++ticks > 100) {
+                    sub = Sub.SELECT;
+                    ticks = 0;
+                }
+            }
+            case CRAFT -> {
+                int remaining = job.crafts() - craftsDone;
+                CraftClick c = AutoMakeMath.chooseClick(remaining,
+                        AutoMakeMath.craftable(job.perCraft(), machineCounts(menu, stacks)));
+                if (c == null) {
+                    sub = Sub.UNLOAD;
+                    return;
+                }
+                trackedBefore = machineCounts(menu, stacks).getOrDefault(trackedKey(), 0);
+                lastTracked = trackedBefore;
+                stableTicks = 0;
+                ticks = 0;
+                LOG.info("[automake] klik {} sisa={}", c, remaining);
+                click(client, menu, CRAFT, c.button, c.shift ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP);
+                sub = Sub.CONFIRM;
+                wait = 2;
+            }
+            case CONFIRM -> {
+                // [automake-bukti] craft dihitung dari bahan yang benar-benar berkurang, bukan dari jumlah klik
+                int now = machineCounts(menu, stacks).getOrDefault(trackedKey(), 0);
+                stableTicks = now == lastTracked ? stableTicks + 1 : 0;
+                lastTracked = now;
+                int made = (trackedBefore - now) / job.perCraft().get(trackedKey());
+                if (made > 0 && stableTicks >= 3) {
+                    craftsDone += made;
+                    totalCrafts += made;
+                    retries = 0;
+                    LOG.info("[automake] jadi {} craft ({}/{})", made, craftsDone, job.crafts());
+                    setStatus("Crafting " + index.getDisplayName(job.itemKey()) + " "
+                            + craftsDone + "/" + job.crafts());
+                    sub = Sub.CRAFT;
+                    wait = cfg.autoMakeActionDelay;
+                } else if (++ticks > 60) {
+                    // daya kurang: server menolak klik tanpa memakan bahan, jadi aman dicoba lagi
+                    if (++retries > MAX_CRAFT_RETRIES) {
+                        finish(client, false, "Stopped: " + AutoMakeMath.machineName(job.machine().type)
+                                + " is not crafting. Check its energy and your research");
+                        return;
+                    }
+                    setStatus("Waiting for " + AutoMakeMath.machineName(job.machine().type) + " energy");
+                    sub = Sub.CRAFT;
+                    wait = Math.max(20, cfg.autoMakeActionDelay);
+                }
+            }
+        }
+    }
+
+    private static String trackedKey() {
+        return job.perCraft().keySet().iterator().next();
+    }
+
+    // ------------------------------------------------------------------ klik
+
+    /**
+     * Shift-klik satu slot. False kalau slot yang sama sudah diklik berkali-kali tanpa berkurang,
+     * artinya tujuan penuh.
+     */
+    private static boolean quickMove(Minecraft client, AbstractContainerMenu menu, int slot, ViewerConfig cfg) {
+        int count = menu.getSlot(slot).getItem().getCount();
+        if (slot == lastClickSlot && count == lastClickCount) {
+            if (++stuckClicks >= 4) {
+                resetStuck();
+                return false;
+            }
+        } else {
+            stuckClicks = 0;
+        }
+        lastClickSlot = slot;
+        lastClickCount = count;
+        click(client, menu, slot, 0, ContainerInput.QUICK_MOVE);
+        wait = cfg.autoMakeMoveDelay;
+        return true;
+    }
+
+    private static void resetStuck() {
+        stuckClicks = 0;
+        lastClickSlot = -1;
+        lastClickCount = -1;
+    }
+
+    private static void click(Minecraft client, AbstractContainerMenu menu, int slot, int button, ContainerInput type) {
+        client.gameMode.handleContainerInput(menu.containerId, slot, button, type, client.player);
+    }
+
+    private static int pick(AbstractContainerMenu menu, List<Integer> slots, String key, int need,
+                            SlimefunStackFactory stacks) {
+        int[] counts = new int[slots.size()];
+        for (int i = 0; i < counts.length; i++) {
+            ItemStack st = menu.getSlot(slots.get(i)).getItem();
+            counts[i] = key.equals(stacks.identifyStack(st)) ? st.getCount() : 0;
+        }
+        int at = AutoMakeMath.pickStack(counts, need);
+        return at < 0 ? -1 : slots.get(at);
+    }
+
+    // ------------------------------------------------------------------ stok
+
+    private static int containerSize(AbstractContainerMenu menu) {
+        return menu.slots.size() - 36;
+    }
+
+    private static Map<String, Integer> machineCounts(AbstractContainerMenu menu, SlimefunStackFactory stacks) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (int i = 0; i < INPUTS; i++) {
+            Slot s = menu.getSlot(i);
+            String key = stacks.identifyStack(s.getItem());
+            if (key != null) {
+                out.merge(key, s.getItem().getCount(), Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Integer> inventoryCounts(Minecraft client, SlimefunStackFactory stacks) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
+            String key = stacks.identifyStack(st);
+            if (key != null) {
+                out.merge(key, st.getCount(), Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    private static int usableSlots(Minecraft client, SlimefunStackFactory stacks, Set<String> keys) {
+        int n = 0;
+        for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
+            if (st.isEmpty() || keys.contains(stacks.identifyStack(st))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static boolean hasDepositable(Minecraft client, SlimefunStackFactory stacks, Set<String> keep) {
+        for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
+            String key = stacks.identifyStack(st);
+            if (key != null && planKeys.contains(key) && !keep.contains(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int maxStackOf(String key, SlimefunStackFactory stacks) {
+        ItemStack st = key.startsWith("minecraft:") ? stacks.getStackForVanilla(key, 1) : stacks.getStackForSlimefun(key, 1);
+        return st == null || st.isEmpty() ? 64 : Math.max(1, st.getMaxStackSize());
+    }
+
+    private static Map<String, Integer> perCraft(RecipeDef recipe) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (SlotIngredient s : recipe.grid()) {
+            if (s != null && s.id() != null && !s.id().isEmpty()) {
+                out.merge(s.id(), Math.max(1, s.count()), Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Integer> contents(Place p) {
+        if (p.station() != null) {
+            return p.station().type == null || p.station().stored <= 0
+                    ? Map.of() : Map.of(p.station().type, p.station().stored);
+        }
+        return p.chest().items == null ? Map.of() : p.chest().items;
+    }
+
+    /** Barrel dan peti terlacak yang aktif, terlihat, dan terjangkau dari posisi sekarang. */
+    private static List<Place> sources(Minecraft client, ViewerConfig cfg) {
+        String server = TrackedChestState.resolveServerId(client);
+        List<Place> out = new ArrayList<>();
+        for (StationEntry e : AutoMakeStations.forServer(cfg, server)) {
+            if (AutoMakeStations.KIND_BARREL.equals(e.kind)) {
+                addIfReachable(client, out, new Place(e, null));
+            }
+        }
+        if (cfg.plannerUseTrackedChest) {
+            for (TrackedChestEntry e : TrackedChestState.entriesForServer(cfg, server)) {
+                if (e.enabled) {
+                    addIfReachable(client, out, new Place(null, e));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void addIfReachable(Minecraft client, List<Place> out, Place p) {
+        if (hitFor(client, p) != null) {
+            out.add(p);
+        }
+    }
+
+    private static Place bufferFor(Minecraft client, ViewerConfig cfg) {
+        for (Place p : sources(client, cfg)) {
+            if (p.chest() != null && p.chest().buffer && !fullBuffers.contains(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static StationEntry machineFor(Minecraft client, ViewerConfig cfg, String recipeType) {
+        for (StationEntry e : AutoMakeStations.forServer(cfg, TrackedChestState.resolveServerId(client))) {
+            if (AutoMakeStations.KIND_MACHINE.equals(e.kind) && e.type.equals(recipeType)
+                    && hitFor(client, new Place(e, null)) != null) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    /** Untuk layar AutoMake: apakah blok ini bisa dipakai dari posisi sekarang. */
+    public static boolean inReach(Minecraft client, StationEntry e) {
+        return hitFor(client, new Place(e, null)) != null;
+    }
+
+    public static boolean inReach(Minecraft client, TrackedChestEntry e) {
+        return hitFor(client, new Place(null, e)) != null;
+    }
+
+    private static String placeText(Place p) {
+        BlockPos pos = p.positions().get(0);
+        String name = p.station() == null ? "Chest"
+                : AutoMakeStations.KIND_MACHINE.equals(p.station().kind)
+                ? AutoMakeMath.machineName(p.station().type) : "Fluffy Barrel";
+        return name + " (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")";
+    }
+
+    private static String shorten(List<String> parts) {
+        int limit = 5;
+        if (parts.size() <= limit) {
+            return String.join(", ", parts);
+        }
+        return String.join(", ", parts.subList(0, limit)) + " +" + (parts.size() - limit) + " more";
+    }
+}

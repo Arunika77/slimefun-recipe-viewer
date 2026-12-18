@@ -1,0 +1,83 @@
+package id.arunika.sfrecipes;
+
+import id.arunika.sfrecipes.automake.AutoMakeMath;
+import id.arunika.sfrecipes.automake.AutoMakeMath.CraftClick;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** [automake-uji] Hitungan AutoMake: klik tidak pernah berlebih, putaran selalu muat dibawa. */
+class AutoMakeMathTest {
+    @Test
+    void clicksAlwaysEndAtExactlyTheWantedAmount() {
+        for (int wanted = 1; wanted <= 512; wanted++) {
+            for (int loaded : new int[]{wanted, wanted + 1, wanted + 63, 2304}) {
+                int made = 0;
+                int have = loaded;
+                int clicks = 0;
+                CraftClick c;
+                while ((c = AutoMakeMath.chooseClick(wanted - made, have)) != null) {
+                    int crafts = Math.min(c.amount, have);
+                    made += crafts;
+                    have -= crafts;
+                    assertTrue(++clicks <= 30, "terlalu banyak klik untuk " + wanted);
+                }
+                assertEquals(wanted, made);
+            }
+        }
+    }
+
+    @Test
+    void exactLoadUsesOneMaxClick() {
+        assertEquals(CraftClick.MAX, AutoMakeMath.chooseClick(512, 512));
+        assertEquals(CraftClick.MAX, AutoMakeMath.chooseClick(37, 37));
+        assertEquals(CraftClick.STACK, AutoMakeMath.chooseClick(100, 128));
+        assertEquals(CraftClick.SIXTEEN, AutoMakeMath.chooseClick(20, 64));
+        assertEquals(CraftClick.ONE, AutoMakeMath.chooseClick(3, 64));
+        assertNull(AutoMakeMath.chooseClick(0, 64));
+        assertNull(AutoMakeMath.chooseClick(5, 0));
+    }
+
+    @Test
+    void roundFitsInventoryAndEnergy() {
+        Map<String, Integer> per = Map.of("A", 1, "B", 4);
+        Map<String, Integer> stack = Map.of("A", 64, "B", 64);
+        assertEquals(512, AutoMakeMath.roundSize(5000, 5000, Map.of("A", 1), stack, 1, 64, 36));
+        int n = AutoMakeMath.roundSize(5000, 5000, per, stack, 1, 64, 20);
+        assertTrue(n > 0 && AutoMakeMath.ingredientStacks(n, per, stack) + 2 <= 20);
+        assertEquals(10, AutoMakeMath.roundSize(10, 99, per, stack, 1, 64, 36));
+        assertEquals(3, AutoMakeMath.roundSize(10, 3, per, stack, 1, 64, 36));
+        // hasil yang tidak bisa ditumpuk dibatasi jumlah slot
+        assertEquals(20, AutoMakeMath.roundSize(500, 500, Map.of("A", 1), stack, 1, 1, 20));
+        // inventori hampir penuh: tetap bisa satu craft, tidak bisa kalau bahannya sendiri tidak muat
+        assertEquals(1, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 2));
+        assertEquals(0, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 1));
+    }
+
+    @Test
+    void picksStacksWithoutExcessWhenPossible() {
+        assertEquals(1, AutoMakeMath.pickStack(new int[]{64, 30, 10}, 40));
+        assertEquals(0, AutoMakeMath.pickStack(new int[]{64, 30, 10}, 64));
+        assertEquals(2, AutoMakeMath.pickStack(new int[]{64, 30, 10}, 5));
+        assertEquals(-1, AutoMakeMath.pickStack(new int[]{0, 0}, 5));
+    }
+
+    @Test
+    void readsMenuTitlesAndBarrelStatus() {
+        assertEquals("SMELTERY", AutoMakeMath.machineTypeFromTitle("Fast Smeltery"));
+        assertEquals("ENHANCED_CRAFTING_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Enhanced Crafting Table"));
+        assertNull(AutoMakeMath.machineTypeFromTitle("Fast Smeltery (Bedrock)"));
+        assertNull(AutoMakeMath.machineTypeFromTitle("Chest"));
+        assertTrue(AutoMakeMath.isBarrelTitle("Mini Fluffy Barrel"));
+        assertFalse(AutoMakeMath.isBarrelTitle("Barrel"));
+        assertEquals(12345, AutoMakeMath.parseStored("Items Stored: 12345 / 172800"));
+        assertEquals(12345, AutoMakeMath.parseStored("Items Stored: 12,345 / 172,800"));
+        assertEquals(0, AutoMakeMath.parseStored("Items Stored: 0 / 172800"));
+        assertEquals(-1, AutoMakeMath.parseStored("Insert All"));
+    }
+}

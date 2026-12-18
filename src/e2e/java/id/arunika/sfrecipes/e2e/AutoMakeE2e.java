@@ -1,0 +1,344 @@
+package id.arunika.sfrecipes.e2e;
+
+import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.automake.AutoMakeController;
+import id.arunika.sfrecipes.automake.AutoMakeStations;
+import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
+import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor;
+import id.arunika.sfrecipes.ui.AutoMakeScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+/**
+ * [automake-e2e] Uji AutoMake di Paper sungguhan: klien menaruh Fast Machine, Fluffy Barrel, peti, dan sumber
+ * daya, menandainya lewat tombol di menu, lalu menjalankan AutoMake dan menghitung hasilnya.
+ * Jalankan lewat tools/e2e (lihat docs/automake.md). Tidak ikut ke jar.
+ */
+public final class AutoMakeE2e implements ClientModInitializer {
+    private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
+    private static final int Y = -60;
+
+    private record Step(String name, Runnable start, BooleanSupplier done, int limit) {
+    }
+
+    private final List<Step> steps = new ArrayList<>();
+    private int at = -1;
+    private int ticks;
+    private int pass;
+    private int fail;
+    private Minecraft mc;
+    private ViewerConfig cfg;
+
+    @Override
+    public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void tick(Minecraft client) {
+        if (client.player == null || client.level == null) {
+            return;
+        }
+        if (at < 0) {
+            mc = client;
+            cfg = SlimefunRecipeViewerClient.CONFIG;
+            script();
+            at = 0;
+            ticks = -60;
+        }
+        if (at >= steps.size()) {
+            return;
+        }
+        Step s = steps.get(at);
+        ticks++;
+        if (ticks < 0) {
+            return;
+        }
+        if (ticks == 0) {
+            LOG.info("[e2e] langkah {} {}", at, s.name());
+            s.start().run();
+            return;
+        }
+        boolean ok = s.done().getAsBoolean();
+        if (!ok && ticks > s.limit()) {
+            check(false, "langkah '" + s.name() + "' kehabisan waktu, status=" + AutoMakeController.statusText());
+            finish();
+            return;
+        }
+        if (ok) {
+            at++;
+            ticks = -1;
+        }
+    }
+
+    // ------------------------------------------------------------------ naskah uji
+
+    private void script() {
+        cfg.autoMakeStations.clear();
+        cfg.trackedChests.clear();
+        cfg.autoMakeActionDelay = 5;
+        cfg.autoMakeMoveDelay = 2;
+        add("siapkan lahan", () -> {
+            cmd("gamemode survival");
+            cmd("difficulty peaceful");
+            cmd("time set day");
+            cmd("clear");
+            cmd("fill -6 " + Y + " -1 6 " + (Y + 4) + " 6 air");
+            cmd("fill -6 " + Y + " -1 6 " + (Y + 4) + " -1 stone");
+            cmd("tp 0.5 " + Y + " 2.6 180 0");
+        }, () -> ticks > 30, 60);
+
+        place("FM_FAST_SMELTERY", -3, 0);
+        place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
+        place("FM_FAST_GRIND_STONE", -1, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("FM_FAST_ORE_CRUSHER", 1, 0);
+        place("FM_FAST_COMPRESSOR", 2, 0);
+        String[] dusts = {"ALUMINUM_DUST", "COPPER_DUST", "SILVER_DUST", "TIN_DUST"};
+        for (int i = 0; i < dusts.length; i++) {
+            place("MINI_FLUFFY_BARREL", -2 + i, 1);
+        }
+        add("peti", () -> {
+            cmd("setblock 2 " + (Y + 1) + " 0 chest[facing=south]");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+            cmd("clear");
+            give("minecraft:iron_pickaxe", 8);
+            give("minecraft:lava_bucket", 8);
+            give("minecraft:water_bucket", 8);
+            give("minecraft:smooth_stone", 48);
+            give("minecraft:sandstone", 32);
+            give("minecraft:stone_bricks", 32);
+        }, () -> ticks > 30, 60);
+        openAt(2, 1, "isi peti", () -> { }, () -> moveAll());
+        for (int i = 0; i < dusts.length; i++) {
+            String dust = dusts[i];
+            add("ambil " + dust, () -> {
+                cmd("clear");
+                cmd("sf give AutoTest " + dust + " 1000");
+            }, () -> count(dust) >= 1000, 100);
+            // [e2e-tombol] menandai lewat tombol yang sama dengan yang diklik pemain
+            openAt(-2 + i, 1, "isi barrel " + dust, () -> clickSlot(43), () -> count(dust) == 0 && ticks > 30);
+            openAt(-2 + i, 1, "tandai barrel " + dust, this::clickMark, () -> ticks > 5);
+        }
+        for (int x : new int[]{-3, -2, -1, 1, 2}) {
+            openAt(x, 0, "tandai mesin " + x, this::clickMark, () -> ticks > 5);
+        }
+        add("cek tanda", () -> {
+            track(2, 1, false);
+            track(-3, 1, true);
+            check(cfg.autoMakeStations.size() == 9, "9 blok ditandai lewat tombol (" + cfg.autoMakeStations.size() + ")");
+            StationEntry b = cfg.autoMakeStations.stream().filter(e -> "ALUMINUM_DUST".equals(e.type)).findFirst().orElse(null);
+            check(b != null && b.stored == 1000, "isi barrel terbaca 1000 Aluminum Dust (" + (b == null ? "-" : b.stored) + ")");
+        }, () -> ticks > 5, 20);
+
+        // --- tanpa daya: klik ditolak, bahan utuh, dan menutup menu menghentikan AutoMake
+        run("tanpa daya", "BRONZE_INGOT", 1, () -> {
+            cmd("clear");
+            cmd("sf give AutoTest COPPER_INGOT 1");
+        }, () -> AutoMakeController.statusText().contains("energy"), 20 * 40, () -> { });
+        add("tutup menu", () -> mc.player.closeContainer(), () -> !AutoMakeController.isRunning() && ticks > 20, 60);
+        add("cek tanpa daya", () -> {
+            check(AutoMakeController.statusText().contains("menu was closed"), "menutup menu menghentikan AutoMake");
+            check(count("BRONZE_INGOT") == 0, "tanpa daya tidak ada hasil");
+        }, () -> true, 5);
+        openAt(-3, 0, "ambil sisa di smeltery", () -> { }, this::moveAllOut);
+        place("IE_INFINITY_PANEL", 3, 0);
+
+        // --- bahan kurang: ditolak sebelum memakan apa pun
+        run("bahan kurang", "BILLON_INGOT", 5000, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 60,
+                () -> check(AutoMakeController.statusText().startsWith("Missing within reach") && AutoMakeController.totalCrafts() == 0,
+                        "bahan kurang ditolak di awal: " + AutoMakeController.statusText()));
+
+        // --- 5 mesin, 10 langkah, bahan dari peti dan barrel
+        run("lima mesin", "SMG_GENERATOR_SAND_X8", 1, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 240, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "rencana 5 mesin selesai: " + AutoMakeController.statusText());
+            check(count("SMG_GENERATOR_SAND_X8") == 1, "hasil tepat 1 (" + count("SMG_GENERATOR_SAND_X8") + ")");
+            check(count("BILLON_INGOT") == 0 && count("DURALUMIN_INGOT") == 0, "bahan antara habis terpakai");
+            check(stored("SILVER_DUST") + count("SILVER_DUST") == 1000 - 64, "Silver Dust terpakai tepat 64 (sisa "
+                    + (stored("SILVER_DUST") + count("SILVER_DUST")) + ")");
+        });
+
+        // --- lebih dari 512 craft, inventori sesak, jumlah harus tepat
+        run("600 ingot", "TIN_INGOT", 600, () -> {
+            cmd("clear");
+            give("minecraft:dirt", 64 * 22);
+        }, () -> !AutoMakeController.isRunning(), 20 * 240, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "600 Tin Ingot selesai: " + AutoMakeController.statusText());
+            int total = count("TIN_INGOT") + chest("TIN_INGOT");
+            check(total == 600, "Tin Ingot tepat 600 (" + total + ", di peti penyangga " + chest("TIN_INGOT") + ")");
+            check(stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST") == 400, "Tin Dust tersisa tepat 400 ("
+                    + (stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST")) + ")");
+            check(count("minecraft:dirt") == 64 * 22, "barang lain di inventori tidak disentuh");
+        });
+        add("foto layar", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+            if (ticks == 20) {
+                shot("automake_layar");
+            }
+            return ticks > 30;
+        }, 60);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    // ------------------------------------------------------------------ alat bantu
+
+    private void add(String name, Runnable start, BooleanSupplier done, int limit) {
+        steps.add(new Step(name, start, done, limit));
+    }
+
+    private void place(String id, int x, int up) {
+        add("ambil " + id, () -> {
+            cmd("clear");
+            cmd("sf give AutoTest " + id + " 1");
+        }, () -> !mc.player.getInventory().getItem(0).isEmpty() && ticks > 8, 100);
+        add("taruh " + id, () -> {
+            mc.player.getInventory().setSelectedSlot(0);
+        }, () -> {
+            if (ticks == 4) {
+                // ditaruh menempel ke dinding belakang, jadi tidak membuka menu blok di bawahnya
+                Vec3 loc = new Vec3(x + 0.5, Y + up + 0.5, 0);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(loc, Direction.SOUTH, new BlockPos(x, Y + up, -1), false));
+            }
+            return ticks > 12 && !mc.level.getBlockState(new BlockPos(x, Y + up, 0)).isAir();
+        }, 60);
+    }
+
+    private void openAt(int x, int up, String name, Runnable inside, BooleanSupplier done) {
+        add("buka " + name, () -> {
+            BlockPos pos = new BlockPos(x, Y + up, 0);
+            BlockHitResult hit = AutoMakeStations.visibleHit(mc, pos);
+            check(hit != null, "blok " + pos.toShortString() + " terlihat");
+            if (hit != null) {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            }
+        }, () -> mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks > 15, 100);
+        add(name, inside, done, 200);
+        add("tutup " + name, () -> mc.player.closeContainer(), () -> ticks > 5, 20);
+    }
+
+    private void run(String name, String key, int qty, Runnable prepare, BooleanSupplier until, int limit, Runnable verify) {
+        add("siapkan " + name, () -> {
+            prepare.run();
+            PlannerState.clearPlan(cfg, false);
+            PlannerState.setTarget(cfg, key, qty, false);
+        }, () -> ticks > 30, 60);
+        add("jalankan " + name, () -> AutoMakeController.start(mc, cfg), () -> {
+            if (mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks % 100 == 60) {
+                shot("automake_" + name.replace(' ', '_') + "_" + ticks);
+            }
+            return until.getAsBoolean();
+        }, limit);
+        add("hasil " + name, verify, () -> ticks > 10, 20);
+    }
+
+    private void clickMark() {
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
+        double x = a.sfrecipes$getLeftPos() + 20;
+        double y = Math.min(screen.height - 16, a.sfrecipes$getTopPos() + a.sfrecipes$getImageHeight() + 3) + 6;
+        ScreenMouseEvents.allowMouseClick(screen).invoker()
+                .allowMouseClick(screen, new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)));
+    }
+
+    private boolean moveAll() {
+        var menu = mc.player.containerMenu;
+        for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
+            if (menu.getSlot(i).hasItem()) {
+                mc.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
+                return false;
+            }
+        }
+        return ticks > 20;
+    }
+
+    private boolean moveAllOut() {
+        var menu = mc.player.containerMenu;
+        for (int i = 0; i < 36; i++) {
+            if (menu.getSlot(i).hasItem()) {
+                mc.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.QUICK_MOVE, mc.player);
+                return false;
+            }
+        }
+        return ticks > 20;
+    }
+
+    private void clickSlot(int slot) {
+        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, 0, ContainerInput.PICKUP, mc.player);
+    }
+
+    private void track(int x, int up, boolean buffer) {
+        var t = TrackedChestState.fromWorldBlock(mc, mc.level, new BlockPos(x, Y + up, 0));
+        TrackedChestState.addOrUpdateTarget(cfg, t, true, false).buffer = buffer;
+    }
+
+    private int count(String key) {
+        int n = 0;
+        for (ItemStack st : mc.player.getInventory().getNonEquipmentItems()) {
+            if (key.equals(SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(st))) {
+                n += st.getCount();
+            } else if (key.equals("minecraft:dirt") && st.is(net.minecraft.world.item.Items.DIRT)) {
+                n += st.getCount();
+            }
+        }
+        return n;
+    }
+
+    private int stored(String key) {
+        return cfg.autoMakeStations.stream().filter(e -> key.equals(e.type)).mapToInt(e -> e.stored).sum();
+    }
+
+    private int chest(String key) {
+        Map<String, Integer> m = TrackedChestState.getActiveCachedItems(mc, cfg);
+        return m == null ? 0 : m.getOrDefault(key, 0);
+    }
+
+    private void give(String id, int n) {
+        cmd("give AutoTest " + id + " " + n);
+    }
+
+    private void cmd(String c) {
+        mc.player.connection.sendCommand(c);
+    }
+
+    private void shot(String name) {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
+    }
+
+    private void check(boolean ok, String what) {
+        if (ok) {
+            pass++;
+            LOG.info("[e2e] PASS {}", what);
+        } else {
+            fail++;
+            LOG.error("[e2e] FAIL {}", what);
+        }
+    }
+
+    private void finish() {
+        LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
+        at = steps.size();
+        mc.stop();
+    }
+}

@@ -64,7 +64,32 @@ public final class ViewerConfig {
         public boolean enabled = true;
         public long lastSyncMs = 0L;
         public Map<String, Integer> items = new LinkedHashMap<>();
+        // [automake] peti ini boleh dipakai AutoMake untuk menaruh barang saat inventori penuh
+        public boolean buffer = false;
     }
+
+    /**
+     * [automake] Blok yang ditandai untuk AutoMake: Fast Machine ("machine") atau Fluffy Barrel ("barrel").
+     */
+    public static final class StationEntry {
+        public String serverId = null;
+        public String dimension = null;
+        public int x = 0;
+        public int y = 0;
+        public int z = 0;
+        public String kind = null;
+        /** Mesin: jenis resep (mis. SMELTERY). Barrel: id item yang tersimpan, null kalau kosong. */
+        public String type = null;
+        /** Hanya barrel: jumlah isi saat terakhir dibuka. */
+        public int stored = 0;
+        public long lastSyncMs = 0L;
+    }
+
+    public List<StationEntry> autoMakeStations = new ArrayList<>();
+    /** [automake] Jeda antar aksi besar (buka blok, pilih resep, klik craft), dalam tick. */
+    public int autoMakeActionDelay = 20;
+    /** [automake] Jeda antar pindah barang di dalam satu menu, dalam tick. */
+    public int autoMakeMoveDelay = 4;
 
     /**
      * Persistent area marker for a Slimefun Industrial Miner / Advanced Industrial Miner footprint.
@@ -231,6 +256,19 @@ public final class ViewerConfig {
                         }
                     }
                     loaded.minerAreas = cleanMiners;
+                    List<StationEntry> cleanStations = new ArrayList<>();
+                    if (loaded.autoMakeStations != null) {
+                        for (StationEntry st : loaded.autoMakeStations) {
+                            if (st != null && st.dimension != null && !st.dimension.isBlank()
+                                    && ("barrel".equals(st.kind) || ("machine".equals(st.kind) && st.type != null))) {
+                                st.stored = Math.max(0, st.stored);
+                                cleanStations.add(st);
+                            }
+                        }
+                    }
+                    loaded.autoMakeStations = cleanStations;
+                    loaded.autoMakeActionDelay = Math.max(2, Math.min(200, loaded.autoMakeActionDelay));
+                    loaded.autoMakeMoveDelay = Math.max(1, Math.min(40, loaded.autoMakeMoveDelay));
                     return loaded;
                 }
             } catch (Exception ignored) {
@@ -260,6 +298,7 @@ public final class ViewerConfig {
         ChestColor parsedColor = ChestColor.byId(raw.color);
         clean.color = parsedColor != null ? parsedColor.id() : null;
         clean.enabled = raw.enabled;
+        clean.buffer = raw.buffer;
         clean.lastSyncMs = Math.max(0L, raw.lastSyncMs);
         clean.items = sanitizeItemCounts(raw.items);
         return clean;
