@@ -68,6 +68,19 @@ class AutoMakeMathTest {
     }
 
     @Test
+    void barrelRefillBehindClosedMenuIsNotCountedTwice() {
+        // 1000 = status 872 + slot hasil 128; diambil 64 lalu ditutup sebelum slot terisi lagi
+        assertEquals(0, AutoMakeMath.hiddenPush(872, 128, 0, 872, 64));
+        // dibuka lagi: status basi 872, slot sudah 128, isi sebenarnya 936
+        int hidden = AutoMakeMath.hiddenPush(872, 64, 0, 872, 128);
+        assertEquals(936, 872 + 128 - hidden);
+        // dibuka sekali lagi tanpa perubahan: tetap 936
+        assertEquals(64, AutoMakeMath.hiddenPush(872, 128, hidden, 872, 128));
+        // status diperbarui server: koreksi hilang
+        assertEquals(0, AutoMakeMath.hiddenPush(872, 128, hidden, 744, 128));
+    }
+
+    @Test
     void readsMenuTitlesAndBarrelStatus() {
         assertEquals("SMELTERY", AutoMakeMath.machineTypeFromTitle("Fast Smeltery"));
         assertEquals("ENHANCED_CRAFTING_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Enhanced Crafting Table"));

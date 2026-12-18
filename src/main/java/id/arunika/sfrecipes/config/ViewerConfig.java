@@ -83,6 +83,10 @@ public final class ViewerConfig {
         /** Hanya barrel: jumlah isi saat terakhir dibuka. */
         public int stored = 0;
         public long lastSyncMs = 0L;
+        /** [automake-barrel] Angka status dan isi slot hasil saat terakhir dibaca, lihat AutoMakeMath.hiddenPush. */
+        public int seenStatus = -1;
+        public int seenOut = 0;
+        public int hiddenPush = 0;
     }
 
     public List<StationEntry> autoMakeStations = new ArrayList<>();

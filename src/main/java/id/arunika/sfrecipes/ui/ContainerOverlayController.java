@@ -354,7 +354,7 @@ public final class ContainerOverlayController {
         int cTop = accessor.sfrecipes$getTopPos();
         int cW = accessor.sfrecipes$getImageWidth();
         if (AutoMakeController.isRunning()) {
-            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc: stop)", cW + 60);
+            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc: stop)", cW + 140);
             int half = font.width(line) / 2 + 4;
             int mid = cLeft + cW / 2;
             int y = Math.max(2, cTop - 14);
@@ -370,7 +370,7 @@ public final class ContainerOverlayController {
         stationBtnRect = new Rect(cLeft, btnY, cW, 14);
         boolean hov = stationBtnRect.contains(mouseX, mouseY);
         String lbl = marked == null ? "+ Mark for AutoMake"
-                : "AutoMake: " + AutoMakeStations.label(marked, index) + " (click: unmark)";
+                : "Unmark " + AutoMakeStations.label(marked, index);
         drawChestActionBtn(g, font, p, stationBtnRect, font.plainSubstrByWidth(lbl, cW - 6),
                 marked != null ? p.infoText() : p.textPrimary(), marked != null, hov, mouseX, mouseY);
     }

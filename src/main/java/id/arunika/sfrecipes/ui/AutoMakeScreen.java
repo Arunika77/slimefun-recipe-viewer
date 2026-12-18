@@ -25,7 +25,7 @@ import java.util.Map;
  * [automake-layar] Daftar mesin, barrel, dan peti yang dipakai AutoMake, pengaturan jeda, dan tombol mulai.
  */
 public final class AutoMakeScreen extends Screen {
-    private static final int WIDTH = 340;
+    private static final int WIDTH = 400;
     private static final int ROW = 22;
     private static final int LIST_TOP = 48;
 

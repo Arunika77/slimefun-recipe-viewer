@@ -194,4 +194,15 @@ public final class AutoMakeMath {
             return -1;
         }
     }
+
+    /**
+     * [automake-barrel] Fluffy Barrel hanya memperbarui "Items Stored" saat menunya dibuka orang, padahal slot
+     * hasil tetap diisi ulang dari isinya sesudah menu ditutup. Kalau angka status masih sama tetapi slot hasil
+     * bertambah, tambahannya sudah keluar dari isi dan tidak boleh dihitung dua kali.
+     *
+     * @return jumlah yang harus dikurangkan dari status + slot hasil
+     */
+    public static int hiddenPush(int seenStatus, int seenOut, int hidden, int status, int out) {
+        return status != seenStatus ? 0 : hidden + Math.max(0, out - seenOut);
+    }
 }

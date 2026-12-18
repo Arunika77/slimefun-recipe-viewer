@@ -29,6 +29,12 @@
 - **Auto-Detection & Completion:** Automatically records the `11×11` footprint when right-clicking an **Advanced Industrial Miner** (`7×7` for standard **Industrial Miner**) multiblock (`Blast Furnace + Chest + 2 upward Pistons + Diamond/Iron Blocks`) and switches status to **Done** upon Slimefun's completion chat message.
 - **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (`G`), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
+### AutoMake with Fast Machines (press `J`)
+- Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items.
+- Set a target in the Craft Planner, stand where every marked block is in reach, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
+- It checks materials and machines before using anything, waits when a machine is out of energy, and crafts the exact target amount. Close a menu or press `J` to stop.
+- **Action Delay** and **Item Delay** can be raised for busy servers.
+
 ### Built-In Addon Wikis
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
 - **Cultivation:** Crop breeding, cross-pollination, and propagation reference.

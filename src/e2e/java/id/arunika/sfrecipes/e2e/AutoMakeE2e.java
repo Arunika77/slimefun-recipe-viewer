@@ -35,7 +35,7 @@ import java.util.function.BooleanSupplier;
 /**
  * [automake-e2e] Uji AutoMake di Paper sungguhan: klien menaruh Fast Machine, Fluffy Barrel, peti, dan sumber
  * daya, menandainya lewat tombol di menu, lalu menjalankan AutoMake dan menghitung hasilnya.
- * Jalankan lewat tools/e2e (lihat docs/automake.md). Tidak ikut ke jar.
+ * Jalankan lewat src/e2e/uji_automake.py. Tidak ikut ke jar.
  */
 public final class AutoMakeE2e implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
@@ -47,6 +47,8 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private final List<Step> steps = new ArrayList<>();
     private int at = -1;
     private int ticks;
+    private int stopAt;
+    private int dustBefore;
     private int pass;
     private int fail;
     private Minecraft mc;
@@ -71,6 +73,12 @@ public final class AutoMakeE2e implements ClientModInitializer {
         if (at >= steps.size()) {
             return;
         }
+        if (stopAt > 0) {
+            if (--stopAt == 0) {
+                finish();
+            }
+            return;
+        }
         Step s = steps.get(at);
         ticks++;
         if (ticks < 0) {
@@ -83,8 +91,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
         }
         boolean ok = s.done().getAsBoolean();
         if (!ok && ticks > s.limit()) {
+            dump();
+            shot("automake_gagal");
             check(false, "langkah '" + s.name() + "' kehabisan waktu, status=" + AutoMakeController.statusText());
-            finish();
+            stopAt = 20; // beri waktu foto tersimpan
             return;
         }
         if (ok) {
@@ -107,8 +117,9 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("clear");
             cmd("fill -6 " + Y + " -1 6 " + (Y + 4) + " 6 air");
             cmd("fill -6 " + Y + " -1 6 " + (Y + 4) + " -1 stone");
-            cmd("tp 0.5 " + Y + " 2.6 180 0");
-        }, () -> ticks > 30, 60);
+            cmd("tp AutoTest 0.5 " + Y + " 2.6 180 0");
+            cmd("sf research AutoTest all");
+        }, () -> ticks > 100, 140);
 
         place("FM_FAST_SMELTERY", -3, 0);
         place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
@@ -139,7 +150,21 @@ public final class AutoMakeE2e implements ClientModInitializer {
                 cmd("sf give AutoTest " + dust + " 1000");
             }, () -> count(dust) >= 1000, 100);
             // [e2e-tombol] menandai lewat tombol yang sama dengan yang diklik pemain
-            openAt(-2 + i, 1, "isi barrel " + dust, () -> clickSlot(43), () -> count(dust) == 0 && ticks > 30);
+            openAt(-2 + i, 1, "isi barrel " + dust, () -> {
+            }, () -> {
+                // [e2e-barrel] isi <= 1 tumpukan langsung pindah ke slot hasil dan barrel kembali kosong,
+                // jadi diisi bertahap lewat slot masuk, bukan lewat Insert All
+                var menu = mc.player.containerMenu;
+                if (ticks % 2 == 0) {
+                    for (int k = menu.slots.size() - 36; k < menu.slots.size(); k++) {
+                        if (menu.getSlot(k).hasItem()) {
+                            mc.gameMode.handleContainerInput(menu.containerId, k, 0, ContainerInput.QUICK_MOVE, mc.player);
+                            break;
+                        }
+                    }
+                }
+                return count(dust) == 0 && ticks > 60 && !menu.getSlot(19).hasItem() && !menu.getSlot(20).hasItem();
+            });
             openAt(-2 + i, 1, "tandai barrel " + dust, this::clickMark, () -> ticks > 5);
         }
         for (int x : new int[]{-3, -2, -1, 1, 2}) {
@@ -184,13 +209,24 @@ public final class AutoMakeE2e implements ClientModInitializer {
         run("600 ingot", "TIN_INGOT", 600, () -> {
             cmd("clear");
             give("minecraft:dirt", 64 * 22);
+            dustBefore = stored("TIN_DUST"); // uji tanpa daya sudah mengambil satu tumpukan
         }, () -> !AutoMakeController.isRunning(), 20 * 240, () -> {
             check(AutoMakeController.lastRunSucceeded(), "600 Tin Ingot selesai: " + AutoMakeController.statusText());
             int total = count("TIN_INGOT") + chest("TIN_INGOT");
             check(total == 600, "Tin Ingot tepat 600 (" + total + ", di peti penyangga " + chest("TIN_INGOT") + ")");
-            check(stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST") == 400, "Tin Dust tersisa tepat 400 ("
+            check(stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST") == dustBefore - 600, "Tin Dust terpakai tepat 600 dari " + dustBefore + " (sisa "
                     + (stored("TIN_DUST") + count("TIN_DUST") + chest("TIN_DUST")) + ")");
+            check(dustBefore == 1000 - 64, "catatan barrel sesudah dibuka ulang tepat 936 (" + dustBefore + ")");
             check(count("minecraft:dirt") == 64 * 22, "barang lain di inventori tidak disentuh");
+        });
+        // --- target yang juga bahan target lain: yang sudah jadi tidak boleh dimakan
+        run("dua target", "COPPER_INGOT", 5, () -> {
+            cmd("clear");
+            cmd("sf give AutoTest COPPER_INGOT 2");
+        }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "dua target selesai: " + AutoMakeController.statusText());
+            check(count("BRONZE_INGOT") == 3, "Bronze tepat 3 (" + count("BRONZE_INGOT") + ")");
+            check(count("COPPER_INGOT") == 7, "Copper tepat 2 lama + 5 baru (" + count("COPPER_INGOT") + ")");
         });
         add("foto layar", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
             if (ticks == 20) {
@@ -234,7 +270,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }
         }, () -> mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks > 15, 100);
-        add(name, inside, done, 200);
+        add(name, inside, done, 600);
         add("tutup " + name, () -> mc.player.closeContainer(), () -> ticks > 5, 20);
     }
 
@@ -243,6 +279,9 @@ public final class AutoMakeE2e implements ClientModInitializer {
             prepare.run();
             PlannerState.clearPlan(cfg, false);
             PlannerState.setTarget(cfg, key, qty, false);
+            if (name.equals("dua target")) {
+                PlannerState.addTarget(cfg, "BRONZE_INGOT", 3, false);
+            }
         }, () -> ticks > 30, 60);
         add("jalankan " + name, () -> AutoMakeController.start(mc, cfg), () -> {
             if (mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks % 100 == 60) {
@@ -333,6 +372,19 @@ public final class AutoMakeE2e implements ClientModInitializer {
         } else {
             fail++;
             LOG.error("[e2e] FAIL {}", what);
+        }
+    }
+
+    private void dump() {
+        var menu = mc.player.containerMenu;
+        String title = mc.gui.screen() == null ? "-" : mc.gui.screen().getTitle().getString();
+        LOG.info("[e2e] menu '{}' slot={} kursor={}", title, menu.slots.size(), menu.getCarried());
+        for (int i = 0; i < menu.slots.size(); i++) {
+            ItemStack st = menu.getSlot(i).getItem();
+            if (!st.isEmpty() && !st.getHoverName().getString().isBlank()) {
+                LOG.info("[e2e]   {}: {}x {} [{}]", i, st.getCount(), st.getHoverName().getString(),
+                        SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(st));
+            }
         }
     }
 

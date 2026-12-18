@@ -139,7 +139,10 @@ public final class AutoMakeStations {
             key = stacks.identifyStack(menu.getSlot(BARREL_DISPLAY).getItem());
         }
         e.type = key;
-        e.stored = key == null ? 0 : stored + out;
+        e.hiddenPush = AutoMakeMath.hiddenPush(e.seenStatus, e.seenOut, e.hiddenPush, stored, out);
+        e.seenStatus = stored;
+        e.seenOut = out;
+        e.stored = key == null ? 0 : Math.max(out, stored + out - e.hiddenPush);
         e.lastSyncMs = System.currentTimeMillis();
         return true;
     }
