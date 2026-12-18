@@ -570,9 +570,19 @@ public final class AutoMakeController {
             return; // jongkok sambil memegang blok berarti menaruh blok, bukan membuka menu
         }
         client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
-        client.player.swing(InteractionHand.MAIN_HAND);
+        swing(client);
         phase = Phase.WAIT_SCREEN;
         ticks = 0;
+    }
+
+    /** [automake-26.3] swing(hand) hanya ada di 26.2; di 26.3 ayunan ini cuma animasi lokal, jadi boleh dilewati. */
+    private static void swing(Minecraft client) {
+        try {
+            net.minecraft.world.entity.LivingEntity.class.getMethod("swing", InteractionHand.class)
+                    .invoke(client.player, InteractionHand.MAIN_HAND);
+        } catch (ReflectiveOperationException ignored) {
+            // 26.3
+        }
     }
 
     private static void waitScreen(Minecraft client, ViewerConfig cfg) {

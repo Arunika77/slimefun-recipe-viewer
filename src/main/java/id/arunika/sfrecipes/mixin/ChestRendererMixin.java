@@ -4,21 +4,18 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.render.TintedModelSubmit;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.Model;
 import net.minecraft.client.model.object.chest.ChestModel;
 import net.minecraft.client.renderer.MultiblockChestResources;
-import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.blockentity.state.ChestRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-import java.lang.reflect.Method;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -47,49 +44,6 @@ public abstract class ChestRendererMixin {
     @Final
     private MultiblockChestResources<ChestModel> models;
 
-    @Unique
-    private static volatile boolean sfrecipes$submitChecked = false;
-    @Unique
-    private static Method sfrecipes$submitModel8 = null; // MC 26.2: (Model, S, PoseStack, RenderType, int, int, int, CrumblingOverlay)
-    @Unique
-    private static Method sfrecipes$submitModel7 = null; // MC 26.3: (Model, S, PoseStack, RenderType, int, int, int)
-    @Unique
-    private static Method sfrecipes$submitCrumble8 = null; // MC 26.3: (Model, S, PoseStack, RenderType, int, int, int, CrumblingOverlay)
-
-    @Unique
-    private static void sfrecipes$ensureSubmitMethods() {
-        if (sfrecipes$submitChecked) {
-            return;
-        }
-        try {
-            sfrecipes$submitModel8 = OrderedSubmitNodeCollector.class.getMethod(
-                    "submitModel",
-                    Model.class, Object.class, PoseStack.class, RenderType.class,
-                    int.class, int.class, int.class, ModelFeatureRenderer.CrumblingOverlay.class);
-        } catch (NoSuchMethodException ignored) {
-            sfrecipes$submitModel8 = null;
-        }
-        if (sfrecipes$submitModel8 == null) {
-            try {
-                sfrecipes$submitModel7 = OrderedSubmitNodeCollector.class.getMethod(
-                        "submitModel",
-                        Model.class, Object.class, PoseStack.class, RenderType.class,
-                        int.class, int.class, int.class);
-            } catch (NoSuchMethodException ignored) {
-                sfrecipes$submitModel7 = null;
-            }
-            try {
-                sfrecipes$submitCrumble8 = OrderedSubmitNodeCollector.class.getMethod(
-                        "submitCrumblingOverlay",
-                        Model.class, Object.class, PoseStack.class, RenderType.class,
-                        int.class, int.class, int.class, ModelFeatureRenderer.CrumblingOverlay.class);
-            } catch (NoSuchMethodException ignored) {
-                sfrecipes$submitCrumble8 = null;
-            }
-        }
-        sfrecipes$submitChecked = true;
-    }
-
     @Inject(
             method = "submit(Lnet/minecraft/client/renderer/blockentity/state/ChestRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At("HEAD"),
@@ -110,8 +64,7 @@ public abstract class ChestRendererMixin {
             return;
         }
 
-        sfrecipes$ensureSubmitMethods();
-        if (sfrecipes$submitModel8 == null && sfrecipes$submitModel7 == null) {
+        if (!TintedModelSubmit.available()) {
             return;
         }
 
@@ -129,20 +82,10 @@ public abstract class ChestRendererMixin {
         RenderType rt = model.renderType(tex);
 
         try {
-            if (sfrecipes$submitModel8 != null) {
-                sfrecipes$submitModel8.invoke(
-                        collector, model, open, poseStack, rt,
-                        state.lightCoords, OverlayTexture.NO_OVERLAY, chestColor.worldTintArgb(), state.breakProgress);
-            } else {
-                sfrecipes$submitModel7.invoke(
-                        collector, model, open, poseStack, rt,
-                        state.lightCoords, OverlayTexture.NO_OVERLAY, chestColor.worldTintArgb());
-                if (state.breakProgress != null && sfrecipes$submitCrumble8 != null) {
-                    sfrecipes$submitCrumble8.invoke(
-                            collector.order(1), model, open, poseStack, rt,
-                            state.lightCoords, OverlayTexture.NO_OVERLAY, -1, state.breakProgress);
-                }
-            }
+            TintedModelSubmit.submit(collector, model, open, poseStack, rt,
+                    state.lightCoords, OverlayTexture.NO_OVERLAY, chestColor.worldTintArgb(), state.breakProgress);
+            TintedModelSubmit.submitCrumbling(collector.order(1), model, open, poseStack, rt,
+                    state.lightCoords, OverlayTexture.NO_OVERLAY, state.breakProgress);
             ci.cancel();
         } catch (Throwable ignored) {
             // Fall back cleanly to vanilla rendering if an unsupported collector variant occurs

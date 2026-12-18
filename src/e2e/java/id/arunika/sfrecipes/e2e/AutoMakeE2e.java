@@ -121,6 +121,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("sf research AutoTest all");
         }, () -> ticks > 100, 140);
 
+        if ("warna".equals(System.getenv("SFR_E2E"))) {
+            colorScript();
+            return;
+        }
         place("FM_FAST_SMELTERY", -3, 0);
         place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
         place("FM_FAST_GRIND_STONE", -1, 0);
@@ -281,6 +285,30 @@ public final class AutoMakeE2e implements ClientModInitializer {
     }
 
     // ------------------------------------------------------------------ alat bantu
+
+    /** [e2e-warna] Mode singkat (SFR_E2E=warna): peti merah, biru, dan polos berjajar, lalu difoto. */
+    private void colorScript() {
+        add("peti berwarna", () -> {
+            cmd("setblock -2 " + Y + " 0 chest[facing=south,type=right]");
+            cmd("setblock -1 " + Y + " 0 chest[facing=south,type=left]");
+            cmd("setblock 1 " + Y + " 0 chest[facing=south]");
+            cmd("setblock 3 " + Y + " 0 chest[facing=south]");
+            cmd("tp AutoTest 0.5 " + Y + " 4.6 180 15");
+        }, () -> ticks > 30, 60);
+        add("warnai", () -> {
+            track(-2, 0, false);
+            track(1, 0, false);
+            TrackedChestState.setEntryColor(cfg, cfg.trackedChests.get(0), id.arunika.sfrecipes.data.ChestColor.RED, false);
+            TrackedChestState.setEntryColor(cfg, cfg.trackedChests.get(1), id.arunika.sfrecipes.data.ChestColor.BLUE, false);
+            check(cfg.trackedChests.get(0).hasPair, "peti ganda terbaca sebagai pasangan");
+        }, () -> {
+            if (ticks == 40) {
+                shot("peti_warna");
+            }
+            return ticks > 60;
+        }, 80);
+        add("selesai", this::finish, () -> true, 5);
+    }
 
     private void add(String name, Runnable start, BooleanSupplier done, int limit) {
         steps.add(new Step(name, start, done, limit));
