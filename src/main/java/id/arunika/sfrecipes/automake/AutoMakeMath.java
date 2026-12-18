@@ -98,7 +98,10 @@ public final class AutoMakeMath {
 
     /**
      * [automake-putaran] Jumlah craft terbesar untuk satu putaran: dibatasi kebutuhan, stok, 512 per klik,
-     * dan jumlah slot yang bisa dibawa. Satu slot tambahan per bahan disisakan untuk tumpukan yang tidak pas.
+     * dan jumlah slot yang bisa dibawa. Satu slot tambahan per bahan disisakan untuk tumpukan yang tidak pas;
+     * sisa itu tetap ada sesudah craft, jadi hasil dan sisa bahan harus muat BERSAMAAN di inventori.
+     *
+     * @param held bahan yang sudah ada di inventori; kelebihannya juga memakan tempat
      */
     public static int roundSize(
             int wanted,
@@ -107,7 +110,8 @@ public final class AutoMakeMath {
             Map<String, Integer> maxStack,
             int outputPerCraft,
             int outputMaxStack,
-            int usableSlots
+            int usableSlots,
+            Map<String, Integer> held
     ) {
         int high = Math.min(Math.min(wanted, stockCrafts), MAX_CRAFTS_PER_CLICK);
         int carry = Math.min(usableSlots, MACHINE_INPUT_SLOTS);
@@ -115,9 +119,15 @@ public final class AutoMakeMath {
         while (low < high) {
             int mid = (low + high + 1) >>> 1;
             int in = ingredientStacks(mid, perCraft, maxStack) + perCraft.size();
+            int surplus = 0;
+            for (Map.Entry<String, Integer> e : perCraft.entrySet()) {
+                int stack = Math.max(1, maxStack.getOrDefault(e.getKey(), 64));
+                long extra = Math.max(0, held.getOrDefault(e.getKey(), 0) - (long) mid * e.getValue());
+                surplus += (int) ((extra + stack - 1) / stack);
+            }
             long outItems = (long) mid * Math.max(1, outputPerCraft);
             long out = (outItems + Math.max(1, outputMaxStack) - 1) / Math.max(1, outputMaxStack);
-            if (in <= carry && out <= carry) {
+            if (in <= carry && in + surplus <= usableSlots && out + perCraft.size() + surplus <= usableSlots) {
                 low = mid;
             } else {
                 high = mid - 1;
@@ -204,6 +214,11 @@ public final class AutoMakeMath {
      */
     public static int hiddenPush(int seenStatus, int seenOut, int hidden, int status, int out) {
         return status != seenStatus ? 0 : hidden + Math.max(0, out - seenOut);
+    }
+
+    /** Koreksi supaya status + slot hasil yang sedang terlihat sama dengan isi yang sudah diketahui. */
+    public static int hiddenFor(int status, int out, int stored) {
+        return status + out - stored;
     }
 
     /** [automake-pindai] Barrel perlu dibuka kalau isinya dipakai, atau tercatat kosong dan mungkin sudah diisi. */

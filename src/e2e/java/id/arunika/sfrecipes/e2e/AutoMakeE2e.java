@@ -49,6 +49,8 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private int ticks;
     private int stopAt;
     private int dustBefore;
+    private int bronzeBefore;
+    private int copperBefore;
     private int pass;
     private int fail;
     private Minecraft mc;
@@ -125,6 +127,18 @@ public final class AutoMakeE2e implements ClientModInitializer {
             colorScript();
             return;
         }
+        if ("penuh".equals(System.getenv("SFR_E2E"))) { // mode singkat, hanya skenario Optic Cable
+            place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
+            place("ENERGY_REGULATOR", 0, 0);
+            place("IE_INFINITY_PANEL", 3, 0);
+            openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+            add("penyangga", () -> cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]"), () -> ticks > 20, 40);
+            add("catat penyangga", () -> track(-3, 1, true), () -> ticks > 5, 20);
+            crowdedScript(10, 100);
+            crowdedScript(25, 50);
+            add("selesai", this::finish, () -> true, 5);
+            return;
+        }
         place("FM_FAST_SMELTERY", -3, 0);
         place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
         place("FM_FAST_GRIND_STONE", -1, 0);
@@ -187,8 +201,9 @@ public final class AutoMakeE2e implements ClientModInitializer {
                     + AutoMakeController.scannedPlaces() + ")");
             check(count("SMG_GENERATOR_SAND_X8") == 1, "hasil tepat 1 (" + count("SMG_GENERATOR_SAND_X8") + ")");
             check(count("BILLON_INGOT") == 0 && count("DURALUMIN_INGOT") == 0, "bahan antara habis terpakai");
-            check(stored("SILVER_DUST") + count("SILVER_DUST") == 1000 - 64, "Silver Dust terpakai tepat 64 (sisa "
-                    + (stored("SILVER_DUST") + count("SILVER_DUST")) + ")");
+            int silver = stored("SILVER_DUST") + count("SILVER_DUST") + chest("SILVER_DUST");
+            check(silver == 1000 - 64, "Silver Dust terpakai tepat 64 (sisa " + silver + ": barrel " + stored("SILVER_DUST")
+                    + ", inventori " + count("SILVER_DUST") + ", peti " + chest("SILVER_DUST") + ")");
         });
 
         // --- lebih dari 512 craft, inventori sesak, jumlah harus tepat
@@ -211,11 +226,16 @@ public final class AutoMakeE2e implements ClientModInitializer {
         run("dua target", "COPPER_INGOT", 5, () -> {
             cmd("clear");
             cmd("sf give AutoTest COPPER_INGOT 2");
+            bronzeBefore = chest("BRONZE_INGOT");
+            copperBefore = chest("COPPER_INGOT");
         }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
             check(AutoMakeController.lastRunSucceeded(), "dua target selesai: " + AutoMakeController.statusText());
-            check(count("BRONZE_INGOT") == 3, "Bronze tepat 3 (" + count("BRONZE_INGOT") + ")");
-            check(count("COPPER_INGOT") == 7, "Copper tepat 2 lama + 5 baru (" + count("COPPER_INGOT") + ")");
+            int bronze = count("BRONZE_INGOT") + chest("BRONZE_INGOT") - bronzeBefore;
+            int copper = count("COPPER_INGOT") + chest("COPPER_INGOT") - copperBefore;
+            check(bronze == 3, "Bronze tepat 3 (" + bronze + ")");
+            check(copper == 7, "Copper tepat 2 lama + 5 baru (" + copper + ")");
         });
+        crowdedScript(25, 50);
         // --- [e2e-jalan] barrel 20 blok dari mesin, di balik tembok dan undakan
         add("siapkan lahan jauh", () -> {
             cmd("setblock 20 " + Y + " -1 stone");
@@ -285,6 +305,40 @@ public final class AutoMakeE2e implements ClientModInitializer {
     }
 
     // ------------------------------------------------------------------ alat bantu
+
+    /**
+     * @param junk tumpukan tanah yang memenuhi inventori; 25 membuat isi mesin (10 tumpukan) tidak muat sekaligus
+     */
+    private void crowdedScript(int junk, int crafts) {
+        // --- [e2e-penuh] kejadian di server: hasil 16 per craft, inventori sesak, sebagian bahan tertinggal di mesin
+        add("kaca untuk mesin", () -> {
+            cmd("clear");
+            cmd("setblock -3 " + (Y + 1) + " 0 air");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 640");
+        }, () -> count("NTW_OPTIC_GLASS") >= 640, 100);
+        openAt(-2, 0, "titip bahan di mesin", () -> { }, this::moveAll);
+        run("penuh " + junk, "NTW_OPTIC_CABLE", crafts * 16, () -> {
+            give("minecraft:dirt", 64 * junk);
+            cmd("sf give AutoTest COPPER_WIRE 256");
+            cmd("sf give AutoTest NTW_SYNTHETIC_EMERALD_SHARD 128");
+        }, () -> !AutoMakeController.isRunning(), 20 * 180, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == crafts,
+                    "Optic Cable dengan inventori sesak: " + AutoMakeController.statusText());
+            int cable = count("NTW_OPTIC_CABLE") + chest("NTW_OPTIC_CABLE");
+            check(cable == crafts * 16, "Optic Cable tepat " + crafts * 16 + " (" + cable + ", di penyangga " + chest("NTW_OPTIC_CABLE") + ")");
+            int glass = count("NTW_OPTIC_GLASS") + chest("NTW_OPTIC_GLASS");
+            int wire = count("COPPER_WIRE") + chest("COPPER_WIRE");
+            int shard = count("NTW_SYNTHETIC_EMERALD_SHARD") + chest("NTW_SYNTHETIC_EMERALD_SHARD");
+            check(glass == 640 - 6 * crafts && wire == 256 - 2 * crafts && shard == 128 - crafts, "sisa bahan kembali semua (" + glass + ", " + wire + ", " + shard + ")");
+            check(count("minecraft:dirt") == 64 * junk, "barang lain tidak ikut disimpan");
+        });
+        add("kosongkan penyangga", () -> {
+            cmd("clear");
+            cmd("setblock -3 " + (Y + 1) + " 0 air");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+        }, () -> ticks > 10, 20);
+    }
 
     /** [e2e-warna] Mode singkat (SFR_E2E=warna): peti merah, biru, dan polos berjajar, lalu difoto. */
     private void colorScript() {
@@ -362,6 +416,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             BlockHitResult hit = AutoMakeStations.visibleHit(mc, pos);
             check(hit != null, "blok " + pos.toShortString() + " terlihat");
             if (hit != null) {
+                AutoMakeStations.freeHand(mc);
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }
         }, () -> mc.gui.screen() instanceof AbstractContainerScreen<?> && ticks > 15, 100);

@@ -147,6 +147,15 @@ public final class AutoMakeStations {
         return true;
     }
 
+    /**
+     * [automake-barrel] Sesudah mengambil sendiri, isi sebenarnya diketahui pasti. Slot hasil bisa sudah terisi lagi
+     * sebelum angka status diperbarui, sehingga membaca menu saja membuat yang diambil seolah tidak berkurang.
+     */
+    static void settleBarrel(StationEntry e, int expected) {
+        e.stored = Math.max(0, expected);
+        e.hiddenPush = AutoMakeMath.hiddenFor(e.seenStatus, e.seenOut, e.stored);
+    }
+
     public static String label(StationEntry e, RecipeIndex index) {
         if (KIND_MACHINE.equals(e.kind)) {
             return AutoMakeMath.machineName(e.type);
@@ -185,5 +194,51 @@ public final class AutoMakeStations {
             }
         }
         return null;
+    }
+
+    /**
+     * [automake-tangan] Bahan Slimefun berbentuk blok (mis. Optic Glass) tidak boleh ditaruh, dan Slimefun membatalkan
+     * klik kanannya, sehingga menu blok yang dituju tidak terbuka. Pindahkan dari tangan sebelum mengklik.
+     */
+    public static void freeHand(Minecraft client) {
+        var inv = client.player.getInventory();
+        if (!blocksClick(client.player.getMainHandItem())) {
+            return;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                inv.setSelectedSlot(i);
+                return;
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            if (!blocksClick(inv.getItem(i))) {
+                inv.setSelectedSlot(i);
+                return;
+            }
+        }
+        // seluruh hotbar berisi bahan seperti itu: tukar dengan slot kosong, kalau tidak ada dengan barang lain
+        int swap = -1;
+        for (int i = 9; i < 36; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                swap = i;
+                break;
+            }
+            if (swap < 0 && !blocksClick(inv.getItem(i))) {
+                swap = i;
+            }
+        }
+        if (swap >= 0 && client.player.containerMenu == client.player.inventoryMenu) {
+            client.gameMode.handleContainerInput(client.player.inventoryMenu.containerId, swap, inv.getSelectedSlot(),
+                    net.minecraft.world.inventory.ContainerInput.SWAP, client.player);
+        }
+    }
+
+    private static boolean blocksClick(net.minecraft.world.item.ItemStack st) {
+        if (st.isEmpty() || !(st.getItem() instanceof net.minecraft.world.item.BlockItem)) {
+            return false;
+        }
+        String key = id.arunika.sfrecipes.SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(st);
+        return key != null && !key.startsWith("minecraft:");
     }
 }

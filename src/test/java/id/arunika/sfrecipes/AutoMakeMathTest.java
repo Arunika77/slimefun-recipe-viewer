@@ -47,16 +47,30 @@ class AutoMakeMathTest {
     void roundFitsInventoryAndEnergy() {
         Map<String, Integer> per = Map.of("A", 1, "B", 4);
         Map<String, Integer> stack = Map.of("A", 64, "B", 64);
-        assertEquals(512, AutoMakeMath.roundSize(5000, 5000, Map.of("A", 1), stack, 1, 64, 36));
-        int n = AutoMakeMath.roundSize(5000, 5000, per, stack, 1, 64, 20);
+        assertEquals(512, AutoMakeMath.roundSize(5000, 5000, Map.of("A", 1), stack, 1, 64, 36, Map.of()));
+        int n = AutoMakeMath.roundSize(5000, 5000, per, stack, 1, 64, 20, Map.of());
         assertTrue(n > 0 && AutoMakeMath.ingredientStacks(n, per, stack) + 2 <= 20);
-        assertEquals(10, AutoMakeMath.roundSize(10, 99, per, stack, 1, 64, 36));
-        assertEquals(3, AutoMakeMath.roundSize(10, 3, per, stack, 1, 64, 36));
+        assertEquals(10, AutoMakeMath.roundSize(10, 99, per, stack, 1, 64, 36, Map.of()));
+        assertEquals(3, AutoMakeMath.roundSize(10, 3, per, stack, 1, 64, 36, Map.of()));
         // hasil yang tidak bisa ditumpuk dibatasi jumlah slot
-        assertEquals(20, AutoMakeMath.roundSize(500, 500, Map.of("A", 1), stack, 1, 1, 20));
+        assertEquals(19, AutoMakeMath.roundSize(500, 500, Map.of("A", 1), stack, 1, 1, 20, Map.of()));
         // inventori hampir penuh: tetap bisa satu craft, tidak bisa kalau bahannya sendiri tidak muat
-        assertEquals(1, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 2));
-        assertEquals(0, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 1));
+        assertEquals(1, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 2, Map.of()));
+        assertEquals(0, AutoMakeMath.roundSize(10, 10, per, stack, 1, 64, 1, Map.of()));
+    }
+
+    @Test
+    void leavesRoomForLeftoversNextToTheOutput() {
+        // kejadian nyata: 19 slot, 16 hasil per craft; dulu 76 craft = tepat 19 tumpukan lalu macet
+        Map<String, Integer> cable = Map.of("GLASS", 6, "WIRE", 2, "SHARD", 1);
+        for (int slots : new int[]{19, 26, 36}) {
+            int n = AutoMakeMath.roundSize(199, 199, cable, Map.of(), 16, 64, slots, Map.of());
+            assertTrue(n > 0 && (n * 16 + 63) / 64 + 3 <= slots, slots + " slot: " + n);
+        }
+        // bahan berlebih yang sudah dibawa juga memakan tempat
+        int plain = AutoMakeMath.roundSize(199, 199, cable, Map.of(), 16, 64, 26, Map.of());
+        int heavy = AutoMakeMath.roundSize(199, 199, cable, Map.of(), 16, 64, 26, Map.of("WIRE", 64 * 12));
+        assertTrue(heavy < plain, heavy + " < " + plain);
     }
 
     @Test
@@ -78,6 +92,15 @@ class AutoMakeMathTest {
         assertEquals(64, AutoMakeMath.hiddenPush(872, 128, hidden, 872, 128));
         // status diperbarui server: koreksi hilang
         assertEquals(0, AutoMakeMath.hiddenPush(872, 128, hidden, 744, 128));
+    }
+
+    @Test
+    void takingWhileTheBarrelRefillsIsStillCounted() {
+        // kejadian di uji: isi 936 (status basi 872), diambil 64, slot terisi lagi sebelum status diperbarui
+        assertEquals(936, 872 + 128 - AutoMakeMath.hiddenPush(872, 128, 64, 872, 128), "membaca menu saja: salah 64");
+        int hidden = AutoMakeMath.hiddenFor(872, 128, 936 - 64);
+        assertEquals(872, 872 + 128 - AutoMakeMath.hiddenPush(872, 128, hidden, 872, 128));
+        assertEquals(872, 744 + 128 - AutoMakeMath.hiddenPush(872, 128, hidden, 744, 128));
     }
 
     @Test

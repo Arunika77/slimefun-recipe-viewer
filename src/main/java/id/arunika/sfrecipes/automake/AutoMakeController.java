@@ -62,7 +62,7 @@ public final class AutoMakeController {
 
     private enum Phase { IDLE, PLAN, AIM, WALK, OPEN, WAIT_SCREEN, OPERATE, CLOSE }
 
-    private enum Kind { SCAN, WITHDRAW, DEPOSIT, MACHINE }
+    private enum Kind { SCAN, WITHDRAW, DEPOSIT, MACHINE, CLEAR }
 
     private enum Sub { CLEAR, LOAD, SELECT, SELECTED, CRAFT, CONFIRM, UNLOAD }
 
@@ -109,6 +109,15 @@ public final class AutoMakeController {
     private static int totalCrafts;
     private static boolean checkedMaterials;
     private static boolean depositTried;
+    /** [automake-sisa] Mesin yang masih berisi sisa bahan dan harus dikosongkan sebelum langkah berikutnya. */
+    private static final Deque<Place> toClear = new ArrayDeque<>();
+    private static boolean machinesChecked;
+    /** Simpan semua barang rencana ke penyangga dulu, karena sesuatu tidak muat di inventori. */
+    private static boolean storeAll;
+    private static int roomTries;
+    /** Isi barrel dan inventori saat menu dibuka, -1 kalau belum dicatat. */
+    private static int barrelBefore = -1;
+    private static int heldBefore;
     private static final Set<Place> fullBuffers = new HashSet<>();
     private static Set<String> planKeys = Set.of();
     /**
@@ -177,6 +186,10 @@ public final class AutoMakeController {
         reserved.clear();
         reservedInitial = false;
         toScan.clear();
+        toClear.clear();
+        machinesChecked = false;
+        storeAll = false;
+        roomTries = 0;
         fullBuffers.clear();
         blocked.clear();
         skipped.clear();
@@ -294,6 +307,19 @@ public final class AutoMakeController {
             begin(new Operation(Kind.SCAN, next, null, 0));
             return;
         }
+        if (storeAll) {
+            storeAll = false;
+            Place buffer = bufferFor(client, cfg);
+            if (buffer != null && hasDepositable(client, stacks, Set.of())) {
+                depositKeep = Set.of();
+                begin(new Operation(Kind.DEPOSIT, buffer, null, 0));
+                return;
+            }
+        }
+        if (!toClear.isEmpty()) {
+            begin(new Operation(Kind.CLEAR, toClear.poll(), null, 0));
+            return;
+        }
         if (job != null) {
             gather(client, cfg, index, stacks);
             return;
@@ -344,6 +370,23 @@ public final class AutoMakeController {
                     : "Done: all targets are ready (" + totalCrafts + " crafts)");
             return;
         }
+        if (!machinesChecked) {
+            // [automake-sisa] bahan yang tertinggal di mesin belum terhitung sebagai stok, jadi diambil dulu
+            machinesChecked = true;
+            Set<String> types = new LinkedHashSet<>();
+            pending.forEach(s -> types.add(s.recipeType()));
+            for (String type : types) {
+                StationEntry m = machineFor(client, cfg, type);
+                if (m != null) {
+                    toClear.add(new Place(m, null));
+                }
+            }
+            if (!toClear.isEmpty()) {
+                reservedInitial = false;
+                setStatus("Checking the machines for leftovers");
+                return;
+            }
+        }
         if (!checkedMaterials) {
             // [automake-cek] jangan mulai memakan bahan kalau rencananya belum bisa selesai
             if (!missing.isEmpty()) {
@@ -383,7 +426,8 @@ public final class AutoMakeController {
                 continue;
             }
             int usable = usableSlots(client, stacks, per.keySet());
-            if (usable < 12 && !depositTried) {
+            // [automake-simpan] kosongkan inventori sesudah tiap putaran, supaya putaran berikutnya tetap besar
+            if (!depositTried && (totalCrafts > 0 || usable < 12)) {
                 depositTried = true;
                 Place buffer = bufferFor(client, cfg);
                 if (buffer != null && hasDepositable(client, stacks, per.keySet())) {
@@ -396,7 +440,7 @@ public final class AutoMakeController {
             Map<String, Integer> maxStack = new LinkedHashMap<>();
             per.keySet().forEach(k -> maxStack.put(k, maxStackOf(k, stacks)));
             int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack,
-                    Math.max(1, s.recipe().output().count()), maxStackOf(s.itemKey(), stacks), usable);
+                    Math.max(1, s.recipe().output().count()), maxStackOf(s.itemKey(), stacks), usable, inv);
             if (crafts <= 0) {
                 finish(client, false, "Inventory is too full: free some slots or turn on a buffer chest");
                 return;
@@ -468,6 +512,7 @@ public final class AutoMakeController {
 
     private static void begin(Operation next) {
         op = next;
+        barrelBefore = -1;
         openTries = 0;
         walkTries = 0;
         phase = Phase.AIM;
@@ -569,6 +614,7 @@ public final class AutoMakeController {
         if (client.player.isShiftKeyDown()) {
             return; // jongkok sambil memegang blok berarti menaruh blok, bukan membuka menu
         }
+        AutoMakeStations.freeHand(client);
         client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
         swing(client);
         phase = Phase.WAIT_SCREEN;
@@ -643,6 +689,7 @@ public final class AutoMakeController {
             }
             case WITHDRAW -> withdraw(client, cfg, stacks, menu);
             case DEPOSIT -> deposit(client, cfg, stacks, menu);
+            case CLEAR -> clear(client, cfg, stacks, menu);
             case MACHINE -> machine(client, cfg, index, stacks, menu);
         }
     }
@@ -661,9 +708,19 @@ public final class AutoMakeController {
     }
 
     private static void withdraw(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
-        int missing = op.need() - inventoryCounts(client, stacks).getOrDefault(op.key(), 0);
+        int held = inventoryCounts(client, stacks).getOrDefault(op.key(), 0);
+        StationEntry barrel = op.place().station();
+        if (barrel != null && barrelBefore < 0 && AutoMakeStations.syncBarrel(barrel, menu, stacks)) {
+            barrelBefore = barrel.stored;
+            heldBefore = held;
+        }
+        int missing = op.need() - held;
         if (missing <= 0) {
             sync(client, cfg, stacks, menu);
+            if (barrel != null && barrelBefore >= 0) {
+                AutoMakeStations.settleBarrel(barrel, barrelBefore - (held - heldBefore));
+                cfg.saveDefault();
+            }
             phase = Phase.CLOSE;
             return;
         }
@@ -682,8 +739,12 @@ public final class AutoMakeController {
         if (slot >= 0) {
             if (!quickMove(client, menu, slot, cfg)) {
                 sync(client, cfg, stacks, menu);
-                finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+                if (!makeRoom(client, cfg, stacks)) {
+                    finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+                }
+                return;
             }
+            fullBuffers.remove(op.place()); // ada tempat lagi di peti ini
             ticks = 0;
             return;
         }
@@ -708,11 +769,49 @@ public final class AutoMakeController {
             }
             fullBuffers.add(op.place());
             depositTried = false; // coba peti penyangga lain kalau ada
+            storeAll = depositKeep.isEmpty();
             break;
         }
         setStatus("Storing finished items");
         sync(client, cfg, stacks, menu);
         phase = Phase.CLOSE;
+    }
+
+    /** [automake-sisa] Pindahkan semua isi slot bahan mesin ke inventori. */
+    private static void clear(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        for (int i = 0; i < INPUTS; i++) {
+            if (menu.getSlot(i).hasItem()) {
+                if (!quickMove(client, menu, i, cfg)) {
+                    leaveInMachine(client, cfg, stacks);
+                }
+                return;
+            }
+        }
+        resetStuck();
+        phase = Phase.CLOSE;
+    }
+
+    /** Isi mesin tidak muat di inventori: simpan ke penyangga, lalu kembali mengambil sisanya. */
+    private static void leaveInMachine(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks) {
+        Place machine = op.place();
+        if (makeRoom(client, cfg, stacks)) {
+            toClear.addFirst(machine);
+        } else {
+            finish(client, false, "Inventory is full: some items are still in the "
+                    + AutoMakeMath.machineName(machine.station().type));
+        }
+    }
+
+    /** False kalau tidak ada penyangga, tidak ada yang bisa disimpan, atau sudah dicoba berkali-kali. */
+    private static boolean makeRoom(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks) {
+        if (++roomTries > 6 || bufferFor(client, cfg) == null || !hasDepositable(client, stacks, Set.of())) {
+            return false;
+        }
+        LOG.info("[automake] inventori penuh, simpan ke penyangga dulu");
+        job = null;
+        storeAll = true;
+        phase = Phase.CLOSE;
+        return true;
     }
 
     private static void machine(Minecraft client, ViewerConfig cfg, RecipeIndex index,
@@ -722,8 +821,8 @@ public final class AutoMakeController {
                 for (int i = 0; i < INPUTS; i++) {
                     if (menu.getSlot(i).hasItem()) {
                         if (!quickMove(client, menu, i, cfg)) {
-                            finish(client, false, "Inventory is full: some items are still in the "
-                                    + AutoMakeMath.machineName(job.machine().type));
+                            depositTried = false;
+                            leaveInMachine(client, cfg, stacks);
                         }
                         return;
                     }
@@ -736,6 +835,7 @@ public final class AutoMakeController {
                 depositTried = false;
                 if (craftsDone > 0) {
                     failures = 0;
+                    roomTries = 0;
                 }
                 job = null;
                 phase = Phase.CLOSE;
