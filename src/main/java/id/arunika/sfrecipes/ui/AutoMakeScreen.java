@@ -56,7 +56,8 @@ public final class AutoMakeScreen extends Screen {
                     AutoMakeController.canWalkTo(this.minecraft, config, e), e, null));
         }
         for (TrackedChestEntry e : TrackedChestState.entriesForServer(config, server)) {
-            rows.add(new Row((e.label != null ? e.label : "Chest") + " (" + e.x + ", " + e.y + ", " + e.z + ")",
+            var color = TrackedChestState.getEntryColor(e); // warna lebih mudah dikenali daripada koordinat
+            rows.add(new Row((color != null ? color.displayName() + " " : "") + (e.label != null ? e.label : "Chest") + " (" + e.x + ", " + e.y + ", " + e.z + ")",
                     e.enabled && AutoMakeController.inReach(this.minecraft, e),
                     e.enabled && AutoMakeController.canWalkTo(this.minecraft, config, e), null, e));
         }

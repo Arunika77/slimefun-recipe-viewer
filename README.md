@@ -32,7 +32,7 @@
 ### AutoMake with Fast Machines (press `J`)
 *Available from v1.26.0 on Minecraft 26.2 and 26.3.*
 
-- Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items.
+- Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
 - **Network Grid** (from v1.28.0): mark one Network Grid or Advanced Grid and AutoMake takes every material from your network there, so you do not need to mark each storage. If a search filter is set on the grid, clear it first.
 - Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
 - **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.

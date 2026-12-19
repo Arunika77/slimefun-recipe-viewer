@@ -539,7 +539,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("setblock -2 " + Y + " 0 chest[facing=south,type=right]");
             cmd("setblock -1 " + Y + " 0 chest[facing=south,type=left]");
             cmd("setblock 1 " + Y + " 0 chest[facing=south]");
-            cmd("setblock 3 " + Y + " 0 chest[facing=south]");
+            cmd("setblock 3 " + Y + " 0 chest[facing=south]"); cmd("setblock 0 " + Y + " 0 barrel[facing=south]");
             cmd("tp AutoTest 0.5 " + Y + " 4.6 180 15");
         }, () -> ticks > 30, 60);
         add("warnai", () -> {
@@ -554,6 +554,36 @@ public final class AutoMakeE2e implements ClientModInitializer {
             }
             return ticks > 60;
         }, 80);
+        // [e2e-buffer] tombol Buffer di bawah menu peti: ganda (menu tinggi) dan tunggal
+        for (int i = 0; i < 2; i++) {
+            int chest = i;
+            openAt(i == 0 ? -2 : 1, 0, "tombol buffer " + i, () -> {
+                clickBuffer();
+                check(cfg.trackedChests.get(chest).buffer, "klik menyalakan buffer peti " + chest);
+                check(!cfg.trackedChests.get(1 - chest).buffer, "peti lain tidak ikut berubah");
+            }, () -> {
+                if (ticks == 10) {
+                    shot("buffer_peti_" + chest);
+                }
+                return ticks > 30;
+            });
+            openAt(i == 0 ? -2 : 1, 0, "matikan buffer " + i, () -> {
+                clickBuffer();
+                check(!cfg.trackedChests.get(chest).buffer, "klik kedua mematikan buffer peti " + chest);
+            }, () -> ticks > 5);
+        }
+        openAt(0, 0, "peti tanpa track", () -> { }, () -> {
+            if (ticks == 10) {
+                shot("buffer_tanpa_track");
+            }
+            return ticks > 30;
+        });
+        add("layar J", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+            if (ticks == 20) {
+                shot("buffer_layar_j");
+            }
+            return ticks > 40;
+        }, 60);
         add("selesai", this::finish, () -> true, 5);
     }
 
@@ -642,6 +672,17 @@ public final class AutoMakeE2e implements ClientModInitializer {
         double y = Math.min(screen.height - 16, a.sfrecipes$getTopPos() + a.sfrecipes$getImageHeight() + 3) + 6;
         ScreenMouseEvents.allowMouseClick(screen).invoker()
                 .allowMouseClick(screen, new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)));
+    }
+
+    /** Posisi tombol dihitung sendiri dengan aturan yang sama: baris kedua di bawah menu, atau di atas kalau tidak muat. */
+    private void clickBuffer() {
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+        AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) screen;
+        int below = a.sfrecipes$getTopPos() + a.sfrecipes$getImageHeight() + 19;
+        double y = (below + 14 <= screen.height ? below : a.sfrecipes$getTopPos() - 17) + 6;
+        LOG.info("[e2e] tinggi layar {}, tombol buffer di {}", screen.height, y);
+        ScreenMouseEvents.allowMouseClick(screen).invoker().allowMouseClick(screen,
+                new MouseButtonEvent(a.sfrecipes$getLeftPos() + 20, y, new MouseButtonInfo(0, 0)));
     }
 
     private boolean moveAll() {

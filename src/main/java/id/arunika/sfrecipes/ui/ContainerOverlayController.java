@@ -62,6 +62,8 @@ public final class ContainerOverlayController {
     // [automake] terisi kalau menu ini Fast Machine atau Fluffy Barrel
     private final AutoMakeStations.Candidate station;
     private Rect stationBtnRect = null;
+    // [automake-buffer] hanya tampil di peti yang sudah di-track
+    private Rect bufferBtnRect = null;
     private final int initialMenuStateId;
     private final long openedAtMs;
     private boolean sawServerContent = false;
@@ -198,6 +200,7 @@ public final class ContainerOverlayController {
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
 
         renderStation(graphics, mouseX, mouseY);
+        renderBufferButton(graphics, mouseX, mouseY);
 
         if (containerTarget != null) {
             int cTop = accessor.sfrecipes$getTopPos();
@@ -375,6 +378,33 @@ public final class ContainerOverlayController {
                 marked != null ? p.infoText() : p.textPrimary(), marked != null, hov, mouseX, mouseY);
     }
 
+    /**
+     * [automake-buffer] Baris kedua di bawah menu peti. Kalau layarnya terlalu pendek, pindah ke atas menu. Disembunyikan
+     * selama AutoMake jalan karena tempat di atas menu dipakai teks status.
+     */
+    private void renderBufferButton(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        bufferBtnRect = null;
+        TrackedChestEntry entry = containerTarget == null || AutoMakeController.isRunning()
+                ? null : TrackedChestState.findMatchingEntry(config, containerTarget);
+        if (entry == null) {
+            return;
+        }
+        int top = accessor.sfrecipes$getTopPos();
+        int below = top + accessor.sfrecipes$getImageHeight() + 3 + 16;
+        int y = below + 14 <= screen.height ? below : Math.max(0, top - 17);
+        bufferBtnRect = new Rect(accessor.sfrecipes$getLeftPos(), y, accessor.sfrecipes$getImageWidth(), 14);
+        boolean hov = !colorPaletteOpen && bufferBtnRect.contains(mouseX, mouseY);
+        Palette p = panels.resolvePalette();
+        drawChestActionBtn(g, screen.getFont(), p, bufferBtnRect, "AutoMake Buffer: " + (entry.buffer ? "ON" : "OFF"),
+                entry.buffer ? p.infoText() : p.textMuted(), entry.buffer, hov, mouseX, mouseY);
+        if (hov) {
+            g.setComponentTooltipForNextFrame(screen.getFont(), List.of(
+                    Component.literal("AutoMake may store crafted items in this chest").withStyle(ChatFormatting.YELLOW),
+                    Component.literal("when your inventory fills up").withStyle(ChatFormatting.YELLOW)
+            ), mouseX, mouseY);
+        }
+    }
+
     private void syncStation() {
         if (station == null || AutoMakeStations.KIND_MACHINE.equals(station.kind())) {
             return;
@@ -475,6 +505,14 @@ public final class ContainerOverlayController {
         if (event.button() == 0 && containerTarget != null) {
             double mx = event.x();
             double my = event.y();
+            if (bufferBtnRect != null && bufferBtnRect.contains(mx, my)) {
+                TrackedChestEntry entry = TrackedChestState.findMatchingEntry(config, containerTarget);
+                if (entry != null) {
+                    entry.buffer = !entry.buffer;
+                    config.saveDefault();
+                }
+                return false;
+            }
             if (chestInfoBtnRect != null && chestInfoBtnRect.contains(mx, my)) {
                 client.gui.setScreen(CraftPlannerScreen.openTrackedChests(screen, index, stackFactory));
                 return false;
