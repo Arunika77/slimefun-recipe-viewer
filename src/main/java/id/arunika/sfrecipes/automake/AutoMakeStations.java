@@ -26,6 +26,11 @@ import java.util.Objects;
 public final class AutoMakeStations {
     public static final String KIND_MACHINE = "machine";
     public static final String KIND_BARREL = "barrel";
+    /** [automake-grid] Network Grid: satu blok yang menampilkan seluruh isi network. */
+    public static final String KIND_GRID = "grid";
+
+    static final int GRID_PREVIOUS = 44;
+    static final int GRID_NEXT = 53;
 
     static final int[] BARREL_OUTPUT = {24, 25};
     private static final int BARREL_STATUS = 22;
@@ -68,6 +73,9 @@ public final class AutoMakeStations {
         }
         if (AutoMakeMath.isBarrelTitle(title)) {
             return new Candidate(server, dim, lastPos, KIND_BARREL, null);
+        }
+        if (AutoMakeMath.isGridTitle(title) && menu.slots.size() == 54 + 36) {
+            return new Candidate(server, dim, lastPos, KIND_GRID, null);
         }
         return null;
     }
@@ -156,7 +164,58 @@ public final class AutoMakeStations {
         e.hiddenPush = AutoMakeMath.hiddenFor(e.seenStatus, e.seenOut, e.stored);
     }
 
+    /** Isi satu halaman grid yang sedang terbuka. */
+    static java.util.Map<String, Integer> readGrid(AbstractContainerMenu menu, SlimefunStackFactory stacks) {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (int slot = 0; slot < 54; slot++) {
+            int n = gridAmount(menu, slot);
+            String key = n > 0 ? stacks.identifyStack(menu.getSlot(slot).getItem()) : null;
+            if (key != null) {
+                out.merge(key, n, Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    /** Jumlah di network untuk barang di slot ini, dari baris keterangan terakhirnya. Kolom paling kanan berisi tombol. */
+    static int gridAmount(AbstractContainerMenu menu, int slot) {
+        return slot % 9 == 8 ? -1 : AutoMakeMath.parseGridAmount(lastLore(menu.getSlot(slot).getItem()));
+    }
+
+    /** {halaman, jumlah halaman}, null kalau belum tampil. */
+    static int[] gridPage(AbstractContainerMenu menu) {
+        return AutoMakeMath.parseGridPage(lastLore(menu.getSlot(GRID_NEXT).getItem()));
+    }
+
+    private static String lastLore(ItemStack st) {
+        var lore = st.get(net.minecraft.core.component.DataComponents.LORE);
+        return lore == null || lore.lines().isEmpty() ? null : lore.lines().getLast().getString();
+    }
+
+    /** [automake-grid] Pemain membuka grid sendiri: perbarui catatan dari halaman yang terlihat. */
+    public static boolean syncGrid(StationEntry e, AbstractContainerMenu menu, SlimefunStackFactory stacks) {
+        java.util.Map<String, Integer> seen = readGrid(menu, stacks);
+        int[] page = gridPage(menu);
+        if (seen.isEmpty() || page == null) {
+            return false;
+        }
+        java.util.Map<String, Integer> next = new java.util.LinkedHashMap<>();
+        if (page[1] > 1) {
+            next.putAll(e.items);
+        }
+        next.putAll(seen);
+        if (next.equals(e.items)) {
+            return false;
+        }
+        e.items = next;
+        e.lastSyncMs = System.currentTimeMillis();
+        return true;
+    }
+
     public static String label(StationEntry e, RecipeIndex index) {
+        if (KIND_GRID.equals(e.kind)) {
+            return "Network Grid: " + e.items.size() + " item types";
+        }
         if (KIND_MACHINE.equals(e.kind)) {
             return AutoMakeMath.machineName(e.type);
         }

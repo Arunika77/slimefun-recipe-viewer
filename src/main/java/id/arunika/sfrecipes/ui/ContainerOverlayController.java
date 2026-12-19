@@ -376,10 +376,18 @@ public final class ContainerOverlayController {
     }
 
     private void syncStation() {
-        if (station == null || !AutoMakeStations.KIND_BARREL.equals(station.kind())) {
+        if (station == null || AutoMakeStations.KIND_MACHINE.equals(station.kind())) {
             return;
         }
         StationEntry marked = AutoMakeStations.find(config, station);
+        if (AutoMakeStations.KIND_GRID.equals(station.kind())) {
+            // [automake-grid] selama AutoMake jalan, catatannya diurus AutoMakeController
+            if (marked != null && !AutoMakeController.isRunning()
+                    && AutoMakeStations.syncGrid(marked, screen.getMenu(), stackFactory)) {
+                config.saveDefault();
+            }
+            return;
+        }
         if (marked != null && AutoMakeStations.syncBarrel(marked, screen.getMenu(), stackFactory)) {
             config.saveDefault();
         }

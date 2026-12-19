@@ -96,6 +96,9 @@ public final class AutoMakeMath {
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
+    private static final Pattern GRID_AMOUNT = Pattern.compile("(\\d[\\d.,]*)\\s*$");
+    private static final Pattern GRID_PAGE = Pattern.compile("(\\d{1,6})\\s*/\\s*(\\d{1,6})\\s*$");
+
     /**
      * [automake-putaran] Jumlah craft terbesar untuk satu putaran: dibatasi kebutuhan, stok, 512 per klik,
      * dan jumlah slot yang bisa dibawa. Satu slot tambahan per bahan disisakan untuk tumpukan yang tidak pas;
@@ -177,6 +180,45 @@ public final class AutoMakeMath {
 
     public static boolean isBarrelTitle(String title) {
         return title != null && title.trim().toLowerCase(Locale.ROOT).endsWith("fluffy barrel");
+    }
+
+    /** [automake-grid] Grid biasa dan Advanced Grid; grid crafting tata letaknya berbeda, jadi tidak ikut. */
+    public static boolean isGridTitle(String title) {
+        return title != null && ("network grid".equalsIgnoreCase(title.trim()) || isAdvancedGrid(title));
+    }
+
+    public static boolean isAdvancedGrid(String title) {
+        return title != null && "advanced grid".equalsIgnoreCase(title.trim());
+    }
+
+    /**
+     * [automake-grid] Tombol untuk Shift + klik di grid: 0 kiri, 1 kanan. Grid biasa: kanan = satu tumpukan, kiri = satu
+     * biji. Advanced Grid kebalikannya.
+     */
+    public static int gridButton(boolean advanced, boolean fullStack) {
+        return advanced == fullStack ? 0 : 1;
+    }
+
+    /** "Amount: 1,234" di baris keterangan terakhir -> 1234, -1 kalau baris itu tidak diakhiri angka. */
+    public static int parseGridAmount(String line) {
+        if (line == null) {
+            return -1;
+        }
+        Matcher m = GRID_AMOUNT.matcher(line);
+        if (!m.find()) {
+            return -1;
+        }
+        try {
+            return (int) Math.min(1_000_000_000L, Long.parseLong(m.group(1).replaceAll("[.,]", "")));
+        } catch (NumberFormatException ex) {
+            return 1_000_000_000;
+        }
+    }
+
+    /** "Page 2 / 3" -> {2, 3}, null kalau bukan nomor halaman. */
+    public static int[] parseGridPage(String line) {
+        Matcher m = line == null ? null : GRID_PAGE.matcher(line);
+        return m != null && m.find() ? new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))} : null;
     }
 
     public static String machineName(String recipeType) {

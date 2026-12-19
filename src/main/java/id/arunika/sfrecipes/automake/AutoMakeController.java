@@ -118,6 +118,17 @@ public final class AutoMakeController {
     /** Isi barrel dan inventori saat menu dibuka, -1 kalau belum dicatat. */
     private static int barrelBefore = -1;
     private static int heldBefore;
+    /** [automake-grid] Tahap membaca grid, lihat {@link #gridTurn}. */
+    private enum GridStage { REFRESH, REWIND, FORWARD }
+
+    private static GridStage gridStage = GridStage.REFRESH;
+    private static final Map<String, Integer> gridSeen = new LinkedHashMap<>();
+    private static int gridWanted;
+    /** Jumlah yang ditunggu masuk inventori sesudah klik, 0 kalau tidak sedang menunggu. */
+    private static int gridExpect;
+    private static int gridHeld;
+    private static int gridTries;
+    private static boolean gridFresh;
     private static final Set<Place> fullBuffers = new HashSet<>();
     private static Set<String> planKeys = Set.of();
     /**
@@ -451,6 +462,8 @@ public final class AutoMakeController {
             boolean useful;
             if (p.station() == null) {
                 useful = here || contents(p).keySet().stream().anyMatch(used::contains);
+            } else if (isGrid(p)) {
+                useful = here || contents(p).isEmpty() || contents(p).keySet().stream().anyMatch(used::contains);
             } else {
                 useful = AutoMakeMath.barrelNeedsScan(p.station().type, p.station().stored, used)
                         && (here || p.station().stored > 0);
@@ -491,6 +504,12 @@ public final class AutoMakeController {
     private static void begin(Operation next) {
         op = next;
         barrelBefore = -1;
+        gridStage = GridStage.REFRESH;
+        gridSeen.clear();
+        gridWanted = 0;
+        gridExpect = 0;
+        gridTries = 0;
+        gridFresh = true;
         openTries = 0;
         walkTries = 0;
         phase = Phase.AIM;
@@ -622,7 +641,7 @@ public final class AutoMakeController {
                     && AutoMakeMath.machineTypeFromTitle(title) == null
                     : AutoMakeStations.KIND_MACHINE.equals(st.kind)
                     ? st.type.equals(AutoMakeMath.machineTypeFromTitle(title))
-                    : AutoMakeMath.isBarrelTitle(title);
+                    : isGrid(op.place()) ? AutoMakeMath.isGridTitle(title) : AutoMakeMath.isBarrelTitle(title);
             if (!right) {
                 finishWithMenu(client, "Stopped: " + placeText(op.place()) + " opened \"" + title + "\" instead");
                 return;
@@ -665,10 +684,20 @@ public final class AutoMakeController {
         }
         switch (op.kind()) {
             case SCAN -> {
+                if (isGrid(op.place())) {
+                    scanGrid(client, cfg, stacks, menu);
+                    return;
+                }
                 sync(client, cfg, stacks, menu);
                 phase = Phase.CLOSE;
             }
-            case WITHDRAW -> withdraw(client, cfg, stacks, menu);
+            case WITHDRAW -> {
+                if (isGrid(op.place())) {
+                    withdrawGrid(client, cfg, stacks, menu);
+                } else {
+                    withdraw(client, cfg, stacks, menu);
+                }
+            }
             case DEPOSIT -> deposit(client, cfg, stacks, menu);
             case CLEAR -> clear(client, cfg, stacks, menu);
             case MACHINE -> machine(client, cfg, index, stacks, menu);
@@ -737,6 +766,150 @@ public final class AutoMakeController {
             }
             phase = Phase.CLOSE;
         }
+    }
+
+    // ------------------------------------------------------------------ Network Grid
+
+    private static boolean isGrid(Place p) {
+        return p.station() != null && AutoMakeStations.KIND_GRID.equals(p.station().kind);
+    }
+
+    /**
+     * [automake-grid] Grid tidak diperbarui selama tidak ada yang membukanya, jadi yang pertama tampil bisa basi; klik
+     * halaman memaksanya menghitung ulang. Sesudah itu mundur ke halaman 1 lalu maju satu per satu.
+     *
+     * @return true kalau halaman yang tampil sudah benar dan boleh dibaca
+     */
+    private static boolean gridReady(Minecraft client, ViewerConfig cfg, AbstractContainerMenu menu) {
+        int[] page = AutoMakeStations.gridPage(menu);
+        if (gridStage == GridStage.REFRESH || (gridStage == GridStage.REWIND && page != null && page[0] > 1)) {
+            gridStage = GridStage.REWIND;
+            turnGrid(client, cfg, menu, AutoMakeStations.GRID_PREVIOUS);
+            return false;
+        }
+        gridStage = GridStage.FORWARD;
+        // halaman berikutnya belum datang dari server; jangan klik dua kali supaya tidak ada halaman yang terlewat
+        return page == null || page[0] >= gridWanted || ++ticks > 60;
+    }
+
+    /** False kalau sudah di halaman terakhir. */
+    private static boolean nextGridPage(Minecraft client, ViewerConfig cfg, AbstractContainerMenu menu) {
+        int[] page = AutoMakeStations.gridPage(menu);
+        if (page == null || page[0] >= page[1]) {
+            return false;
+        }
+        gridWanted = page[0] + 1;
+        turnGrid(client, cfg, menu, AutoMakeStations.GRID_NEXT);
+        return true;
+    }
+
+    private static void turnGrid(Minecraft client, ViewerConfig cfg, AbstractContainerMenu menu, int slot) {
+        click(client, menu, slot, 0, ContainerInput.PICKUP);
+        ticks = 0;
+        wait = Math.max(20, cfg.autoMakeActionDelay);
+    }
+
+    private static void scanGrid(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        if (!gridReady(client, cfg, menu)) {
+            return;
+        }
+        gridSeen.putAll(AutoMakeStations.readGrid(menu, stacks));
+        if (nextGridPage(client, cfg, menu)) {
+            return;
+        }
+        StationEntry grid = op.place().station();
+        grid.items = new LinkedHashMap<>(gridSeen);
+        grid.lastSyncMs = System.currentTimeMillis();
+        cfg.saveDefault();
+        LOG.info("[automake] network berisi {} jenis barang", gridSeen.size());
+        phase = Phase.CLOSE;
+    }
+
+    /** [automake-grid] Shift + klik di grid mengirim barang langsung ke inventori: satu tumpukan, atau satu biji. */
+    private static void withdrawGrid(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
+        Map<String, Integer> items = op.place().station().items;
+        int held = inventoryCounts(client, stacks).getOrDefault(op.key(), 0);
+        if (gridExpect > 0) {
+            // klien menebak dulu sebelum server menjawab, jadi tunggu jumlahnya masuk dan berhenti berubah
+            stableTicks = held == lastTracked ? stableTicks + 1 : 0;
+            lastTracked = held;
+            int got = held - gridHeld;
+            if (got > 0 && stableTicks >= (got >= gridExpect ? 3 : 30)) {
+                items.merge(op.key(), -got, Integer::sum);
+                gridExpect = 0;
+                gridTries = 0;
+                ticks = 0;
+                wait = cfg.autoMakeMoveDelay;
+            } else if (++ticks > 80) {
+                gridExpect = 0;
+                ticks = 0;
+                if (++gridTries >= 3) {
+                    LOG.info("[automake] network tidak memberi {}", op.key());
+                    closeGrid(cfg, items, true);
+                }
+            }
+            return;
+        }
+        int missing = op.need() - held;
+        if (missing <= 0) {
+            closeGrid(cfg, items, false);
+            return;
+        }
+        if (!gridReady(client, cfg, menu)) {
+            return;
+        }
+        for (int slot = 0; slot < 54; slot++) {
+            int there = AutoMakeStations.gridAmount(menu, slot);
+            if (there <= 0 || !op.key().equals(stacks.identifyStack(menu.getSlot(slot).getItem()))) {
+                continue;
+            }
+            int max = maxStackOf(op.key(), stacks);
+            boolean full = missing > 8 || max == 1;
+            int amount = full ? Math.min(max, there) : 1;
+            if (!roomFor(client, stacks, op.key(), amount)) {
+                if (!makeRoom(client, cfg, stacks)) {
+                    finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+                }
+                return;
+            }
+            boolean advanced = client.gui.screen() != null
+                    && AutoMakeMath.isAdvancedGrid(client.gui.screen().getTitle().getString());
+            // angka di grid bisa terlambat sesudah klik sebelumnya, jadi hanya klik pertama yang boleh menaikkan catatan
+            items.merge(op.key(), there, gridFresh ? (old, now) -> now : Math::min);
+            gridFresh = false;
+            gridHeld = held;
+            gridExpect = amount;
+            lastTracked = -1;
+            stableTicks = 0;
+            ticks = 0;
+            click(client, menu, slot, AutoMakeMath.gridButton(advanced, full), ContainerInput.QUICK_MOVE);
+            return;
+        }
+        if (++ticks > 20 && !nextGridPage(client, cfg, menu)) {
+            closeGrid(cfg, items, true); // tidak ada lagi di network; rencana dihitung ulang
+        }
+    }
+
+    private static void closeGrid(ViewerConfig cfg, Map<String, Integer> items, boolean gone) {
+        if (gone || items.getOrDefault(op.key(), 0) <= 0) {
+            items.remove(op.key());
+        }
+        cfg.saveDefault();
+        phase = Phase.CLOSE;
+    }
+
+    /** Barang dari grid berketerangan tambahan, jadi tumpukan yang sama dicari lewat kuncinya. Satu slot tetap kosong. */
+    private static boolean roomFor(Minecraft client, SlimefunStackFactory stacks, String key, int amount) {
+        int empty = 0;
+        int merge = 0;
+        for (ItemStack held : client.player.getInventory().getNonEquipmentItems()) {
+            if (held.isEmpty()) {
+                empty++;
+            } else if (key.equals(stacks.identifyStack(held))) {
+                merge += held.getMaxStackSize() - held.getCount();
+            }
+        }
+        return empty >= 2 || merge >= amount;
     }
 
     private static void deposit(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
@@ -1058,6 +1231,9 @@ public final class AutoMakeController {
     }
 
     private static Map<String, Integer> contents(Place p) {
+        if (isGrid(p)) {
+            return p.station().items;
+        }
         if (p.station() != null) {
             return p.station().type == null || p.station().stored <= 0
                     ? Map.of() : Map.of(p.station().type, p.station().stored);
@@ -1069,10 +1245,16 @@ public final class AutoMakeController {
     private static List<Place> sources(Minecraft client, ViewerConfig cfg) {
         String server = TrackedChestState.resolveServerId(client);
         List<Place> out = new ArrayList<>();
+        List<Place> grids = new ArrayList<>();
         for (StationEntry e : AutoMakeStations.forServer(cfg, server)) {
             if (AutoMakeStations.KIND_BARREL.equals(e.kind)) {
                 addIfUsable(client, cfg, out, new Place(e, null));
+            } else if (AutoMakeStations.KIND_GRID.equals(e.kind)) {
+                addIfUsable(client, cfg, grids, new Place(e, null));
             }
+        }
+        if (!grids.isEmpty()) {
+            out.add(gridFor(client, grids)); // dua grid di network yang sama menampilkan isi yang sama, jadi pakai satu saja
         }
         if (cfg.plannerUseTrackedChest) {
             for (TrackedChestEntry e : TrackedChestState.entriesForServer(cfg, server)) {
@@ -1082,6 +1264,19 @@ public final class AutoMakeController {
             }
         }
         return out;
+    }
+
+    /** Grid yang sama dipakai sepanjang putaran: yang terdekat dari titik awal, bukan dari posisi sekarang. */
+    private static Place gridFor(Minecraft client, List<Place> grids) {
+        Vec3 from = isRunning() && origin != null ? origin : client.player.position();
+        Place best = grids.get(0);
+        for (Place p : grids) {
+            if (from.distanceToSqr(Vec3.atCenterOf(p.positions().get(0)))
+                    < from.distanceToSqr(Vec3.atCenterOf(best.positions().get(0)))) {
+                best = p;
+            }
+        }
+        return best;
     }
 
     private static void addIfUsable(Minecraft client, ViewerConfig cfg, List<Place> out, Place p) {

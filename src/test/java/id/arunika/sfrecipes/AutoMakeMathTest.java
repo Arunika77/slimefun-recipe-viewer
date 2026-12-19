@@ -125,4 +125,22 @@ class AutoMakeMathTest {
         assertEquals(0, AutoMakeMath.parseStored("Items Stored: 0 / 172800"));
         assertEquals(-1, AutoMakeMath.parseStored("Insert All"));
     }
+
+    @Test
+    void networkGridTexts() {
+        assertTrue(AutoMakeMath.isGridTitle("Network Grid"));
+        assertTrue(AutoMakeMath.isGridTitle("Advanced Grid"));
+        assertFalse(AutoMakeMath.isGridTitle("Network Crafting Grid"));
+        assertEquals(1234, AutoMakeMath.parseGridAmount("Amount: 1,234"));
+        assertEquals(7, AutoMakeMath.parseGridAmount("Amount: 7"));
+        assertEquals(-1, AutoMakeMath.parseGridAmount("Click to withdraw"));
+        assertEquals(-1, AutoMakeMath.parseGridAmount(null));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{2, 3}, AutoMakeMath.parseGridPage("Page 2 / 3"));
+        assertEquals(null, AutoMakeMath.parseGridPage("Page"));
+        // grid biasa: Shift + kanan = satu tumpukan; Advanced Grid: Shift + kiri
+        assertEquals(1, AutoMakeMath.gridButton(false, true));
+        assertEquals(0, AutoMakeMath.gridButton(false, false));
+        assertEquals(0, AutoMakeMath.gridButton(true, true));
+        assertEquals(1, AutoMakeMath.gridButton(true, false));
+    }
 }

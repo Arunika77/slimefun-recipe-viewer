@@ -124,6 +124,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("sf research AutoTest all");
         }, () -> ticks > 100, 140);
 
+        if ("grid".equals(System.getenv("SFR_E2E"))) {
+            gridScript();
+            return;
+        }
         if ("foto".equals(System.getenv("SFR_E2E"))) {
             photoScript();
             return;
@@ -381,6 +385,80 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("setblock -3 " + (Y + 1) + " 0 air");
             cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
         }, () -> ticks > 10, 20);
+    }
+
+    private StationEntry grid() {
+        return cfg.autoMakeStations.stream().filter(e -> "grid".equals(e.kind)).findFirst().orElse(new StationEntry());
+    }
+
+    private int net(String key) {
+        return grid().items.getOrDefault(key, 0);
+    }
+
+    /** [e2e-grid] Mode singkat (SFR_E2E=grid): bahan hanya dari Network Grid, 2 halaman, lalu Advanced Grid. */
+    private void gridScript() {
+        place("FM_FAST_SMELTERY", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 2, 0);
+        place("NTW_CONTROLLER", 0, 1);
+        place("NTW_CELL", 1, 1);
+        place("NTW_GRID", -1, 1);
+        place("NTW_EXPANSION_GRID_NEW_STYLE", 0, 2);
+        openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+        // 48 jenis yang namanya sebelum "Tin Dust" mengisi halaman 1, jadi Tin Dust ada di halaman 2
+        String[] colors = {"black", "blue", "brown", "cyan", "gray", "green", "light_blue", "light_gray", "lime", "magenta",
+                "orange", "pink", "purple", "red"};
+        List<String> filler = new ArrayList<>();
+        for (String block : new String[]{"wool", "concrete", "terracotta", "stained_glass"}) {
+            for (String color : colors) {
+                filler.add("minecraft:" + color + "_" + block);
+            }
+        }
+        for (int part = 0; part < 2; part++) {
+            List<String> some = filler.subList(part * 24, part * 24 + 24);
+            boolean dust = part == 1;
+            add("ambil isi network", () -> {
+                cmd("clear");
+                some.forEach(id -> give(id, 1));
+                if (dust) {
+                    cmd("sf give AutoTest COPPER_DUST 256");
+                    cmd("sf give AutoTest TIN_DUST 128");
+                }
+            }, () -> ticks > 60, 100);
+            openAt(-1, 1, "isi network " + part, () -> { }, this::moveAll);
+        }
+        openAt(-1, 1, "tandai grid", this::clickMark, () -> ticks > 5);
+
+        run("grid biasa", "BRONZE_INGOT", 100, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 120, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "100 Bronze dari network: " + AutoMakeController.statusText());
+            check(grid().items.size() == 49, "kedua halaman terbaca, 49 jenis tersisa sesudah Tin Dust diambil semua (" + grid().items.size() + ")");
+            check(count("BRONZE_INGOT") == 100, "Bronze tepat 100 (" + count("BRONZE_INGOT") + ")");
+            check(net("COPPER_DUST") + count("COPPER_DUST") == 56, "Copper Dust tersisa 56 (network " + net("COPPER_DUST")
+                    + ", inventori " + count("COPPER_DUST") + ")");
+            check(net("TIN_DUST") + count("TIN_DUST") == 28, "Tin Dust tersisa 28 (network " + net("TIN_DUST")
+                    + ", inventori " + count("TIN_DUST") + ")");
+        });
+        openAt(-1, 1, "kembalikan sisa", () -> { }, this::moveAll);
+        run("grid sedikit", "BRONZE_INGOT", 103, () -> { }, () -> !AutoMakeController.isRunning(), 20 * 120, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "3 Bronze lagi: " + AutoMakeController.statusText());
+            check(AutoMakeController.totalCrafts() == 6, "Bronze di network ikut dihitung, hanya 6 craft ("
+                    + AutoMakeController.totalCrafts() + ")");
+            check(count("COPPER_DUST") == 0 && count("TIN_DUST") == 0, "jumlah kecil diambil per biji, tanpa kelebihan");
+            check(net("COPPER_DUST") == 50 && net("TIN_DUST") == 25, "sisa network 50 dan 25 (" + net("COPPER_DUST") + ", "
+                    + net("TIN_DUST") + ")");
+        });
+        add("ganti grid", () -> cfg.autoMakeStations.removeIf(e -> "grid".equals(e.kind)), () -> ticks > 5, 20);
+        openAt(0, 2, "tandai Advanced Grid", this::clickMark, () -> ticks > 5);
+        run("advanced grid", "COPPER_INGOT", 45, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 120, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "45 Copper dari Advanced Grid: " + AutoMakeController.statusText());
+            check(count("COPPER_INGOT") == 45, "Copper tepat 45 (" + count("COPPER_INGOT") + ")");
+            check(net("COPPER_DUST") + count("COPPER_DUST") == 5, "Copper Dust tersisa 5 (network " + net("COPPER_DUST")
+                    + ", inventori " + count("COPPER_DUST") + ")");
+        });
+        run("grid kurang", "COPPER_INGOT", 90, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 120, () ->
+                check(AutoMakeController.statusText().startsWith("Missing") && AutoMakeController.totalCrafts() == 0,
+                        "bahan kurang ditolak di awal: " + AutoMakeController.statusText()));
+        add("selesai", this::finish, () -> true, 5);
     }
 
     /** [e2e-foto] Mode singkat (SFR_E2E=foto): foto layar AutoMake untuk README, dari permainan sungguhan. */

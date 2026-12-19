@@ -12,7 +12,7 @@
   "sfrecipes.automake.walk.tooltip": "AutoMake walks, jumps and drops on its own to marked blocks within this distance of where you start. It never breaks or places blocks and cannot open closed doors.",
   "sfrecipes.automake.move_delay": "Item Delay",
   "sfrecipes.automake.move_delay.tooltip": "Pause between moving item stacks inside an open menu.",
-  "sfrecipes.automake.empty": "Open a Fast Machine or Fluffy Barrel and click \"+ Mark for AutoMake\"",
+  "sfrecipes.automake.empty": "Open a Fast Machine, Fluffy Barrel or Network Grid and click \"+ Mark for AutoMake\"",
   "sfrecipes.automake.hint": "Close a menu or press the AutoMake key to stop.",
   "key.category.slimefunrecipeviewer.category": "Slimefun Recipe Viewer",
   "key.slimefunrecipeviewer.recipes": "Show Recipes",

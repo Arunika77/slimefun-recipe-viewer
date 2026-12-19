@@ -87,6 +87,8 @@ public final class ViewerConfig {
         public int seenStatus = -1;
         public int seenOut = 0;
         public int hiddenPush = 0;
+        /** [automake-grid] Hanya Network Grid: isi network saat terakhir dibaca. */
+        public Map<String, Integer> items = new LinkedHashMap<>();
     }
 
     public List<StationEntry> autoMakeStations = new ArrayList<>();
@@ -266,8 +268,9 @@ public final class ViewerConfig {
                     if (loaded.autoMakeStations != null) {
                         for (StationEntry st : loaded.autoMakeStations) {
                             if (st != null && st.dimension != null && !st.dimension.isBlank()
-                                    && ("barrel".equals(st.kind) || ("machine".equals(st.kind) && st.type != null))) {
+                                    && ("barrel".equals(st.kind) || "grid".equals(st.kind) || ("machine".equals(st.kind) && st.type != null))) {
                                 st.stored = Math.max(0, st.stored);
+                                st.items = sanitizeItemCounts(st.items);
                                 cleanStations.add(st);
                             }
                         }
