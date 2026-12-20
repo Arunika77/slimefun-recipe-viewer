@@ -20,6 +20,7 @@ import java.util.Map;
  */
 public final class SlimefunData {
     public static final String RESOURCE_PATH = "/assets/slimefunrecipeviewer/recipes.json";
+    private static final String MODEL_IDS_PATH = "/assets/slimefunrecipeviewer/model_ids.json";
 
     private SlimefunData() {
     }
@@ -107,6 +108,21 @@ public final class SlimefunData {
             }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load " + RESOURCE_PATH, e);
+        }
+    }
+
+    /** [model-ids] Nomor custom_model_data per item, dibuat oleh tools/export_model_ids.py. */
+    public static Map<String, Integer> loadModelIds() {
+        try (InputStream in = SlimefunData.class.getResourceAsStream(MODEL_IDS_PATH)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing bundled resource: " + MODEL_IDS_PATH);
+            }
+            Map<String, Integer> out = new java.util.HashMap<>();
+            JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().entrySet()
+                    .forEach(e -> out.put(e.getKey(), e.getValue().getAsInt()));
+            return out;
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load " + MODEL_IDS_PATH, e);
         }
     }
 

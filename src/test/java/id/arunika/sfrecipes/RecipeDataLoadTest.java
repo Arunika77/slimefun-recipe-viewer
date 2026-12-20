@@ -224,4 +224,17 @@ class RecipeDataLoadTest {
             assertFalse(db.items().containsKey(absentKey), "Item should be absent in MyBezo fork: " + absentKey);
         }
     }
+
+    @Test
+    void modelIdsPointToKnownItemsAndAreExactAsFloat() {
+        var ids = id.arunika.sfrecipes.data.SlimefunData.loadModelIds();
+        var items = id.arunika.sfrecipes.data.SlimefunData.loadFromClasspath().items();
+        assertTrue(ids.size() > 1200, "model ids: " + ids.size());
+        assertEquals(2200096, ids.get("IRON_DUST"));
+        ids.forEach((key, n) -> {
+            assertTrue(items.containsKey(key), key);
+            assertEquals(n.intValue(), (int) n.floatValue(), key);
+        });
+        assertEquals(ids.size(), new java.util.HashSet<>(ids.values()).size(), "one item per number");
+    }
 }

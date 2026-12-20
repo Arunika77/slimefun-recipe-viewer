@@ -1,0 +1,182 @@
+package id.arunika.sfrecipes.e2e;
+
+import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.data.SlimefunData;
+import id.arunika.sfrecipes.render.SlimefunStackFactory;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+/** [e2e-paket] Mode SFR_E2E=paket: tekstur item mod di bawah pack xMikux dan To Infinity, lihat uji_paket.py. */
+final class PackE2e {
+    private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
+    private static final String X = "file/uji-xmikux.zip";
+    private static final String T = "file/uji-toinfinity.zip";
+    private static final List<List<String>> CASES = List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
+
+    private static final java.util.Collection<SlimefunData.SlimefunItemDef> ITEMS =
+            SlimefunData.loadFromClasspath().items().values();
+
+    /** Model pack xMikux v1.9.0 yang tidak mengisi tekstur partikel; ikonnya sendiri lengkap. */
+    private static final List<String> NO_PARTICLE =
+            List.of("IE_INFINITY_WORKBENCH", "SMELTERY_CONTROLLER", "SEARED_TANK", "SPOUT");
+
+    private boolean world;
+    private int at = -1;
+    private int ticks;
+    private int pass;
+    private int fail;
+    private boolean done;
+    private CompletableFuture<Void> loading;
+
+    void tick(Minecraft mc) {
+        if (!world) {
+            if (mc.gui.overlay() == null && ++ticks == 60) { // komponen item baru terikat sesudah masuk dunia
+                mc.createWorldOpenFlows().createFreshLevel("uji-paket", new LevelSettings("uji-paket", GameType.CREATIVE,
+                        LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(1, false, false), WorldPresets::createTestWorldDimensions, null);
+            }
+            world = mc.player != null;
+            return;
+        }
+        if (done || mc.gui.overlay() != null) {
+            return;
+        }
+        if (loading == null) {
+            if (++ticks < 20) {
+                return;
+            }
+            if (++at == CASES.size()) {
+                done = true;
+                LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
+                mc.stop();
+                return;
+            }
+            List<String> want = new ArrayList<>(List.of("vanilla", "fabric"));
+            want.addAll(CASES.get(at));
+            var repo = mc.getResourcePackRepository();
+            repo.reload();
+            repo.setSelected(want);
+            LOG.info("[e2e] paket {}", repo.getSelectedIds());
+            check(repo.getSelectedIds().containsAll(CASES.get(at)), "pack terbaca oleh game: " + CASES.get(at));
+            loading = mc.reloadResourcePacks();
+            ticks = 0;
+            return;
+        }
+        if (!loading.isDone()) {
+            return;
+        }
+        if (++ticks == 5) {
+            measure(mc);
+            mc.gui.setScreen(new Sheet());
+        } else if (ticks == 40) {
+            Screenshot.grab(mc.gameDirectory, "paket_" + at + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
+        } else if (ticks == 60) {
+            loading = null;
+            ticks = 0;
+        }
+    }
+
+    private void measure(Minecraft mc) {
+        SlimefunStackFactory stacks = SlimefunRecipeViewerClient.STACK_FACTORY;
+        Map<String, Integer> seen = new LinkedHashMap<>();
+        List<String> missing = new ArrayList<>();
+        int numbered = 0;
+        int custom = 0;
+        int changed = 0;
+        for (String key : ITEMS.stream().map(d -> d.key()).toList()) {
+            ItemStack st = stacks.getStackForSlimefun(key, 1);
+            boolean has = st.has(DataComponents.CUSTOM_MODEL_DATA);
+            String sprite = sprite(mc, st);
+            if (sprite.contains("missing")) {
+                missing.add(key);
+            }
+            if (!has) {
+                continue;
+            }
+            numbered++;
+            if (!sprite.startsWith("minecraft:")) {
+                custom++;
+            }
+            seen.merge(sprite.substring(0, Math.max(0, sprite.indexOf(':'))), 1, Integer::sum);
+            ItemStack plain = st.copy();
+            plain.remove(DataComponents.CUSTOM_MODEL_DATA);
+            if (!sprite(mc, plain).equals(sprite)) {
+                changed++;
+            }
+        }
+        LOG.info("[e2e] bernomor={} bertekstur pack={} berubah karena nomor={} hilang={} {} asal={}", numbered, custom, changed,
+                missing.size(), missing.subList(0, Math.min(12, missing.size())), seen);
+        List<String> packs = CASES.get(at);
+        boolean onTop = packs.getLast().equals(X);
+        if (onTop) {
+            check(changed > 1200, "xMikux: nomor memunculkan tekstur pack (" + changed + " dari " + numbered + ")");
+        } else {
+            check(packs.size() > 1 || changed == 0, "To Infinity tidak berubah oleh nomor (" + changed + ")");
+        }
+        missing.removeAll(NO_PARTICLE);
+        check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
+    }
+
+    private static String sprite(Minecraft mc, ItemStack st) {
+        ItemStackRenderState state = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(state, st, ItemDisplayContext.GUI, null, null, 0);
+        var m = state.pickParticleMaterial(RandomSource.create(1));
+        return m == null ? "kosong" : m.sprite().contents().name().toString();
+    }
+
+    private void check(boolean ok, String what) {
+        if (ok) {
+            pass++;
+            LOG.info("[e2e] PASS {}", what);
+        } else {
+            fail++;
+            LOG.error("[e2e] FAIL {}", what);
+        }
+    }
+
+    /** Lembar contoh: item bernomor, dicuplik merata supaya tiap addon terwakili. */
+    private static final class Sheet extends Screen {
+        private final List<ItemStack> all = new ArrayList<>();
+
+        private Sheet() {
+            super(Component.literal("paket"));
+            for (var d : ITEMS) {
+                ItemStack st = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+                if (st.has(DataComponents.CUSTOM_MODEL_DATA)) {
+                    all.add(st);
+                }
+            }
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            g.fill(0, 0, width, height, 0xFF8B8B8B);
+            int cols = width / 18;
+            int n = cols * (height / 18);
+            for (int i = 0; i < n; i++) {
+                g.item(all.get((int) ((long) i * all.size() / n)), i % cols * 18 + 1, i / cols * 18 + 1);
+            }
+        }
+    }
+}

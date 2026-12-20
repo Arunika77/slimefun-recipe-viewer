@@ -56,6 +56,11 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if ("paket".equals(System.getenv("SFR_E2E"))) {
+            PackE2e pack = new PackE2e();
+            ClientTickEvents.END_CLIENT_TICK.register(pack::tick);
+            return;
+        }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 

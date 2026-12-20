@@ -6,6 +6,7 @@ import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.serialization.JsonOps;
 import id.arunika.sfrecipes.data.RecipeIndex;
+import id.arunika.sfrecipes.data.SlimefunData;
 import id.arunika.sfrecipes.data.SlimefunData.IconRef;
 import id.arunika.sfrecipes.data.SlimefunData.LoreLine;
 import id.arunika.sfrecipes.data.SlimefunData.SlimefunItemDef;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.ItemLore;
@@ -52,6 +54,7 @@ public final class SlimefunStackFactory {
 
     private final RecipeIndex index;
     private final Map<String, ItemStack> sfCache = new HashMap<>();
+    private final Map<String, Integer> modelIds = SlimefunData.loadModelIds();
     private final Map<String, ItemStack> vanillaCache = new HashMap<>();
 
     public SlimefunStackFactory(RecipeIndex index) {
@@ -242,6 +245,13 @@ public final class SlimefunStackFactory {
 
         if (def.enchants()) {
             stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        }
+
+        // [model-ids] pack xMikux memilih tekstur lewat nomor; To Infinity lewat nama, jadi nomor ini tidak mengubahnya
+        Integer modelId = modelIds.get(def.key());
+        if (modelId != null) {
+            stack.set(DataComponents.CUSTOM_MODEL_DATA,
+                    new CustomModelData(List.of(modelId.floatValue()), List.of(), List.of(), List.of()));
         }
 
         CompoundTag tag = new CompoundTag();

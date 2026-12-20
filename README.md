@@ -15,6 +15,7 @@
 - **Fast Search & Filtering:** Search by item name, filter by `@group` or `#lore`, switch between addon tabs, and pin frequent items to **Bookmarks** (`A`).
 - **Recipe & Uses Lookup:** Press `R` (or left-click) to view an item's 3×3 recipe / machine setup, and `U` (or right-click) to see every recipe that uses it.
 - **Resource Pack Texture Integration:** Automatically renders custom Slimefun item textures when using **To Infinity** Slimefun resource packs.
+- **Slimefun Resourcepack by xMikux** (from v1.30.0): also supports [this pack](https://github.com/xMikux/Slimefun-Resourcepack) for 1,289 items. Download it from its author; it is not included here. Minecraft 26.x normally refuses its v1.9.0 release, and this mod makes it load without changing the file (choose **Yes** if the game says it was made for an older version). Items without a texture in the pack keep their normal look. Items in your inventory and in chests only use this pack if the server has installed its `item-models.yml`.
 - **Customizable Themes:** Native **Minecraft UI** container styling by default with a gear **Settings** button, alongside **Neo Brutalism Light** and **Neo Brutalism Dark** themes and optional transparent overlay mode.
 - **Clean Inventory Effects:** Active potion effects automatically shrink into compact icons inside the inventory gap with hover tooltips and optional background hiding so they never collide with the item grid.
 
