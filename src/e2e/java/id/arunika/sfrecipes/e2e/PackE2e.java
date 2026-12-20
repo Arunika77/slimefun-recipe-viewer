@@ -32,7 +32,12 @@ final class PackE2e {
     private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
     private static final String X = "file/uji-xmikux.zip";
     private static final String T = "file/uji-toinfinity.zip";
-    private static final List<List<String>> CASES = List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
+    /** [e2e-paket26] Pack 26.x yang memilih lewat nama; diuji kalau SFR_PACK26 menunjuk berkas .check.json-nya. */
+    private static final String N = "file/uji-nama.zip";
+    private static final String CHECK = System.getenv("SFR_PACK26");
+    private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N))
+            : List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
+    private final Map<String, String> vanilla = new LinkedHashMap<>();
 
     private static final java.util.Collection<SlimefunData.SlimefunItemDef> ITEMS =
             SlimefunData.loadFromClasspath().items().values();
@@ -87,7 +92,11 @@ final class PackE2e {
             return;
         }
         if (++ticks == 5) {
-            measure(mc);
+            if (CHECK != null) {
+                measureNames(mc);
+            } else {
+                measure(mc);
+            }
             mc.gui.setScreen(new Sheet());
         } else if (ticks == 40) {
             Screenshot.grab(mc.gameDirectory, "paket_" + at + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
@@ -136,6 +145,60 @@ final class PackE2e {
         }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
+    }
+
+    private void measureNames(Minecraft mc) {
+        com.google.gson.JsonArray rows;
+        try {
+            rows = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of(CHECK)))
+                    .getAsJsonArray();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        if (CASES.get(at).isEmpty()) {
+            registry.forEach(i -> vanilla.put(registry.getKey(i).getPath(), sprite(mc, new ItemStack(i))));
+            return;
+        }
+        var pack = mc.getResourcePackRepository().getPack(N);
+        check(pack.getCompatibility().isCompatible(), "pack cocok dengan versi game (" + pack.getCompatibility() + ")");
+        List<String> changed = vanilla.entrySet().stream().filter(e -> !e.getValue().equals(
+                sprite(mc, new ItemStack(registry.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(e.getKey()))))))
+                .map(Map.Entry::getKey).toList();
+        check(changed.isEmpty(), vanilla.size() + " item vanilla tidak berubah " + changed);
+        var ops = mc.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        List<String> wrong = new ArrayList<>();
+        List<String> missing = new ArrayList<>();
+        int custom = 0;
+        for (var el : rows) {
+            var row = el.getAsJsonObject();
+            ItemStack named = new ItemStack(item(row.get("base").getAsString()));
+            named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.ComponentSerialization.CODEC
+                    .parse(ops, row.get("name")).getOrThrow());
+            if (row.has("lore")) {
+                named.set(DataComponents.LORE, net.minecraft.world.item.component.ItemLore.CODEC
+                        .parse(ops, row.get("lore")).getOrThrow());
+            }
+            ItemStack numbered = new ItemStack(item(row.get("numberBase").getAsString()));
+            numbered.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(
+                    List.of(row.get("number").getAsFloat()), List.of(), List.of(), List.of()));
+            String got = sprite(mc, named);
+            if (!got.equals(sprite(mc, numbered))) {
+                wrong.add(row.get("id").getAsString() + "=" + got);
+            }
+            if (got.contains("missing")) {
+                missing.add(row.get("id").getAsString());
+            }
+            custom += got.startsWith("minecraft:") ? 0 : 1;
+        }
+        check(wrong.isEmpty(), rows.size() + " nama memberi tekstur yang sama dengan nomornya " + wrong.stream().limit(8).toList());
+        check(custom > rows.size() * 9 / 10, custom + " memakai tekstur pack");
+        check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
+    }
+
+    private static net.minecraft.world.item.Item item(String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                net.minecraft.resources.Identifier.withDefaultNamespace(path));
     }
 
     private static String sprite(Minecraft mc, ItemStack st) {

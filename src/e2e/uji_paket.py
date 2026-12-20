@@ -17,6 +17,8 @@ run = ROOT / "run" / "e2e"
 packs = run / "resourcepacks"
 packs.mkdir(parents=True, exist_ok=True)
 copies = [packs / "uji-xmikux.zip", packs / "uji-toinfinity.zip"]
+if "SFR_PACK26" in os.environ:  # [e2e-paket26] argumen: <pack> - [versi], SFR_PACK26 = <pack>.check.json
+    copies = [packs / "uji-nama.zip"]
 for a, b in zip(sys.argv[1:3], copies):
     shutil.copyfile(a, b)
 mc = [f"-Pmc={sys.argv[3]}"] if len(sys.argv) > 3 else []
@@ -38,6 +40,6 @@ finally:
         c.unlink(missing_ok=True)
 text = log.read_text(encoding="utf8", errors="replace")
 for line in text.splitlines():
-    if re.search(r"\[e2e\]|BUILD FAILED|error:|uji-xmikux|uji-toinf", line):
+    if re.search(r"\[e2e\]|BUILD FAILED|error:|uji-xmikux|uji-toinf|uji-nama", line):
         print(line[:400])
 sys.exit(0 if re.search(r"HASIL pass=\d+ fail=0", text) else 1)

@@ -129,6 +129,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("sf research AutoTest all");
         }, () -> ticks > 100, 140);
 
+        if ("nama".equals(System.getenv("SFR_E2E"))) {
+            nameScript();
+            return;
+        }
         if ("grid".equals(System.getenv("SFR_E2E"))) {
             gridScript();
             return;
@@ -406,6 +410,53 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
     private id.arunika.sfrecipes.automake.AutoMakeController.Preview preview() {
         return AutoMakeController.preview(mc, cfg, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY);
+    }
+
+    /**
+     * [e2e-nama] Mode SFR_E2E=nama: ambil tiap id di berkas SFR_IDS lewat /sf give, lalu tulis dasar dan custom_name
+     * yang dikirim server ke run/e2e/nama.json. Dipakai untuk membuat pack yang memilih tekstur lewat nama.
+     */
+    private void nameScript() {
+        List<String> ids;
+        try {
+            ids = java.nio.file.Files.readAllLines(java.nio.file.Path.of(System.getenv("SFR_IDS")));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        var out = new com.google.gson.JsonObject();
+        for (int i = 0; i < ids.size(); i += 30) {
+            List<String> part = ids.subList(i, Math.min(ids.size(), i + 30));
+            add("kosongkan", () -> cmd("clear"), () -> ticks > 3, 40);
+            add("ambil " + i, () -> part.forEach(id -> cmd("sf give AutoTest " + id)), () -> ticks > 12, 40);
+            add("catat " + i, () -> {
+                var ops = mc.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+                for (ItemStack st : mc.player.getInventory().getNonEquipmentItems()) {
+                    var data = st.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                    var name = st.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+                    if (data == null || name == null) {
+                        continue;
+                    }
+                    String id = data.copyTag().getCompoundOrEmpty("PublicBukkitValues").getStringOr("slimefun:slimefun_item", "");
+                    var row = new com.google.gson.JsonObject();
+                    row.addProperty("base", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
+                    row.add("name", net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(ops, name).getOrThrow());
+                    var lore = st.get(net.minecraft.core.component.DataComponents.LORE);
+                    if (lore != null) {
+                        row.add("lore", net.minecraft.world.item.component.ItemLore.CODEC.encodeStart(ops, lore).getOrThrow());
+                    }
+                    out.add(id, row);
+                }
+            }, () -> true, 5);
+        }
+        add("selesai", () -> {
+            try {
+                java.nio.file.Files.writeString(mc.gameDirectory.toPath().resolve("nama.json"), out.toString());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            check(out.size() > 1000, "nama tercatat: " + out.size() + " dari " + ids.size() + " id");
+            finish();
+        }, () -> true, 5);
     }
 
     /** [e2e-lanjut] Mode singkat (SFR_E2E=lanjut): planner membaca network, jeda lalu lanjut, penyangga penuh, filter. */
