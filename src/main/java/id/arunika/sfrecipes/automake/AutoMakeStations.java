@@ -29,6 +29,8 @@ public final class AutoMakeStations {
     /** [automake-grid] Network Grid: satu blok yang menampilkan seluruh isi network. */
     public static final String KIND_GRID = "grid";
 
+    /** Letak tombol filter: grid biasa 35, Advanced Grid 26. */
+    private static final int[] GRID_FILTER = {35, 26};
     static final int GRID_PREVIOUS = 44;
     static final int GRID_NEXT = 53;
 
@@ -187,6 +189,48 @@ public final class AutoMakeStations {
         return AutoMakeMath.parseGridPage(lastLore(menu.getSlot(GRID_NEXT).getItem()));
     }
 
+    /** [automake-grid] Filter pencarian sedang aktif, jadi yang tampil hanya sebagian isi network. */
+    static boolean gridFiltered(AbstractContainerMenu menu) {
+        for (int slot : GRID_FILTER) {
+            if (AutoMakeMath.isGridFilter(lastLore(menu.getSlot(slot).getItem()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * [planner-network] Isi Fluffy Barrel dan satu Network Grid untuk planner. Dua grid bisa berada di network yang sama,
+     * jadi hanya yang paling baru dibaca yang dihitung.
+     */
+    public static java.util.Map<String, Integer> plannerStock(ViewerConfig cfg, String server) {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        if (cfg == null || !cfg.plannerUseTrackedChest) {
+            return out;
+        }
+        StationEntry grid = newestGrid(cfg, server);
+        if (grid != null) {
+            out.putAll(grid.items);
+        }
+        for (StationEntry e : forServer(cfg, server)) {
+            if (KIND_BARREL.equals(e.kind) && e.type != null && e.stored > 0) {
+                out.merge(e.type, e.stored, (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+            }
+        }
+        return out;
+    }
+
+    /** Grid yang paling baru dibaca, null kalau belum ada yang ditandai. */
+    public static StationEntry newestGrid(ViewerConfig cfg, String server) {
+        StationEntry best = null;
+        for (StationEntry e : forServer(cfg, server)) {
+            if (KIND_GRID.equals(e.kind) && (best == null || e.lastSyncMs > best.lastSyncMs)) {
+                best = e;
+            }
+        }
+        return best;
+    }
+
     private static String lastLore(ItemStack st) {
         var lore = st.get(net.minecraft.core.component.DataComponents.LORE);
         return lore == null || lore.lines().isEmpty() ? null : lore.lines().getLast().getString();
@@ -196,8 +240,11 @@ public final class AutoMakeStations {
     public static boolean syncGrid(StationEntry e, AbstractContainerMenu menu, SlimefunStackFactory stacks) {
         java.util.Map<String, Integer> seen = readGrid(menu, stacks);
         int[] page = gridPage(menu);
-        if (seen.isEmpty() || page == null) {
+        if (seen.isEmpty() || page == null || gridFiltered(menu)) {
             return false;
+        }
+        if (page[1] == 1) {
+            e.lastSyncMs = System.currentTimeMillis(); // seluruh isinya terlihat
         }
         java.util.Map<String, Integer> next = new java.util.LinkedHashMap<>();
         if (page[1] > 1) {
@@ -208,7 +255,6 @@ public final class AutoMakeStations {
             return false;
         }
         e.items = next;
-        e.lastSyncMs = System.currentTimeMillis();
         return true;
     }
 

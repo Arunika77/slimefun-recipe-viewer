@@ -509,6 +509,15 @@ public final class TrackedChestState {
         return changed;
     }
 
+    /** [automake-slot] Catat slot kosong peti yang sedang terbuka; panggil sebelum {@link #updateCachedItems}. */
+    public static void recordFreeSlots(ViewerConfig cfg, ChestTarget target, AbstractContainerMenu menu, Inventory playerInv) {
+        TrackedChestEntry entry = findMatchingEntry(cfg, target);
+        if (entry != null) {
+            entry.freeSlots = (int) menu.slots.stream()
+                    .filter(s -> s.container != playerInv && !s.hasItem()).count();
+        }
+    }
+
     public static Map<String, Integer> scanContainerMenu(
             AbstractContainerMenu menu,
             Inventory playerInv,

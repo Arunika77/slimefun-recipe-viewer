@@ -143,4 +143,58 @@ class AutoMakeMathTest {
         assertEquals(0, AutoMakeMath.gridButton(true, true));
         assertEquals(1, AutoMakeMath.gridButton(true, false));
     }
+
+    private static id.arunika.sfrecipes.data.CraftPlanner.CraftStep step(String key, int produced, Map<String, Integer> uses) {
+        return new id.arunika.sfrecipes.data.CraftPlanner.CraftStep(1, key, key, "SMELTERY", null, produced, 0, produced,
+                produced, produced, 0, false, uses);
+    }
+
+    @Test
+    void peakIsInTheMiddleOfThePlan() {
+        // 640 A dan 640 B dibuat dulu (20 slot), lalu jadi 640 C (10 slot), lalu 10 D
+        var steps = java.util.List.of(step("A", 640, Map.of("DUST", 640)), step("B", 640, Map.of("DUST", 640)),
+                step("C", 640, Map.of("A", 640, "B", 640)), step("D", 10, Map.of("C", 640)));
+        assertEquals(20, AutoMakeMath.peakExtraSlots(steps, Map.of("DUST", 5000), Map.of(), k -> 64));
+        // debu di inventori atau penyangga: memakainya melegakan slot, jadi tidak ada tambahan
+        assertEquals(0, AutoMakeMath.peakExtraSlots(steps, Map.of(), Map.of("DUST", 1280), k -> 64));
+        // dilanjutkan sesudah A dan B jadi: puncak sudah lewat
+        assertEquals(0, AutoMakeMath.peakExtraSlots(steps.subList(2, 4), Map.of(), Map.of("A", 640, "B", 640), k -> 64));
+        assertEquals(650, AutoMakeMath.peakExtraSlots(steps, Map.of("DUST", 5000), Map.of(),
+                k -> k.equals("A") ? 1 : 64));
+    }
+
+    @Test
+    void crampedRoundsAndFreshRecords() {
+        assertTrue(AutoMakeMath.isCramped(1, 900)); // kejadian nyata: 1 Copper Ingot per putaran
+        assertFalse(AutoMakeMath.isCramped(1, 4));
+        assertFalse(AutoMakeMath.isCramped(512, 5000));
+        long now = 10_000_000_000L;
+        assertTrue(AutoMakeMath.isFresh(now - 60_000, now));
+        assertFalse(AutoMakeMath.isFresh(0, now));
+        assertFalse(AutoMakeMath.isFresh(now - 3 * 60 * 60 * 1000L, now));
+        assertTrue(AutoMakeMath.isGridFilter("You are searching for: dust"));
+        assertFalse(AutoMakeMath.isGridFilter("Amount: 5"));
+    }
+
+    @Test
+    void plannerCountsOneGridAndAllBarrels() {
+        var cfg = new id.arunika.sfrecipes.config.ViewerConfig();
+        for (int i = 0; i < 2; i++) {
+            var grid = new id.arunika.sfrecipes.config.ViewerConfig.StationEntry();
+            grid.serverId = "s";
+            grid.kind = "grid";
+            grid.lastSyncMs = 10 + i;
+            grid.items.put("TIN_DUST", 100 + i);
+            cfg.autoMakeStations.add(grid);
+            var barrel = new id.arunika.sfrecipes.config.ViewerConfig.StationEntry();
+            barrel.serverId = "s";
+            barrel.kind = "barrel";
+            barrel.type = "TIN_DUST";
+            barrel.stored = 5;
+            cfg.autoMakeStations.add(barrel);
+        }
+        assertEquals(111, id.arunika.sfrecipes.automake.AutoMakeStations.plannerStock(cfg, "s").get("TIN_DUST"));
+        cfg.plannerUseTrackedChest = false;
+        assertTrue(id.arunika.sfrecipes.automake.AutoMakeStations.plannerStock(cfg, "s").isEmpty());
+    }
 }

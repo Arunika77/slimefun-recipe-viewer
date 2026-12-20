@@ -34,10 +34,13 @@
 
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
 - **Network Grid** (from v1.28.0): mark one Network Grid or Advanced Grid and AutoMake takes every material from your network there, so you do not need to mark each storage. If a search filter is set on the grid, clear it first.
+- **Network stock in the planner** (from v1.29.0): the Craft Planner also counts what is in the marked Network Grid and Fluffy Barrels, as of the last time you opened them. Open the grid once (every page) to refresh it.
+- **Check before you start** (from v1.29.0): the `J` screen shows whether all materials are available and about how many buffer slots the plan needs at its peak, compared with the free slots you have.
 - Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
 - **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
 - It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Close a menu or press `J` to stop.
-- With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
+- **Continue** (from v1.29.0): after a stop, press **Continue** to carry on from what is already made. Storage read in the last 2 hours is not opened again unless a material turns out to be missing.
+- With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. When every buffer chest is full, AutoMake stops and tells you, instead of crafting one item at a time. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
 - **Action Delay** and **Item Delay** can be raised for busy servers.
 
 ### Built-In Addon Wikis

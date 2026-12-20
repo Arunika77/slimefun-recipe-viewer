@@ -128,6 +128,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             gridScript();
             return;
         }
+        if ("lanjut".equals(System.getenv("SFR_E2E"))) {
+            pauseScript();
+            return;
+        }
         if ("foto".equals(System.getenv("SFR_E2E"))) {
             photoScript();
             return;
@@ -395,6 +399,106 @@ public final class AutoMakeE2e implements ClientModInitializer {
         return grid().items.getOrDefault(key, 0);
     }
 
+    private id.arunika.sfrecipes.automake.AutoMakeController.Preview preview() {
+        return AutoMakeController.preview(mc, cfg, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY);
+    }
+
+    /** [e2e-lanjut] Mode singkat (SFR_E2E=lanjut): planner membaca network, jeda lalu lanjut, penyangga penuh, filter. */
+    private void pauseScript() {
+        place("FM_FAST_SMELTERY", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 2, 0);
+        place("NTW_CONTROLLER", 0, 1);
+        place("NTW_CELL", 1, 1);
+        place("NTW_GRID", -1, 1);
+        add("penyangga", () -> cmd("setblock -2 " + (Y + 1) + " 0 barrel[facing=south]"), () -> ticks > 20, 40);
+        add("catat penyangga", () -> track(-2, 1, true), () -> ticks > 5, 20);
+        openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+        add("ambil debu", () -> {
+            cmd("clear");
+            cmd("sf give AutoTest COPPER_DUST 1600");
+        }, () -> count("COPPER_DUST") == 1600 && ticks > 20, 100);
+        openAt(-1, 1, "isi network", () -> { }, this::moveAll);
+        openAt(-1, 1, "tandai grid", this::clickMark, () -> ticks > 5);
+        add("planner membaca network", () -> {
+            PlannerState.clearPlan(cfg, false);
+            PlannerState.setTarget(cfg, "COPPER_INGOT", 1000, false);
+            var plan = PlannerState.computeNow(mc, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY, cfg);
+            check(count("COPPER_DUST") == 0 && plan.rawMaterials().stream().allMatch(r -> r.remaining() == 0),
+                    "planner: 1000 Copper Dust terpenuhi dari network");
+            check(preview().missing().isEmpty(), "layar AutoMake: bahan cukup");
+            int last = 0;
+            for (int qty : new int[]{1, 4, 8, 16, 32, 64}) {
+                PlannerState.setTarget(cfg, "SUPREME_BASIC_VENTUS_GENERATOR", qty, false);
+                int need = preview().storage().needed();
+                check(need >= last, qty + "x Ventus Generator: " + preview().storage().text());
+                last = need;
+            }
+        }, () -> ticks > 5, 20);
+
+        run("jeda", "COPPER_INGOT", 1000, () -> {
+            cmd("clear");
+            give("minecraft:dirt", 64 * 22);
+        }, () -> {
+            if (AutoMakeController.totalCrafts() > 0 && AutoMakeController.isRunning()) {
+                AutoMakeController.stop(mc, "Stopped by you");
+            }
+            return !AutoMakeController.isRunning();
+        }, 20 * 120, () -> {
+            check(AutoMakeController.scannedPlaces() == 2, "putaran pertama membaca grid dan penyangga ("
+                    + AutoMakeController.scannedPlaces() + ")");
+            check(AutoMakeController.canContinue(cfg), "bisa dilanjutkan sesudah " + AutoMakeController.totalCrafts() + " craft");
+        });
+        run("lanjut", "COPPER_INGOT", 1000, () -> { }, () -> !AutoMakeController.isRunning(), 20 * 120, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "dilanjutkan sampai selesai: " + AutoMakeController.statusText());
+            check(AutoMakeController.scannedPlaces() == 0, "tidak membuka wadah lagi (" + AutoMakeController.scannedPlaces() + ")");
+            int total = count("COPPER_INGOT") + chest("COPPER_INGOT");
+            check(total == 1000, "Copper tepat 1000 (" + total + ")");
+            int dust = net("COPPER_DUST") + count("COPPER_DUST") + chest("COPPER_DUST");
+            check(dust == 600, "Copper Dust tersisa 600 (" + dust + ")");
+        });
+
+        add("ambil tanah", () -> {
+            cmd("clear");
+            give("minecraft:dirt", 64 * 27);
+        }, () -> ticks > 30, 60);
+        openAt(-2, 1, "penuhi penyangga", () -> { }, () -> {
+            moveAll();
+            return ticks > 100;
+        });
+        run("penuh", "COPPER_INGOT", 1080, () -> {
+            cmd("clear");
+            give("minecraft:dirt", 64 * 30);
+        }, () -> !AutoMakeController.isRunning(), 20 * 120, () -> {
+            check(AutoMakeController.statusText().startsWith("The buffer chest is full"), "penyangga penuh: "
+                    + AutoMakeController.statusText());
+            check(cfg.trackedChests.get(0).freeSlots == 0, "slot kosong penyangga tercatat 0 ("
+                    + cfg.trackedChests.get(0).freeSlots + ")");
+            check(AutoMakeController.totalCrafts() >= 64, "tidak dicicil satu-satu (" + AutoMakeController.totalCrafts() + " craft)");
+            var room = preview().storage();
+            check(room.needed() > room.free(), "perkiraan: " + room.text());
+        });
+        add("layar kurang ruang", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+            if (ticks == 20) {
+                shot("lanjut_layar");
+            }
+            return ticks > 40;
+        }, 60);
+        add("tutup layar", () -> mc.gui.setScreen(null), () -> ticks > 5, 20);
+
+        for (String filter : new String[]{"copper", "tin"}) { // satu cocok dengan isi network, satu tidak
+            openAt(-1, 1, "pasang filter " + filter, () -> mc.gameMode.handleContainerInput(
+                    mc.player.containerMenu.containerId, 35, 0, ContainerInput.PICKUP, mc.player), () -> ticks > 20);
+            add("tulis filter " + filter, () -> mc.player.connection.sendChat(filter), () -> ticks > 40, 60);
+            add("tutup grid", () -> mc.player.closeContainer(), () -> ticks > 5, 20);
+            run("filter " + filter, "COPPER_INGOT", 5000, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 60,
+                    () -> check(AutoMakeController.statusText().contains("search filter")
+                            && AutoMakeController.totalCrafts() == 0, "filter " + filter + " ketahuan: "
+                            + AutoMakeController.statusText()));
+        }
+        add("selesai", this::finish, () -> true, 5);
+    }
+
     /** [e2e-grid] Mode singkat (SFR_E2E=grid): bahan hanya dari Network Grid, 2 halaman, lalu Advanced Grid. */
     private void gridScript() {
         place("FM_FAST_SMELTERY", -2, 0);
@@ -649,6 +753,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
     private void run(String name, String key, int qty, Runnable prepare, BooleanSupplier until, int limit, Runnable verify) {
         add("siapkan " + name, () -> {
+            if (!name.startsWith("lanjut")) { // skenario lain menguji pembacaan penuh
+                cfg.autoMakeStations.forEach(e -> e.lastSyncMs = 0);
+                cfg.trackedChests.forEach(e -> e.lastSyncMs = 0);
+            }
             prepare.run();
             PlannerState.clearPlan(cfg, false);
             PlannerState.setTarget(cfg, key, qty, false);

@@ -27,12 +27,13 @@ import java.util.Map;
 public final class AutoMakeScreen extends Screen {
     private static final int WIDTH = 400;
     private static final int ROW = 22;
-    private static final int LIST_TOP = 48;
+    private static final int LIST_TOP = 72;
 
     private final Screen parent;
     private final ViewerConfig config = SlimefunRecipeViewerClient.CONFIG;
     private final List<Row> rows = new ArrayList<>();
     private int scroll = 0;
+    private AutoMakeController.Preview preview;
 
     private record Row(String label, boolean reach, boolean walk, StationEntry station, TrackedChestEntry chest) {
     }
@@ -66,6 +67,8 @@ public final class AutoMakeScreen extends Screen {
     @Override
     protected void init() {
         collectRows();
+        preview = AutoMakeController.preview(this.minecraft, config,
+                SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY);
         int w = Math.min(WIDTH, this.width - 16);
         int left = (this.width - w) / 2;
         int visible = visibleRows();
@@ -85,6 +88,7 @@ public final class AutoMakeScreen extends Screen {
                         .create(left + w - 90, y, 90, 20, Component.translatable("sfrecipes.automake.buffer"), (b, v) -> {
                             row.chest().buffer = v;
                             config.saveDefault();
+                            this.rebuildWidgets();
                         }));
             }
         }
@@ -116,7 +120,8 @@ public final class AutoMakeScreen extends Screen {
 
         boolean running = AutoMakeController.isRunning();
         Button go = Button.builder(Component.translatable(running
-                ? "sfrecipes.automake.stop" : "sfrecipes.automake.start"), b -> {
+                ? "sfrecipes.automake.stop" : AutoMakeController.canContinue(config)
+                ? "sfrecipes.automake.continue" : "sfrecipes.automake.start"), b -> {
             if (AutoMakeController.isRunning()) {
                 AutoMakeController.stop(this.minecraft, "Stopped by you");
                 this.rebuildWidgets();
@@ -166,8 +171,18 @@ public final class AutoMakeScreen extends Screen {
         int left = (this.width - w) / 2;
         g.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
         g.centeredText(this.font, this.font.plainSubstrByWidth(targetText(), w), this.width / 2, 20, 0xFFFFFF55);
-        g.centeredText(this.font, this.font.plainSubstrByWidth("Status: " + AutoMakeController.statusText(), w),
+        g.centeredText(this.font, fit("Status: " + AutoMakeController.statusText()),
                 this.width / 2, 32, 0xFFA0A0A0);
+        if (preview != null) {
+            // [automake-puncak] dihitung dari catatan terakhir, jadi bisa dilihat sebelum Start
+            boolean enough = preview.missing().isEmpty();
+            String materials = enough ? "Materials: all available"
+                    : "Missing: " + String.join(", ", preview.missing());
+            g.centeredText(this.font, fit(materials), this.width / 2, 44, enough ? 0xFF55FF55 : 0xFFFF5555);
+            var room = preview.storage();
+            g.centeredText(this.font, fit(room.text()), this.width / 2, 56,
+                    room.needed() <= room.free() ? 0xFF55FF55 : 0xFFFFAA00);
+        }
         if (rows.isEmpty()) {
             g.centeredText(this.font, Component.translatable("sfrecipes.automake.empty"),
                     this.width / 2, LIST_TOP + 20, 0xFFA0A0A0);
@@ -181,6 +196,12 @@ public final class AutoMakeScreen extends Screen {
         }
         g.centeredText(this.font, Component.translatable("sfrecipes.automake.hint"),
                 this.width / 2, this.height - 16, 0xFFA0A0A0);
+    }
+
+    private String fit(String text) {
+        int max = this.width - 16;
+        return this.font.width(text) <= max ? text
+                : this.font.plainSubstrByWidth(text, max - this.font.width("...")) + "...";
     }
 
     private String targetText() {

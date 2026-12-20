@@ -1,6 +1,7 @@
 package id.arunika.sfrecipes.ui;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
 import id.arunika.sfrecipes.data.ChestColor;
@@ -937,6 +938,7 @@ public final class CraftPlannerScreen extends Screen {
                     lines.add(ChestColorUi.textLine(Component.literal("+" + (entries.size() - limit) + " more chest(s)...")
                             .withStyle(ChatFormatting.GRAY)));
                 }
+                lines.addAll(networkSummary(config, serverId));
                 lines.add(ChestColorUi.textLine(Component.literal("Combined: " + TrackedChestState.distinctTypeCount(config, serverId)
                                 + " types (" + TrackedChestState.totalItemCount(config, serverId) + " items)")
                         .withStyle(ChatFormatting.GREEN)));
@@ -1028,6 +1030,29 @@ public final class CraftPlannerScreen extends Screen {
         }
     }
 
+    /** [planner-network] Baris "In Network" di tooltip, termasuk Fluffy Barrel yang ditandai. */
+    private void appendNetworkLine(List<ClientTooltipComponent> lines, int have) {
+        if (have > 0) {
+            lines.add(ChestColorUi.textLine(Component.literal("In Network/Fluffy Barrels: " + CraftPlanner.formatStacks(have))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE)));
+        }
+    }
+
+    private int networkHave(String serverId, String key) {
+        return AutoMakeStations.plannerStock(config, serverId).getOrDefault(key, 0);
+    }
+
+    private static List<ClientTooltipComponent> networkSummary(ViewerConfig config, String serverId) {
+        var grid = AutoMakeStations.newestGrid(config, serverId);
+        if (grid == null) {
+            return List.of();
+        }
+        return List.of(ChestColorUi.textLine(Component.literal((config.plannerUseTrackedChest ? "[ON] " : "[OFF] ")
+                        + "Network Grid - " + grid.items.size() + " types ("
+                        + TrackedChestState.formatRelativeSyncAge(grid.lastSyncMs, System.currentTimeMillis()) + ")")
+                .withStyle(config.plannerUseTrackedChest ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_GRAY)));
+    }
+
     private void renderRawTooltip(GuiGraphicsExtractor g, RawMaterial rm, int mx, int my) {
         List<ClientTooltipComponent> lines = new ArrayList<>();
         lines.add(ChestColorUi.textLine(Component.literal(rm.displayName()).withStyle(ChatFormatting.YELLOW)));
@@ -1038,12 +1063,16 @@ public final class CraftPlannerScreen extends Screen {
                 .withStyle(ChatFormatting.WHITE)));
         String serverId = TrackedChestState.resolveServerId(this.minecraft);
         int chestHave = TrackedChestState.getActiveCount(config, serverId, rm.key());
+        int netHave = networkHave(serverId, rm.key());
         if (plan.inventorySubtracted()) {
-            if (chestHave > 0) {
+            if (chestHave > 0 || netHave > 0) {
                 int invHave = config.plannerSubtractInventory ? PlannerState.getCachedInventoryCount(rm.key()) : 0;
                 lines.add(ChestColorUi.textLine(Component.literal("In Inventory: " + CraftPlanner.formatStacks(invHave))
                         .withStyle(ChatFormatting.GREEN)));
-                appendChestStockLines(lines, serverId, rm.key(), false);
+                if (chestHave > 0) {
+                    appendChestStockLines(lines, serverId, rm.key(), false);
+                }
+                appendNetworkLine(lines, netHave);
             } else {
                 lines.add(ChestColorUi.textLine(Component.literal("In Inventory: " + CraftPlanner.formatStacks(rm.inInventory()))
                         .withStyle(ChatFormatting.GREEN)));
@@ -1074,12 +1103,16 @@ public final class CraftPlannerScreen extends Screen {
                 .withStyle(ChatFormatting.WHITE)));
         String serverId = TrackedChestState.resolveServerId(this.minecraft);
         int chestHave = TrackedChestState.getActiveCount(config, serverId, step.itemKey());
+        int netHave = networkHave(serverId, step.itemKey());
         if (step.usedFromInventory() > 0) {
-            if (chestHave > 0) {
+            if (chestHave > 0 || netHave > 0) {
                 int invHave = config.plannerSubtractInventory ? PlannerState.getCachedInventoryCount(step.itemKey()) : 0;
                 lines.add(ChestColorUi.textLine(Component.literal("In Inventory: " + CraftPlanner.formatStacks(invHave))
                         .withStyle(ChatFormatting.GREEN)));
-                appendChestStockLines(lines, serverId, step.itemKey(), false);
+                if (chestHave > 0) {
+                    appendChestStockLines(lines, serverId, step.itemKey(), false);
+                }
+                appendNetworkLine(lines, netHave);
             } else {
                 lines.add(ChestColorUi.textLine(Component.literal("In Inventory: " + CraftPlanner.formatStacks(step.usedFromInventory()))
                         .withStyle(ChatFormatting.GREEN)));

@@ -2,6 +2,7 @@
   "key.slimefunrecipeviewer.auto_make": "Open AutoMake / Stop AutoMake",
   "sfrecipes.automake.title": "AutoMake",
   "sfrecipes.automake.start": "Start",
+  "sfrecipes.automake.continue": "Continue",
   "sfrecipes.automake.stop": "Stop",
   "sfrecipes.automake.remove": "Unmark",
   "sfrecipes.automake.buffer": "Buffer",

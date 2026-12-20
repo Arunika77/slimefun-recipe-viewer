@@ -1,5 +1,6 @@
 package id.arunika.sfrecipes.data;
 
+import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
 import id.arunika.sfrecipes.data.CraftPlanner.PlanResult;
@@ -435,7 +436,9 @@ public final class PlannerState {
         Map<String, Integer> liveInv = (client != null && client.player != null && stackFactory != null)
                 ? scanPlayerInventory(client, stackFactory)
                 : null;
-        Map<String, Integer> chestItems = TrackedChestState.getActiveCachedItems(client, cfg);
+        // [planner-network] isi Network Grid dan Fluffy Barrel yang ditandai ikut dihitung, sama seperti di AutoMake
+        Map<String, Integer> chestItems = combineStock(TrackedChestState.getActiveCachedItems(client, cfg),
+                AutoMakeStations.plannerStock(cfg, TrackedChestState.resolveServerId(client)));
         Map<String, Integer> subtractStock = combineStock(
                 cfg.plannerSubtractInventory ? liveInv : null,
                 chestItems

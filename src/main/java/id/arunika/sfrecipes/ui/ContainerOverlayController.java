@@ -133,6 +133,7 @@ public final class ContainerOverlayController {
         }
         Map<String, Integer> scanned = TrackedChestState.scanContainerMenu(
                 screen.getMenu(), client.player.getInventory(), stackFactory);
+        TrackedChestState.recordFreeSlots(config, containerTarget, screen.getMenu(), client.player.getInventory());
         TrackedChestState.updateCachedItems(config, containerTarget, scanned, System.currentTimeMillis(), onClose);
     }
 

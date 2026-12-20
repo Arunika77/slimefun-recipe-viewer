@@ -1,8 +1,13 @@
 package id.arunika.sfrecipes.automake;
 
+import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
+
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -96,6 +101,7 @@ public final class AutoMakeMath {
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
+    private static final long FRESH_MS = 2 * 60 * 60 * 1000L;
     private static final Pattern GRID_AMOUNT = Pattern.compile("(\\d[\\d.,]*)\\s*$");
     private static final Pattern GRID_PAGE = Pattern.compile("(\\d{1,6})\\s*/\\s*(\\d{1,6})\\s*$");
 
@@ -213,6 +219,75 @@ public final class AutoMakeMath {
         } catch (NumberFormatException ex) {
             return 1_000_000_000;
         }
+    }
+
+    /** Keterangan tombol filter grid saat filter aktif: "You are searching for: ...". */
+    public static boolean isGridFilter(String line) {
+        return line != null && line.toLowerCase(Locale.ROOT).contains("searching for");
+    }
+
+    /** [automake-lanjut] Catatan isi yang masih dipercaya, jadi wadahnya tidak perlu dibuka lagi di awal. */
+    public static boolean isFresh(long lastSyncMs, long nowMs) {
+        return lastSyncMs > 0 && nowMs >= lastSyncMs && nowMs - lastSyncMs < FRESH_MS;
+    }
+
+    /**
+     * [automake-puncak] Tambahan slot terbanyak yang terpakai selama rencana dikerjakan langkah demi langkah. Bahan
+     * antara menumpuk sampai langkah yang memakainya jalan, jadi puncaknya biasanya di tengah, bukan di akhir.
+     *
+     * @param steps    langkah planner, urut dari bahan dasar ke target
+     * @param outside  stok di luar penyangga (network, barrel, peti biasa); dipakai lebih dulu dan tidak melegakan slot
+     * @param inside   stok di inventori dan peti penyangga; memakainya melegakan slot
+     */
+    public static int peakExtraSlots(List<CraftStep> steps, Map<String, Integer> outside, Map<String, Integer> inside,
+                                     ToIntFunction<String> maxStack) {
+        Map<String, Integer> out = new HashMap<>(outside);
+        Map<String, Integer> in = new HashMap<>(inside);
+        int used = slotsFor(in, maxStack);
+        int start = used;
+        int peak = used;
+        for (CraftStep s : steps) {
+            if (s.batches() <= 0) {
+                continue;
+            }
+            for (Map.Entry<String, Integer> e : s.stepIngredients().entrySet()) {
+                String key = e.getKey();
+                int external = Math.min(out.getOrDefault(key, 0), e.getValue());
+                out.merge(key, -external, Integer::sum);
+                int held = in.getOrDefault(key, 0);
+                int left = Math.max(0, held - (e.getValue() - external));
+                used += stacksOf(left, key, maxStack) - stacksOf(held, key, maxStack);
+                in.put(key, left);
+            }
+            int before = in.getOrDefault(s.itemKey(), 0);
+            int after = before + s.produced();
+            used += stacksOf(after, s.itemKey(), maxStack) - stacksOf(before, s.itemKey(), maxStack);
+            in.put(s.itemKey(), after);
+            peak = Math.max(peak, used);
+        }
+        return peak - start;
+    }
+
+    /** Slot yang dipakai isi ini kalau ditumpuk rapat. */
+    public static int slotsFor(Map<String, Integer> items, ToIntFunction<String> maxStack) {
+        int n = 0;
+        for (Map.Entry<String, Integer> e : items.entrySet()) {
+            n += stacksOf(e.getValue(), e.getKey(), maxStack);
+        }
+        return n;
+    }
+
+    private static int stacksOf(int count, String key, ToIntFunction<String> maxStack) {
+        int size = Math.max(1, maxStack.applyAsInt(key));
+        return (int) (((long) Math.max(0, count) + size - 1) / size);
+    }
+
+    /**
+     * [automake-penuh] True kalau ruang inventori tinggal sedikit sehingga sisa craft akan dicicil dalam banyak putaran
+     * kecil, satu-dua craft per putaran.
+     */
+    public static boolean isCramped(int crafts, int wanted) {
+        return crafts <= 16 && wanted > crafts * 4;
     }
 
     /** "Page 2 / 3" -> {2, 3}, null kalau bukan nomor halaman. */

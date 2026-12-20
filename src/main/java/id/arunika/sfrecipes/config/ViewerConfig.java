@@ -66,6 +66,8 @@ public final class ViewerConfig {
         public Map<String, Integer> items = new LinkedHashMap<>();
         // [automake] peti ini boleh dipakai AutoMake untuk menaruh barang saat inventori penuh
         public boolean buffer = false;
+        /** [automake-slot] Slot kosong saat terakhir dibuka, -1 kalau belum pernah dihitung. */
+        public int freeSlots = -1;
     }
 
     /**
@@ -309,6 +311,7 @@ public final class ViewerConfig {
         clean.color = parsedColor != null ? parsedColor.id() : null;
         clean.enabled = raw.enabled;
         clean.buffer = raw.buffer;
+        clean.freeSlots = Math.max(-1, Math.min(54, raw.freeSlots));
         clean.lastSyncMs = Math.max(0L, raw.lastSyncMs);
         clean.items = sanitizeItemCounts(raw.items);
         return clean;

@@ -112,6 +112,8 @@ public final class AutoMakeController {
     /** [automake-sisa] Mesin yang masih berisi sisa bahan dan harus dikosongkan sebelum langkah berikutnya. */
     private static final Deque<Place> toClear = new ArrayDeque<>();
     private static boolean machinesChecked;
+    /** [automake-lanjut] Mesin yang tercatat kosong; baru dibuka kalau bahan ternyata kurang. */
+    private static final List<Place> uncheckedMachines = new ArrayList<>();
     /** Simpan semua barang rencana ke penyangga dulu, karena sesuatu tidak muat di inventori. */
     private static boolean storeAll;
     private static int roomTries;
@@ -129,6 +131,8 @@ public final class AutoMakeController {
     private static int gridHeld;
     private static int gridTries;
     private static boolean gridFresh;
+    /** Grid tampil kosong. Filter yang tidak cocok dengan apa pun tampil sama persis dengan network kosong. */
+    private static boolean gridBlank;
     private static final Set<Place> fullBuffers = new HashSet<>();
     private static Set<String> planKeys = Set.of();
     /**
@@ -197,8 +201,10 @@ public final class AutoMakeController {
         storeAll = false;
         roomTries = 0;
         fullBuffers.clear();
+        gridBlank = false;
         blocked.clear();
         skipped.clear();
+        uncheckedMachines.clear();
         origin = client.player.position();
         walks = 0;
         scanChosen = false;
@@ -226,6 +232,8 @@ public final class AutoMakeController {
         boolean closeMenu = phase == Phase.OPERATE || phase == Phase.CLOSE;
         phase = Phase.IDLE;
         AutoMakeWalker.release(client);
+        forgetOpenStation();
+        blocked.clear();
         op = null;
         job = null;
         toScan.clear();
@@ -239,6 +247,23 @@ public final class AutoMakeController {
             client.player.sendSystemMessage(Component.literal("[AutoMake] ").withStyle(ChatFormatting.AQUA)
                     .append(Component.literal(message).withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
         }
+    }
+
+    /** [automake-lanjut] Menu yang ditinggal di tengah pekerjaan isinya tidak pasti, jadi dibaca lagi saat dilanjutkan. */
+    private static void forgetOpenStation() {
+        if (op != null && op.place().station() != null && (phase == Phase.OPERATE || phase == Phase.IDLE)
+                && !(op.kind() == Kind.MACHINE && sub == Sub.CLEAR)) {
+            op.place().station().lastSyncMs = 0;
+        }
+    }
+
+    private static boolean fresh(long lastSyncMs) {
+        return AutoMakeMath.isFresh(lastSyncMs, System.currentTimeMillis());
+    }
+
+    /** True kalau putaran terakhir berhenti sebelum selesai dan targetnya masih sama. */
+    public static boolean canContinue(ViewerConfig cfg) {
+        return !isRunning() && !lastRunOk && totalCrafts > 0 && targets.equals(PlannerState.getTargets(cfg));
     }
 
     private static void setStatus(String text) {
@@ -257,6 +282,7 @@ public final class AutoMakeController {
         if (client.player == null || client.level == null || client.gameMode == null) {
             phase = Phase.IDLE;
             AutoMakeWalker.release(client);
+            forgetOpenStation();
             status = "Stopped: left the world";
             return;
         }
@@ -331,10 +357,7 @@ public final class AutoMakeController {
             return;
         }
         Map<String, Integer> inv = inventoryCounts(client, stacks);
-        Map<String, Integer> stock = new LinkedHashMap<>(inv);
-        for (Place p : sources(client, cfg)) {
-            contents(p).forEach((k, v) -> stock.merge(k, v, Integer::sum));
-        }
+        Map<String, Integer> stock = stock(client, cfg, inv);
         PlanResult plan = CraftPlanner.planMulti(index, targets, stock, Set.of(),
                 PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
 
@@ -369,7 +392,7 @@ public final class AutoMakeController {
             for (String type : types) {
                 StationEntry m = machineFor(client, cfg, type);
                 if (m != null) {
-                    toClear.add(new Place(m, null));
+                    (fresh(m.lastSyncMs) ? uncheckedMachines : toClear).add(new Place(m, null));
                 }
             }
             if (!toClear.isEmpty()) {
@@ -385,6 +408,11 @@ public final class AutoMakeController {
                     setStatus("Checking the other marked storage");
                     toScan.addAll(skipped);
                     skipped.clear();
+                    return;
+                }
+                if (!uncheckedMachines.isEmpty()) {
+                    toClear.addAll(uncheckedMachines);
+                    uncheckedMachines.clear();
                     return;
                 }
                 finish(client, false, missingText(cfg, missing));
@@ -405,8 +433,15 @@ public final class AutoMakeController {
                 return;
             }
             checkedMaterials = true;
+            Storage room = storage(client, cfg, stacks, plan);
+            LOG.info("[automake] penyangga: perlu {} slot, ada {}", room.needed(), room.free());
+            if (room.needed() > room.free()) {
+                client.player.sendSystemMessage(Component.literal("[AutoMake] ").withStyle(ChatFormatting.AQUA)
+                        .append(Component.literal(room.text()).withStyle(ChatFormatting.YELLOW)));
+            }
         }
 
+        boolean cramped = false;
         for (CraftStep s : pending) {
             Map<String, Integer> per = perCraft(s.recipe());
             int stockCrafts = AutoMakeMath.craftable(per, stock);
@@ -431,12 +466,32 @@ public final class AutoMakeController {
             int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack,
                     Math.max(1, s.recipe().output().count()), maxStackOf(s.itemKey(), stacks), usable, inv);
             if (crafts <= 0) {
-                finish(client, false, "Inventory is too full: free some slots or turn on a buffer chest");
+                finish(client, false, fullText(client, cfg, "Inventory is too full"));
                 return;
+            }
+            // [automake-penuh] jangan mencicil satu-satu: coba langkah lain yang memakai isi inventori, kalau tidak ada berhenti
+            if (AutoMakeMath.isCramped(crafts, Math.min(s.batches(), stockCrafts)) && bufferFor(client, cfg) == null
+                    && hasDepositable(client, stacks, per.keySet())) {
+                cramped = true;
+                continue;
             }
             job = new Job(s.itemKey(), crafts, per, Math.max(1, s.recipe().output().count()), machine);
             LOG.info("[automake] pekerjaan {} x{} di {}", s.itemKey(), crafts, machine.type);
             gather(client, cfg, index, stacks);
+            return;
+        }
+        if (cramped) {
+            finish(client, false, fullText(client, cfg, "Inventory is full"));
+            return;
+        }
+        if (!skipped.isEmpty()) { // catatan yang dipercaya ternyata meleset
+            toScan.addAll(skipped);
+            skipped.clear();
+            return;
+        }
+        if (!uncheckedMachines.isEmpty()) {
+            toClear.addAll(uncheckedMachines);
+            uncheckedMachines.clear();
             return;
         }
         finish(client, false, missing.isEmpty()
@@ -458,6 +513,10 @@ public final class AutoMakeController {
         full.rawMaterials().forEach(r -> used.add(r.key()));
         List<Place> all = sources(client, cfg);
         for (Place p : all) {
+            if (fresh(p.station() != null ? p.station().lastSyncMs : p.chest().lastSyncMs)) {
+                skipped.add(p); // [automake-lanjut] isinya masih tercatat dari putaran sebelumnya
+                continue;
+            }
             boolean here = hitFor(client, p) != null;
             boolean useful;
             if (p.station() == null) {
@@ -711,6 +770,7 @@ public final class AutoMakeController {
             cfg.saveDefault();
         } else {
             ChestTarget target = TrackedChestState.targetFromEntry(p.chest());
+            TrackedChestState.recordFreeSlots(cfg, target, menu, client.player.getInventory());
             TrackedChestState.updateCachedItems(cfg, target,
                     TrackedChestState.scanContainerMenu(menu, client.player.getInventory(), stacks),
                     System.currentTimeMillis(), true);
@@ -750,7 +810,7 @@ public final class AutoMakeController {
             if (!quickMove(client, menu, slot, cfg)) {
                 sync(client, cfg, stacks, menu);
                 if (!makeRoom(client, cfg, stacks)) {
-                    finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+                    finish(client, false, fullText(client, cfg, "Inventory is full"));
                 }
                 return;
             }
@@ -769,6 +829,8 @@ public final class AutoMakeController {
     }
 
     // ------------------------------------------------------------------ Network Grid
+
+    private static final String GRID_FILTER_TEXT = "The Network Grid has a search filter on: right-click its filter button to clear it, then start again";
 
     private static boolean isGrid(Place p) {
         return p.station() != null && AutoMakeStations.KIND_GRID.equals(p.station().kind);
@@ -813,10 +875,15 @@ public final class AutoMakeController {
         if (!gridReady(client, cfg, menu)) {
             return;
         }
+        if (AutoMakeStations.gridFiltered(menu)) {
+            finish(client, false, GRID_FILTER_TEXT);
+            return;
+        }
         gridSeen.putAll(AutoMakeStations.readGrid(menu, stacks));
         if (nextGridPage(client, cfg, menu)) {
             return;
         }
+        gridBlank = gridSeen.isEmpty();
         StationEntry grid = op.place().station();
         grid.items = new LinkedHashMap<>(gridSeen);
         grid.lastSyncMs = System.currentTimeMillis();
@@ -868,7 +935,7 @@ public final class AutoMakeController {
             int amount = full ? Math.min(max, there) : 1;
             if (!roomFor(client, stacks, op.key(), amount)) {
                 if (!makeRoom(client, cfg, stacks)) {
-                    finish(client, false, "Inventory is full: free some slots or turn on a buffer chest");
+                    finish(client, false, fullText(client, cfg, "Inventory is full"));
                 }
                 return;
             }
@@ -883,6 +950,10 @@ public final class AutoMakeController {
             stableTicks = 0;
             ticks = 0;
             click(client, menu, slot, AutoMakeMath.gridButton(advanced, full), ContainerInput.QUICK_MOVE);
+            return;
+        }
+        if (AutoMakeStations.gridFiltered(menu)) {
+            finish(client, false, GRID_FILTER_TEXT);
             return;
         }
         if (++ticks > 20 && !nextGridPage(client, cfg, menu)) {
@@ -942,7 +1013,13 @@ public final class AutoMakeController {
             }
         }
         resetStuck();
+        markEmptied(cfg);
         phase = Phase.CLOSE;
+    }
+
+    private static void markEmptied(ViewerConfig cfg) {
+        op.place().station().lastSyncMs = System.currentTimeMillis();
+        cfg.saveDefault();
     }
 
     /** Isi mesin tidak muat di inventori: simpan ke penyangga, lalu kembali mengambil sisanya. */
@@ -983,6 +1060,8 @@ public final class AutoMakeController {
                 }
                 resetStuck();
                 if (sub == Sub.CLEAR) {
+                    op.place().station().lastSyncMs = 0; // mulai berisi bahan
+                    cfg.saveDefault();
                     sub = Sub.LOAD;
                     return;
                 }
@@ -992,6 +1071,7 @@ public final class AutoMakeController {
                     roomTries = 0;
                 }
                 job = null;
+                markEmptied(cfg);
                 phase = Phase.CLOSE;
             }
             case LOAD -> {
@@ -1346,11 +1426,86 @@ public final class AutoMakeController {
 
     private static String missingText(ViewerConfig cfg, List<String> missing) {
         return (cfg.autoMakeWalkRange > 0 ? "Missing within " + cfg.autoMakeWalkRange + " blocks: "
-                : "Missing within reach: ") + shorten(missing) + blockedText();
+                : "Missing within reach: ") + shorten(missing) + blockedText()
+                + (gridBlank ? ". The Network Grid shows no items: check its search filter" : "");
     }
 
     private static String blockedText() {
         return blocked.isEmpty() ? "" : " (no path to " + placeText(blocked.iterator().next()) + ")";
+    }
+
+    private static Map<String, Integer> stock(Minecraft client, ViewerConfig cfg, Map<String, Integer> inv) {
+        Map<String, Integer> stock = new LinkedHashMap<>(inv);
+        for (Place p : sources(client, cfg)) {
+            contents(p).forEach((k, v) -> stock.merge(k, v, Integer::sum));
+        }
+        return stock;
+    }
+
+    // ------------------------------------------------------------------ [automake-puncak] perkiraan ruang
+
+    /** Slot tambahan yang diperlukan pada puncaknya, dan slot yang tersedia di penyangga dan inventori. */
+    public record Storage(int needed, int free, int buffers) {
+        public String text() {
+            String s = "Buffer space: needs about " + needed + " slots, " + free + " free";
+            int more = (needed - free + 53) / 54;
+            return needed <= free ? s : s + " (add " + more + " empty double chest" + (more == 1 ? ")" : "s)");
+        }
+    }
+
+    /** Untuk layar AutoMake, dihitung dari catatan terakhir tanpa membuka apa pun. */
+    public record Preview(List<String> missing, Storage storage) {
+    }
+
+    /** Null kalau belum ada target. */
+    public static Preview preview(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        if (client.player == null || client.level == null || !PlannerState.hasActivePlan(cfg)) {
+            return null;
+        }
+        PlanResult plan = CraftPlanner.planMulti(index, PlannerState.getTargets(cfg),
+                stock(client, cfg, inventoryCounts(client, stacks)), Set.of(),
+                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+        List<String> missing = new ArrayList<>();
+        for (RawMaterial rm : plan.rawMaterials()) {
+            if (rm.remaining() > 0) {
+                missing.add(rm.remaining() + "x " + rm.displayName());
+            }
+        }
+        return new Preview(missing, storage(client, cfg, stacks, plan));
+    }
+
+    private static Storage storage(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, PlanResult plan) {
+        Map<String, Integer> sizes = new java.util.HashMap<>();
+        java.util.function.ToIntFunction<String> max = k -> sizes.computeIfAbsent(k, x -> maxStackOf(x, stacks));
+        Map<String, Integer> inside = inventoryCounts(client, stacks);
+        Map<String, Integer> outside = new LinkedHashMap<>();
+        int free = 0;
+        int buffers = 0;
+        for (Place p : sources(client, cfg)) {
+            boolean buffer = p.chest() != null && p.chest().buffer;
+            contents(p).forEach((k, v) -> (buffer ? inside : outside).merge(k, v, Integer::sum));
+            if (buffer) {
+                buffers++;
+                free += p.chest().freeSlots >= 0 ? p.chest().freeSlots
+                        : Math.max(0, (p.chest().hasPair ? 54 : 27) - AutoMakeMath.slotsFor(contents(p), max));
+            }
+        }
+        int empty = 0;
+        for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
+            empty += st.isEmpty() ? 1 : 0;
+        }
+        free += Math.max(0, empty - 18); // separuh inventori dipakai untuk membawa bahan dan hasil
+        int peak = AutoMakeMath.peakExtraSlots(plan.steps(), outside, inside, max);
+        return new Storage(peak + peak / 10, free, buffers); // tumpukan yang tidak penuh memakan tempat lebih
+    }
+
+    private static String fullText(Minecraft client, ViewerConfig cfg, String otherwise) {
+        long buffers = sources(client, cfg).stream().filter(p -> p.chest() != null && p.chest().buffer).count();
+        if (buffers > 0 && bufferFor(client, cfg) == null) {
+            return (buffers == 1 ? "The buffer chest is full" : "All " + buffers + " buffer chests are full")
+                    + ": turn on another buffer chest, then start again to continue";
+        }
+        return otherwise + ": free some slots or turn on a buffer chest";
     }
 
     private static Place bufferFor(Minecraft client, ViewerConfig cfg) {
@@ -1402,7 +1557,7 @@ public final class AutoMakeController {
         BlockPos pos = p.positions().get(0);
         String name = p.station() == null ? "Chest"
                 : AutoMakeStations.KIND_MACHINE.equals(p.station().kind)
-                ? AutoMakeMath.machineName(p.station().type) : "Fluffy Barrel";
+                ? AutoMakeMath.machineName(p.station().type) : isGrid(p) ? "Network Grid" : "Fluffy Barrel";
         return name + " (" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")";
     }
 
