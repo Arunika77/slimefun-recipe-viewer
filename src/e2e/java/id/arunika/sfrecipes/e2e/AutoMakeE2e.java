@@ -440,6 +440,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
                     var row = new com.google.gson.JsonObject();
                     row.addProperty("base", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
                     row.add("name", net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(ops, name).getOrThrow());
+                    row.add("data", net.minecraft.world.item.component.CustomData.CODEC.encodeStart(ops, data).getOrThrow());
                     var lore = st.get(net.minecraft.core.component.DataComponents.LORE);
                     if (lore != null) {
                         row.add("lore", net.minecraft.world.item.component.ItemLore.CODEC.encodeStart(ops, lore).getOrThrow());

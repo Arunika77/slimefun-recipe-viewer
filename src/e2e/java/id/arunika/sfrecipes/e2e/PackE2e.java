@@ -169,7 +169,11 @@ final class PackE2e {
         var ops = mc.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
         List<String> wrong = new ArrayList<>();
         List<String> missing = new ArrayList<>();
+        List<String> wrongId = new ArrayList<>();
+        List<String> plain = new ArrayList<>();
         int custom = 0;
+        int byId = 0;
+        int byPart = 0;
         for (var el : rows) {
             var row = el.getAsJsonObject();
             ItemStack named = new ItemStack(item(row.get("base").getAsString()));
@@ -183,7 +187,31 @@ final class PackE2e {
             numbered.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(
                     List.of(row.get("number").getAsFloat()), List.of(), List.of(), List.of()));
             String got = sprite(mc, named);
-            if (!got.equals(sprite(mc, numbered))) {
+            boolean fromPack = row.get("custom").getAsBoolean();
+            if (fromPack) {
+                // [pack-id] item yang namanya diubah: hanya ID yang tersisa, lalu ID ditambah data lain
+                var data = net.minecraft.world.item.component.CustomData.CODEC.parse(ops, row.get("data")).getOrThrow();
+                ItemStack renamed = new ItemStack(named.getItem());
+                renamed.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("uji"));
+                renamed.set(DataComponents.CUSTOM_DATA, data);
+                byId++;
+                if (!got.equals(sprite(mc, renamed))) {
+                    wrongId.add(row.get("id").getAsString() + "=" + sprite(mc, renamed) + "/" + got);
+                }
+                if (row.get("chain").getAsBoolean()) {
+                    var tag = data.copyTag();
+                    tag.getCompoundOrEmpty("PublicBukkitValues").putInt("uji:lain", 1);
+                    renamed.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+                    byPart++;
+                    if (!got.equals(sprite(mc, renamed))) {
+                        wrongId.add("+" + row.get("id").getAsString() + "=" + sprite(mc, renamed) + "/" + got);
+                    }
+                }
+                if (got.startsWith("minecraft:")) {
+                    plain.add(row.get("id").getAsString());
+                }
+            }
+            if (row.get("number").getAsInt() > 0 && !got.equals(sprite(mc, numbered))) {
                 wrong.add(row.get("id").getAsString() + "=" + got);
             }
             if (got.contains("missing")) {
@@ -193,6 +221,9 @@ final class PackE2e {
         }
         check(wrong.isEmpty(), rows.size() + " nama memberi tekstur yang sama dengan nomornya " + wrong.stream().limit(8).toList());
         check(custom > rows.size() * 9 / 10, custom + " memakai tekstur pack");
+        check(byId > 1500 && wrongId.isEmpty(), byId + " item berganti nama dikenali lewat ID, " + byPart
+                + " juga dengan data tambahan; salah " + wrongId.size() + " " + wrongId.stream().limit(8).toList());
+        LOG.info("[e2e] model pack yang memakai gambar vanilla: {}", plain);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
     }
 
