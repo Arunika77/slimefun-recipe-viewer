@@ -253,7 +253,10 @@ public final class ItemPanelsRenderer {
             }
             boolean hovered = slot.contains(mouseX, mouseY);
             drawOverlaySlot(g, p, slot, hovered, trans);
-            ItemStack stack = stackFactory.getStackForSlimefun(filtered.get(i).key(), 1);
+            String key = filtered.get(i).key();
+            ItemStack stack = key.startsWith("minecraft:")
+                    ? stackFactory.getStackForVanilla(key, 1)
+                    : stackFactory.getStackForSlimefun(key, 1);
             g.fakeItem(stack, slot.x() + 1, slot.y() + 1);
         }
 

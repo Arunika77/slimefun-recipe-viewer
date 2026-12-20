@@ -359,7 +359,7 @@ public final class AutoMakeController {
         Map<String, Integer> inv = inventoryCounts(client, stacks);
         Map<String, Integer> stock = stock(client, cfg, inv);
         PlanResult plan = CraftPlanner.planMulti(index, targets, stock, Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
 
         List<String> missing = new ArrayList<>();
         Set<String> related = new LinkedHashSet<>(targets.keySet());
@@ -507,7 +507,7 @@ public final class AutoMakeController {
     private static void chooseScans(Minecraft client, ViewerConfig cfg, RecipeIndex index) {
         // stok kosong membuat rencana memuat seluruh pohon resep, bukan hanya yang masih kurang
         PlanResult full = CraftPlanner.planMulti(index, targets, Map.of(), Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
         Set<String> used = new HashSet<>(targets.keySet());
         full.steps().forEach(s -> used.add(s.itemKey()));
         full.rawMaterials().forEach(r -> used.add(r.key()));
@@ -1464,7 +1464,7 @@ public final class AutoMakeController {
         }
         PlanResult plan = CraftPlanner.planMulti(index, PlannerState.getTargets(cfg),
                 stock(client, cfg, inventoryCounts(client, stacks)), Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.preferredRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
         List<String> missing = new ArrayList<>();
         for (RawMaterial rm : plan.rawMaterials()) {
             if (rm.remaining() > 0) {

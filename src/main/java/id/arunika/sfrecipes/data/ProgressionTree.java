@@ -124,7 +124,7 @@ public final class ProgressionTree {
 
         List<String> customKeys = new ArrayList<>();
         for (String key : auto) {
-            if (!CURATED_SET.contains(key)) {
+            if (!CURATED_SET.contains(key) && !CraftPlanner.isVanilla(key)) {
                 customKeys.add(key);
             }
         }

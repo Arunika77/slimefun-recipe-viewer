@@ -21,6 +21,7 @@
 
 ### Multi-Item Batch Craft Planner, Multi-Tracked Colored Chests & Live HUD
 - **Full Recursive Breakdown & Alternative Recipes:** Press `P` on any item to break down every intermediate step down to base raw materials, switch between alternative recipes (`1/2`, click pill or open recipe picker), and combine shared ingredients across targets.
+- **Vanilla items from Slimefun machines** (from v1.32.0): the **Vanilla** tab lists the 484 vanilla items that Slimefun machines can make (gravel, sand, dyes and more). In the planner, vanilla ingredients stay raw materials until you click their `+N` button and pick a machine. Turn it off with **Plan Vanilla** in the settings. AutoMake always collects vanilla items.
 - **Multi-Item Queue & Stack Formatting:** Plan multiple target items simultaneously with readable stack counts (e.g., `90 (1st+26)`). A target is the total you want to own, so items you already have count towards it.
 - **Progression Tree:** Mark items you already auto-produce as automated so the planner skips their sub-recipes automatically.
 - **Multi-Tracked Colored Chests (`16 Dye Colors`):** Link multiple Chests, Double Chests, Barrels, Ender Chests, and Shulker Boxes (`K` or `+ Track This Chest`), paint any tracked container with **16 Minecraft dye colors** in-world (with Better Block Entities / Sodium / Iris compatibility), and see compact colored swatch boxes directly in step tooltips instead of coordinate clutter.

@@ -315,6 +315,30 @@ public final class PlannerState {
         return Collections.unmodifiableMap(cfg.preferredRecipes);
     }
 
+    /** [planner-vanilla] Recipe picks without the vanilla ones: AutoMake always collects vanilla items. */
+    public static Map<String, String> slimefunRecipesMap(ViewerConfig cfg) {
+        Map<String, String> out = new LinkedHashMap<>(preferredRecipesMap(cfg));
+        out.keySet().removeIf(CraftPlanner::isVanilla);
+        return out;
+    }
+
+    /** [planner-vanilla] Recipe picks for the planner; a vanilla target without a pick uses its first machine recipe. */
+    public static Map<String, String> plannerRecipesMap(RecipeIndex index, ViewerConfig cfg) {
+        if (cfg == null || !cfg.plannerVanillaRecipes) {
+            return slimefunRecipesMap(cfg);
+        }
+        Map<String, String> out = new LinkedHashMap<>(preferredRecipesMap(cfg));
+        for (String key : getTargets(cfg).keySet()) {
+            if (CraftPlanner.isVanilla(key) && !out.containsKey(key)) {
+                var options = CraftPlanner.alternativeRecipesFor(index, key, true, automatedSet(cfg), out);
+                if (!options.isEmpty()) {
+                    out.put(key, options.get(0).id());
+                }
+            }
+        }
+        return out;
+    }
+
     public static String getPreferredRecipeId(ViewerConfig cfg, String itemKey) {
         if (cfg == null || cfg.preferredRecipes == null || itemKey == null || itemKey.isBlank()) {
             return null;
@@ -455,7 +479,7 @@ public final class PlannerState {
                 completed,
                 automatedSet(cfg),
                 cfg.plannerAutoChecklist,
-                preferredRecipesMap(cfg)
+                plannerRecipesMap(index, cfg)
         );
         cachedInv = liveInv;
         cachedPlan = plan;

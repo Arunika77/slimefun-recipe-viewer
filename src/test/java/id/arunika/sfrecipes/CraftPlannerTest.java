@@ -927,6 +927,61 @@ class CraftPlannerTest {
 
     /** Lump I dari mesin penghasil Lump III: digiling ke Lump II, lalu ke Lump I. */
     @Test
+    void vanillaItemsUseSlimefunMachinesOnlyWhenPicked() {
+        var cfg = new id.arunika.sfrecipes.config.ViewerConfig();
+        id.arunika.sfrecipes.data.PlannerState.setTarget(cfg, "minecraft:sand", 64, false);
+        var sand = pick("minecraft:sand", "ORE_CRUSHER", "minecraft:gravel");
+        var gravel = pick("minecraft:gravel", "GRIND_STONE", "minecraft:cobblestone");
+        cfg.preferredRecipes = new java.util.LinkedHashMap<>(Map.of("minecraft:sand", sand.id()));
+
+        // sand from gravel; gravel itself stays raw until it is picked too
+        var pref = id.arunika.sfrecipes.data.PlannerState.plannerRecipesMap(index, cfg);
+        var one = CraftPlanner.planMulti(index, Map.of("minecraft:sand", 64), null, Set.of(), Set.of(), true, pref);
+        assertEquals(List.of("minecraft:sand"), one.steps().stream().map(s -> s.itemKey()).toList());
+        assertEquals(List.of("minecraft:gravel"), one.rawMaterials().stream().map(r -> r.key()).toList());
+        cfg.preferredRecipes.put("minecraft:gravel", gravel.id());
+        pref = id.arunika.sfrecipes.data.PlannerState.plannerRecipesMap(index, cfg);
+        var two = CraftPlanner.planMulti(index, Map.of("minecraft:sand", 64), null, Set.of(), Set.of(), true, pref);
+        assertEquals(List.of("minecraft:gravel", "minecraft:sand"), two.steps().stream().map(s -> s.itemKey()).toList());
+        assertEquals(List.of("minecraft:cobblestone"), two.rawMaterials().stream().map(r -> r.key()).toList());
+        // marked as auto-produced: raw again
+        var auto = CraftPlanner.planMulti(index, Map.of("minecraft:sand", 64), null, Set.of(), Set.of("minecraft:gravel"), true, pref);
+        assertEquals(1, auto.steps().size());
+
+        // AutoMake and the switched-off setting ignore vanilla picks
+        assertTrue(id.arunika.sfrecipes.data.PlannerState.slimefunRecipesMap(cfg).isEmpty());
+        cfg.plannerVanillaRecipes = false;
+        assertTrue(id.arunika.sfrecipes.data.PlannerState.plannerRecipesMap(index, cfg).isEmpty());
+
+        // a vanilla target without a pick starts with a machine recipe
+        cfg.plannerVanillaRecipes = true;
+        cfg.preferredRecipes.clear();
+        assertTrue(id.arunika.sfrecipes.data.PlannerState.plannerRecipesMap(index, cfg).containsKey("minecraft:sand"));
+    }
+
+    @Test
+    void vanillaPicksNeverLoopOrUseGenerators() {
+        var seen = new java.util.TreeSet<String>();
+        for (var e : index.searchCatalog("", "vanilla")) {
+            for (var r : CraftPlanner.alternativeRecipesFor(index, e.key(), false, Set.of(), Map.of())) {
+                seen.add(r.recipeType());
+                var plan = CraftPlanner.planMulti(index, Map.of(e.key(), 64), null, Set.of(), Set.of(), true, Map.of(e.key(), r.id()));
+                assertTrue(plan.steps().stream().anyMatch(s -> s.itemKey().equals(e.key()) && s.recipe() == r), e.key() + " " + r.id());
+            }
+        }
+        System.out.println("[vanilla-machines] " + seen);
+        assertTrue(seen.contains("ORE_CRUSHER") && seen.contains("ET_PULVERIZER"));
+        assertTrue(java.util.Collections.disjoint(seen, Set.of("SMG_MATERIAL_GENERATOR", "SUPREME_QUARRY", "IE_QUARRY",
+                "GOLD_PAN", "ET_HAMMER", "IE_STONEWORKS_FACTORY", "CLT_PLANT_HARVEST")));
+    }
+
+    private static SlimefunData.RecipeDef pick(String key, String machine, String input) {
+        return CraftPlanner.selectableRecipesFor(index, key, false, Set.of()).stream()
+                .filter(r -> r.recipeType().equals(machine)
+                        && r.grid().stream().anyMatch(s -> s != null && input.equals(s.id()))).findFirst().orElseThrow();
+    }
+
+    @Test
     void lumpOneCanBeGroundDownFromLumpThree() {
         String grindTwo = "builtin:GRIND_STONE:18";
         var alts = CraftPlanner.alternativeRecipesFor(index, "MAGIC_LUMP_1", true, Set.of(), Map.of());

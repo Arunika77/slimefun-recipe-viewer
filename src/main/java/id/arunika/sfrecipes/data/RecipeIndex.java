@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Fast lookup index for Slimefun4 catalog browsing, search (@group/#lore),
@@ -29,6 +30,9 @@ public final class RecipeIndex {
     private static final Set<String> HIDDEN_TEMPLATE_KEYS = Set.of(
             "ORGANIC_FOOD", "FERTILIZER", "ENDER_TALISMAN", "DEBUG_FISH"
     );
+
+    /** [vanilla-tab] Addon id of vanilla items that Slimefun machines can make. */
+    public static final String VANILLA_TAB = "vanilla";
 
     public record FilterTab(String id, String name, String shortLabel, IconRef icon, int itemCount) {
     }
@@ -117,6 +121,22 @@ public final class RecipeIndex {
                     .toLowerCase(Locale.ROOT);
             entries.add(new CatalogEntry(item.key(), item, hay, groupLower, loreLower));
         }
+        // [vanilla-tab] vanilla items made by a Slimefun machine, after the Slimefun items
+        for (String key : new TreeSet<>(recipesByOutput.keySet())) {
+            if (!key.startsWith("minecraft:")) {
+                continue;
+            }
+            Set<String> machines = new LinkedHashSet<>();
+            for (RecipeDef r : getRecipesFor(key)) {
+                RecipeTypeDef rt = db.recipeTypes().get(r.recipeType());
+                machines.add(rt != null ? rt.name() + " " + rt.key() : r.recipeType());
+            }
+            String group = ("vanilla minecraft " + String.join(" ", machines)).toLowerCase(Locale.ROOT);
+            String name = getDisplayName(key);
+            SlimefunItemDef item = new SlimefunItemDef(key, key, VANILLA_TAB, VANILLA_TAB, key, name, "white", false, List.of(),
+                    "vanilla_fallback", null, null, null, null, null, null, false, List.of());
+            entries.add(new CatalogEntry(key, item, (name + " " + key + " " + group).toLowerCase(Locale.ROOT), group, ""));
+        }
         this.catalog = Collections.unmodifiableList(entries);
 
         Map<String, Integer> addonCounts = new LinkedHashMap<>();
@@ -130,6 +150,11 @@ public final class RecipeIndex {
             if (cnt > 0) {
                 tabs.add(new FilterTab(addon.id(), addon.name(), addon.shortLabel(), addon.icon(), cnt));
             }
+        }
+        int vanilla = addonCounts.getOrDefault(VANILLA_TAB, 0);
+        if (vanilla > 0) {
+            tabs.add(new FilterTab(VANILLA_TAB, "Vanilla (Slimefun machines)", "Vanilla",
+                    new IconRef("vanilla", "minecraft:grass_block", null), vanilla));
         }
         this.filterTabs = Collections.unmodifiableList(tabs);
     }

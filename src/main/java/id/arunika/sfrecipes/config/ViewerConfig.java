@@ -30,6 +30,8 @@ public final class ViewerConfig {
     public InventoryEffectsMode inventoryEffects = InventoryEffectsMode.COMPACT_NO_BG;
     public boolean plannerSubtractInventory = true;
     public boolean plannerAutoChecklist = true;
+    /** [planner-vanilla] vanilla ingredients may be made in Slimefun machines, chosen per item */
+    public boolean plannerVanillaRecipes = true;
     public boolean plannerUseTrackedChest = true;
     public List<TrackedChestEntry> trackedChests = new ArrayList<>();
     // Legacy single-chest fields kept for automatic one-time config migration.

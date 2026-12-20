@@ -62,6 +62,16 @@ public final class CraftPlanner {
             "ET_PULVERIZER"
     );
 
+    /**
+     * [planner-vanilla] Machines left out for Slimefun items that still turn fixed inputs into a fixed vanilla output.
+     * Generators, quarries, growers and random drops stay out: their amounts cannot be planned.
+     */
+    private static final Set<String> VANILLA_MACHINE_TYPES = Set.of(
+            "ET_PULVERIZER", "ET_ELECTRIC_COMPOSTER", "ET_CONCRETE_FACTORY", "ET_GOLD_TRANSMUTER",
+            "DYNATECH_OVENING", "DYNATECH_SEED_PLUCKER", "IE_INGOT_FORMER", "IE_DECOMPRESSOR",
+            "WF_PUTRIFIER", "WF_ARTIFICIAL_MANGROVE", "FN_ELECTRIC_COMPRESSOR", "MAGIC_FISH_REFINERY"
+    );
+
     public static final Set<String> BASE_DUSTS = Set.of(
             "IRON_DUST", "GOLD_DUST", "COPPER_DUST", "TIN_DUST", "ZINC_DUST",
             "ALUMINUM_DUST", "MAGNESIUM_DUST", "LEAD_DUST", "SILVER_DUST", "SIFTED_ORE"
@@ -140,6 +150,17 @@ public final class CraftPlanner {
         return chooseRecipes(index, isRoot ? Set.of(key) : Set.of(), List.of(key), automatedItems, preferredRecipes).get(key);
     }
 
+    public static boolean isVanilla(String key) {
+        return key != null && key.startsWith("minecraft:");
+    }
+
+    private static boolean isSelectable(RecipeDef r, boolean vanilla) {
+        if (vanilla && VANILLA_MACHINE_TYPES.contains(r.recipeType())) {
+            return true;
+        }
+        return !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType()) && CRAFT_ELIGIBLE_SECTIONS.contains(r.section());
+    }
+
     private static boolean isEligibleLeafStop(String key, boolean isRoot, Set<String> automatedItems) {
         if (key == null || key.isEmpty()) {
             return true;
@@ -177,6 +198,7 @@ public final class CraftPlanner {
     /**
      * Returns deduplicated selectable crafting recipes for {@code key}, keeping default
      * {@code item_recipe}/{@code ender_talisman} recipes first followed by multiblock and electric alternatives.
+     * Vanilla ingredients have options too, but stay raw materials until the user picks one.
      */
     public static List<RecipeDef> selectableRecipesFor(
             RecipeIndex index,
@@ -184,7 +206,9 @@ public final class CraftPlanner {
             boolean isRoot,
             Set<String> automatedItems
     ) {
-        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
+        boolean vanilla = isVanilla(key);
+        if (index == null || isEligibleLeafStop(key, isRoot || vanilla, automatedItems)
+                || vanilla && !isRoot && automatedItems != null && automatedItems.contains(key)) {
             return List.of();
         }
         List<RecipeDef> all = index.getRecipesFor(key);
@@ -195,7 +219,7 @@ public final class CraftPlanner {
         List<RecipeDef> builtinTier = new ArrayList<>();
         List<RecipeDef> electricTier = new ArrayList<>();
         for (RecipeDef r : all) {
-            if (r == null || NON_CRAFT_RECIPE_TYPES.contains(r.recipeType()) || !CRAFT_ELIGIBLE_SECTIONS.contains(r.section())) {
+            if (r == null || !isSelectable(r, vanilla)) {
                 continue;
             }
             if (isDefaultCraftSection(r.section())) {
@@ -234,7 +258,7 @@ public final class CraftPlanner {
             Map<String, String> preferredRecipes
     ) {
         List<RecipeDef> candidates = selectableRecipesFor(index, key, isRoot, automatedItems);
-        if (candidates.size() <= 1) {
+        if (candidates.isEmpty() || candidates.size() == 1 && !isVanilla(key)) {
             return candidates;
         }
         Map<String, RecipeDef> chosen = new HashMap<>();
@@ -269,10 +293,10 @@ public final class CraftPlanner {
         while (!queue.isEmpty()) {
             String key = queue.poll();
             boolean isRoot = rootKeys.contains(key);
-            if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
+            RecipeDef pick = chosen.get(key);
+            if (index == null || pick == null && isEligibleLeafStop(key, isRoot, automatedItems)) {
                 continue;
             }
-            RecipeDef pick = chosen.get(key);
             if (pick == null) {
                 boolean hasDefault = false;
                 for (RecipeDef r : index.getRecipesFor(key)) {

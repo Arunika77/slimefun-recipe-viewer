@@ -281,14 +281,26 @@ public final class ViewerConfigScreen extends Screen {
                         this.minecraft.gui.setScreen(new AutoMakeScreen(this));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 8, colW, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 8, w3, BUTTON_H)
                 .build();
         autoMakeBtn.active = this.minecraft != null && this.minecraft.player != null;
         this.addRenderableWidget(autoMakeBtn);
 
+        // [planner-vanilla]
+        this.addRenderableWidget(
+                CycleButton.onOffBuilder(config.plannerVanillaRecipes)
+                        .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.planner_vanilla.tooltip")))
+                        .create(leftX + w3 + 4, y + ROW_STEP * 8, w3, BUTTON_H, Component.translatable("sfrecipes.config.planner_vanilla"),
+                                (btn, v) -> {
+                                    config.plannerVanillaRecipes = v;
+                                    config.saveDefault();
+                                    PlannerState.markDirty();
+                                })
+        );
+
         this.addRenderableWidget(
                 Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
-                        .bounds(rightX, y + ROW_STEP * 8, colW, BUTTON_H)
+                        .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 8, w3Last, BUTTON_H)
                         .build()
         );
     }

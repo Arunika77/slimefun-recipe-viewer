@@ -81,7 +81,7 @@ class RecipeIndexTest {
     @Test
     void filterTabsIsolateSlimefunCoreAndAddonItems() {
         var tabs = index.filterTabs();
-        assertEquals(20, tabs.size());
+        assertEquals(21, tabs.size());
         assertEquals("all", tabs.get(0).id());
         assertEquals("slimefun", tabs.get(1).id());
         assertEquals("supreme", tabs.get(2).id());
@@ -102,6 +102,18 @@ class RecipeIndexTest {
         assertEquals("flowerpower", tabs.get(17).id());
         assertEquals("extratools", tabs.get(18).id());
         assertEquals("extragear", tabs.get(19).id());
+        assertEquals("vanilla", tabs.get(20).id());
+        var vanilla = index.searchCatalog("", "vanilla");
+        assertEquals(tabs.get(20).itemCount(), vanilla.size());
+        assertTrue(vanilla.size() > 400, "vanilla items: " + vanilla.size());
+        for (var e : vanilla) {
+            assertTrue(e.key().startsWith("minecraft:") && !index.getRecipesFor(e.key()).isEmpty(), e.key());
+        }
+        assertTrue(index.searchCatalog("gravel", "vanilla").stream().anyMatch(e -> e.key().equals("minecraft:gravel")));
+        assertTrue(index.searchCatalog("@crusher sand", "vanilla").stream().anyMatch(e -> e.key().equals("minecraft:sand")));
+        // plain crafting and smelting stay out
+        assertTrue(index.searchCatalog("", "vanilla").stream().noneMatch(e -> e.key().equals("minecraft:diamond_pickaxe")));
+        assertTrue(index.searchCatalog("", "vanilla").stream().noneMatch(e -> e.key().equals("minecraft:crafting_table")));
 
         var sfOnly = index.searchCatalog("", "slimefun");
         var supOnly = index.searchCatalog("", "supreme");

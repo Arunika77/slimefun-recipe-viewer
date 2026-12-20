@@ -225,7 +225,7 @@ public final class CraftPlannerScreen extends Screen {
             int done = 0;
             Set<String> targetKeys = PlannerState.getTargets(config).keySet();
             Set<String> auto = PlannerState.automatedSet(config);
-            Map<String, String> pref = PlannerState.preferredRecipesMap(config);
+            Map<String, String> pref = PlannerState.plannerRecipesMap(index, config);
             Map<String, List<RecipeDef>> altMap = new LinkedHashMap<>();
             for (OrderedStep ord : this.orderedSteps) {
                 if (ord.done()) {
@@ -234,8 +234,19 @@ public final class CraftPlannerScreen extends Screen {
                 String k = ord.step().itemKey();
                 if (!altMap.containsKey(k)) {
                     List<RecipeDef> alts = CraftPlanner.alternativeRecipesFor(index, k, targetKeys.contains(k), auto, pref);
-                    if (alts.size() > 1) {
+                    // [planner-vanilla] a vanilla step keeps its button with one option, so it can be set back to raw
+                    if (CraftPlanner.isVanilla(k) ? config.plannerVanillaRecipes && !alts.isEmpty() : alts.size() > 1) {
                         altMap.put(k, alts);
+                    }
+                }
+            }
+            if (config.plannerVanillaRecipes) {
+                for (RawMaterial rm : this.plan.rawMaterials()) {
+                    if (CraftPlanner.isVanilla(rm.key()) && !rm.automated()) {
+                        List<RecipeDef> alts = CraftPlanner.alternativeRecipesFor(index, rm.key(), targetKeys.contains(rm.key()), auto, pref);
+                        if (!alts.isEmpty()) {
+                            altMap.put(rm.key(), alts);
+                        }
                     }
                 }
             }
@@ -243,7 +254,7 @@ public final class CraftPlannerScreen extends Screen {
             this.doneStepCount = done;
             if (recipePickerKey != null) {
                 List<RecipeDef> refreshed = altMap.get(recipePickerKey);
-                if (refreshed == null || refreshed.size() <= 1) {
+                if (refreshed == null) {
                     closeRecipePicker();
                 } else {
                     this.recipePickerOptions = refreshed;
@@ -516,6 +527,7 @@ public final class CraftPlannerScreen extends Screen {
         // Left Column: Raw Materials (with [A] pill when automated leaf)
         RawMaterial hoveredRaw = null;
         boolean hoveredRawAutoBtn = false;
+        boolean hoveredRawMachineBtn = false;
         String rawServerId = TrackedChestState.resolveServerId(this.minecraft);
         g.enableScissor(rawArea.x() + 1, rawArea.y() + 1, rawArea.x() + rawArea.w() - 1, rawArea.y() + rawArea.h() - 1);
         for (int i = 0; i < plan.rawMaterials().size(); i++) {
@@ -555,6 +567,16 @@ public final class CraftPlannerScreen extends Screen {
                 MinecraftGuiDraw.drawPill(g, this.font, p, autoPill, "A", true, pillHov,
                         pillHov ? p.infoBgHover() : p.infoBg(), p.infoText(), p.infoText());
                 textRight = autoPill.x() - 3;
+            }
+            Rect machineBtn = rawMachineBtn(rm, rowRect.x(), rowRect.y(), rowRect.w());
+            if (machineBtn != null) {
+                boolean btnHov = recipePickerKey == null && rawArea.contains(mouseX, mouseY) && machineBtn.contains(mouseX, mouseY);
+                if (btnHov) {
+                    hoveredRawMachineBtn = true;
+                }
+                MinecraftGuiDraw.drawPill(g, this.font, p, machineBtn, "+" + stepAlternatives.get(rm.key()).size(), false, btnHov,
+                        btnHov ? p.infoBgHover() : p.infoBg(), btnHov ? p.infoText() : p.panelBorder(), p.infoText());
+                textRight = machineBtn.x() - 3;
             }
             List<ChestColor> rowColors = TrackedChestState.getItemColors(config, rawServerId, rm.key());
             if (!rowColors.isEmpty()) {
@@ -693,6 +715,11 @@ public final class CraftPlannerScreen extends Screen {
             g.setComponentTooltipForNextFrame(this.font, List.of(
                     Component.literal(hoveredRaw.displayName()).withStyle(ChatFormatting.AQUA),
                     Component.literal("Auto-Produced: Click [A] to re-expand crafting recipe").withStyle(ChatFormatting.GRAY)
+            ), mouseX, mouseY);
+        } else if (hoveredRawMachineBtn && hoveredRaw != null) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(
+                    Component.literal(hoveredRaw.displayName()).withStyle(ChatFormatting.YELLOW),
+                    Component.translatable("sfrecipes.planner.vanilla_btn_tip").withStyle(ChatFormatting.BLUE)
             ), mouseX, mouseY);
         } else if (hoveredRaw != null) {
             renderRawTooltip(g, hoveredRaw, mouseX, mouseY);
@@ -1154,7 +1181,7 @@ public final class CraftPlannerScreen extends Screen {
         Rect autoBtn = new Rect(rowRect.x() + 16, rowRect.y() + 4, 12, 12);
 
         List<RecipeDef> alts = stepAlternatives.get(step.itemKey());
-        boolean hasAlts = alts != null && alts.size() > 1;
+        boolean hasAlts = alts != null;
         int altIdx = hasAlts ? findRecipeOptionIndex(step.itemKey(), step.recipe(), alts) : 0;
         boolean overridden = hasAlts && PlannerState.getPreferredRecipeId(config, step.itemKey()) != null;
         String altLabel = hasAlts ? ((altIdx + 1) + "/" + alts.size()) : "";
@@ -1246,9 +1273,24 @@ public final class CraftPlannerScreen extends Screen {
         return new Rect(pop.x() + pop.w() - 66, pop.y() + 7, 44, 14);
     }
 
+    private boolean isRawInPlan(String itemKey) {
+        return plan != null && plan.rawMaterials().stream().anyMatch(rm -> rm.key().equals(itemKey));
+    }
+
+    /** [planner-vanilla] "+N" button of a vanilla raw material: N machine recipes to choose from; null without any. */
+    private Rect rawMachineBtn(RawMaterial rm, int rowX, int rowY, int rowW) {
+        List<RecipeDef> alts = stepAlternatives.get(rm.key());
+        if (alts == null) {
+            return null;
+        }
+        int countW = this.font.width(rm.remaining() == 0 ? "OK" : PlannerState.compactQty(rm.remaining()));
+        int w = this.font.width("+" + alts.size()) + 6;
+        return new Rect(rowX + rowW - countW - 6 - w, rowY + 3, w, 12);
+    }
+
     private void openRecipePicker(String itemKey) {
         List<RecipeDef> opts = stepAlternatives.get(itemKey);
-        if (opts == null || opts.size() <= 1) {
+        if (opts == null) {
             closeRecipePicker();
             return;
         }
@@ -1268,7 +1310,7 @@ public final class CraftPlannerScreen extends Screen {
             return;
         }
         List<RecipeDef> opts = stepAlternatives.get(itemKey);
-        String nextId = (opts != null && !opts.isEmpty() && chosen.id().equals(opts.get(0).id()))
+        String nextId = (opts != null && !opts.isEmpty() && chosen.id().equals(opts.get(0).id()) && !CraftPlanner.isVanilla(itemKey))
                 ? null
                 : chosen.id();
         PlannerState.setPreferredRecipe(config, itemKey, nextId, true);
@@ -1318,7 +1360,7 @@ public final class CraftPlannerScreen extends Screen {
         MinecraftGuiDraw.drawInsetPanel(g, p, listArea, p.headerBg(), p.slotBorder());
 
         String activeId = PlannerState.getPreferredRecipeId(config, recipePickerKey);
-        if (activeId == null && !recipePickerOptions.isEmpty()) {
+        if (activeId == null && !recipePickerOptions.isEmpty() && !isRawInPlan(recipePickerKey)) {
             activeId = recipePickerOptions.get(0).id();
         }
         RecipeDef hoveredOpt = null;
@@ -1804,8 +1846,11 @@ public final class CraftPlannerScreen extends Screen {
                     if (uses) {
                         this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, true)));
                     } else if (progressionMode) {
-                        PlannerState.toggleAutomated(config, key, true);
-                        recomputePlan();
+                        // Progression is for Slimefun items only
+                        if (!CraftPlanner.isVanilla(key)) {
+                            PlannerState.toggleAutomated(config, key, true);
+                            recomputePlan();
+                        }
                     } else if (addMode || event.hasShiftDown()) {
                         addTarget(key, 1);
                     } else {
@@ -1978,6 +2023,11 @@ public final class CraftPlannerScreen extends Screen {
                             recomputePlan();
                             return true;
                         }
+                    }
+                    Rect machineBtn = rawMachineBtn(rm, rawArea.x() + 2, ry, rawArea.w() - 4);
+                    if (machineBtn != null && machineBtn.contains(mx, my)) {
+                        openRecipePicker(rm.key());
+                        return true;
                     }
                     if (!rm.key().startsWith("tag:")) {
                         this.minecraft.gui.setScreen(new RecipeViewerScreen(

@@ -75,13 +75,86 @@ final class PlannerE2e {
             }
             case 120 -> shot(mc, "planner_lump");
             case 130 -> {
+                // [vanilla-tab]
                 PlannerState.setPreferredRecipe(cfg, "MAGIC_LUMP_1", null, true);
                 PlannerState.clearPlan(cfg, true);
+                var entries = SlimefunRecipeViewerClient.INDEX.searchCatalog("", "vanilla");
+                var bad = entries.stream().map(e -> e.key()).filter(k -> {
+                    var st = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForVanilla(k, 1);
+                    return !k.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
+                }).toList();
+                check(entries.size() > 400 && bad.isEmpty(), entries.size() + " item vanilla punya gambar, gagal: " + bad);
+                cfg.activeAddonTab = "vanilla";
+                // sand dari gravel (Ore Crusher), supaya bahan mentahnya gravel
+                var sand = id.arunika.sfrecipes.data.CraftPlanner.selectableRecipesFor(SlimefunRecipeViewerClient.INDEX, "minecraft:sand",
+                        true, java.util.Set.of()).stream().filter(r -> r.recipeType().equals("ORE_CRUSHER")
+                        && r.grid().stream().anyMatch(i -> i != null && i.id().equals("minecraft:gravel"))).findFirst().orElseThrow();
+                PlannerState.setPreferredRecipe(cfg, "minecraft:sand", sand.id(), true);
+                open(mc, "minecraft:sand");
+            }
+            case 150 -> shot(mc, "planner_vanilla_tab");
+            case 160 -> {
+                rawButton(mc, cfg);
+            }
+            case 180 -> shot(mc, "planner_vanilla_pilih");
+            case 190 -> {
+                int px = mc.gui.screen().width / 2;
+                for (int py = boxY(mc) + 40; py < boxY(mc) + 200 && cfg.preferredRecipes.size() < 2; py += 8) {
+                    click(mc, px, py);
+                }
+                check(cfg.preferredRecipes.containsKey("minecraft:gravel"), "pilihan mesin tersimpan: " + cfg.preferredRecipes);
+            }
+            case 210 -> shot(mc, "planner_vanilla_hasil");
+            case 220 -> {
+                cfg.preferredRecipes.clear();
+                cfg.activeAddonTab = "all";
+                PlannerState.clearPlan(cfg, true);
+                mc.gui.setScreen(new id.arunika.sfrecipes.ui.ViewerConfigScreen(null));
+            }
+            case 240 -> shot(mc, "planner_vanilla_setelan");
+            case 250 -> {
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }
             default -> {
             }
+        }
+    }
+
+    private static int boxW(Minecraft mc) {
+        return Math.min(390, Math.max(290, mc.gui.screen().width - 24));
+    }
+
+    private static int boxY(Minecraft mc) {
+        return (mc.gui.screen().height - Math.min(272, Math.max(204, mc.gui.screen().height - 24))) / 2;
+    }
+
+    private static void click(Minecraft mc, int x, int y) {
+        mc.gui.screen().mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)), false);
+    }
+
+    /** Menekan tombol "+N" pada bahan mentah pertama; bila meleset, layar resep yang terbuka. */
+    private void rawButton(Minecraft mc, ViewerConfig cfg) {
+        var screen = mc.gui.screen();
+        try {
+            var f = CraftPlannerScreen.class.getDeclaredField("plan");
+            f.setAccessible(true);
+            var plan = (id.arunika.sfrecipes.data.CraftPlanner.PlanResult) f.get(screen);
+            check(plan.steps().size() == 1 && plan.steps().get(0).itemKey().equals("minecraft:sand"), "target sand punya langkah mesin");
+            var area = CraftPlannerScreen.class.getDeclaredMethod("rawListRect");
+            area.setAccessible(true);
+            var r = (id.arunika.sfrecipes.ui.OverlayLayout.Rect) area.invoke(screen);
+            var m = CraftPlannerScreen.class.getDeclaredMethod("rawMachineBtn",
+                    id.arunika.sfrecipes.data.CraftPlanner.RawMaterial.class, int.class, int.class, int.class);
+            m.setAccessible(true);
+            var b = (id.arunika.sfrecipes.ui.OverlayLayout.Rect) m.invoke(screen, plan.rawMaterials().get(0), r.x() + 2, r.y() + 2, r.w() - 4);
+            check(b != null, "bahan mentah " + plan.rawMaterials().get(0).key() + " punya tombol mesin");
+            click(mc, b.x() + b.w() / 2, b.y() + b.h() / 2);
+            var k = CraftPlannerScreen.class.getDeclaredField("recipePickerKey");
+            k.setAccessible(true);
+            check(mc.gui.screen() == screen && k.get(screen) != null, "tombol mesin membuka pilihan resep");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            check(false, "tombol mesin: " + e);
         }
     }
 
