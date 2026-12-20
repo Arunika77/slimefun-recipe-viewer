@@ -3,7 +3,9 @@ package id.arunika.sfrecipes.data;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.SlotIngredient;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -13,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Dependency-graph crafting planner with topological batch aggregation.
@@ -134,7 +137,7 @@ public final class CraftPlanner {
             Set<String> automatedItems,
             Map<String, String> preferredRecipes
     ) {
-        return resolvePrimaryRecipe(index, key, isRoot, automatedItems, preferredRecipes, new HashSet<>());
+        return chooseRecipes(index, isRoot ? Set.of(key) : Set.of(), List.of(key), automatedItems, preferredRecipes).get(key);
     }
 
     private static boolean isEligibleLeafStop(String key, boolean isRoot, Set<String> automatedItems) {
@@ -220,7 +223,8 @@ public final class CraftPlanner {
     }
 
     /**
-     * Returns valid non-cyclic recipe alternatives for {@code key} under current overrides and automation.
+     * Returns the recipes the user may pick for {@code key}. Only a loop with the user's OTHER picks hides one:
+     * a loop with a default recipe is fine, because chooseRecipes moves that ingredient to another recipe.
      */
     public static List<RecipeDef> alternativeRecipesFor(
             RecipeIndex index,
@@ -233,127 +237,121 @@ public final class CraftPlanner {
         if (candidates.size() <= 1) {
             return candidates;
         }
+        Map<String, RecipeDef> chosen = new HashMap<>();
+        applyPreferences(index, Set.of(), automatedItems, preferredRecipes, key, chosen);
         List<RecipeDef> valid = new ArrayList<>(candidates.size());
         for (RecipeDef cand : candidates) {
-            if (!wouldCreateCycle(index, key, cand, automatedItems, preferredRecipes)) {
+            if (!leadsTo(chosen, cand, key)) {
                 valid.add(cand);
             }
         }
         return Collections.unmodifiableList(valid);
     }
 
-    private static RecipeDef pickCandidateWithoutCycleCheck(
+    /**
+     * [planner-recipe-choice] Picks one recipe per item for a whole plan, never forming a loop.
+     * The user's picks go in first. An item whose default recipe would then loop back uses another recipe
+     * (Lump I ground from Lump II makes Lump II come from Lump III); with none left it becomes a raw material.
+     */
+    private static Map<String, RecipeDef> chooseRecipes(
             RecipeIndex index,
-            String key,
-            boolean isRoot,
+            Set<String> rootKeys,
+            Collection<String> startKeys,
             Set<String> automatedItems,
             Map<String, String> preferredRecipes
     ) {
-        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
-            return null;
-        }
-        if (preferredRecipes != null && !preferredRecipes.isEmpty()) {
-            String prefId = preferredRecipes.get(key);
-            if (prefId != null && !prefId.isBlank()) {
-                for (RecipeDef cand : selectableRecipesFor(index, key, isRoot, automatedItems)) {
-                    if (prefId.equals(cand.id())) {
-                        return cand;
+        Map<String, RecipeDef> chosen = new HashMap<>();
+        applyPreferences(index, rootKeys, automatedItems, preferredRecipes, null, chosen);
+        boolean hasPicks = !chosen.isEmpty();
+
+        Set<String> seen = new HashSet<>(startKeys);
+        ArrayDeque<String> queue = new ArrayDeque<>(startKeys);
+        while (!queue.isEmpty()) {
+            String key = queue.poll();
+            boolean isRoot = rootKeys.contains(key);
+            if (index == null || isEligibleLeafStop(key, isRoot, automatedItems)) {
+                continue;
+            }
+            RecipeDef pick = chosen.get(key);
+            if (pick == null) {
+                boolean hasDefault = false;
+                for (RecipeDef r : index.getRecipesFor(key)) {
+                    if (isDefaultCraftSection(r.section()) && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())) {
+                        hasDefault = true;
+                        if (!leadsTo(chosen, r, key)) {
+                            pick = r;
+                            break;
+                        }
                     }
                 }
-            }
-        }
-        for (RecipeDef r : index.getRecipesFor(key)) {
-            if (isDefaultCraftSection(r.section()) && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())) {
-                return r;
-            }
-        }
-        return null;
-    }
-
-    private static RecipeDef resolvePrimaryRecipe(
-            RecipeIndex index,
-            String key,
-            boolean isRoot,
-            Set<String> automatedItems,
-            Map<String, String> preferredRecipes,
-            Set<String> visiting
-    ) {
-        if (index == null || isEligibleLeafStop(key, isRoot, automatedItems) || visiting.contains(key)) {
-            return null;
-        }
-        if (preferredRecipes != null && !preferredRecipes.isEmpty()) {
-            String prefId = preferredRecipes.get(key);
-            if (prefId != null && !prefId.isBlank()) {
-                for (RecipeDef cand : selectableRecipesFor(index, key, isRoot, automatedItems)) {
-                    if (prefId.equals(cand.id())
-                            && !wouldCreateCycle(index, key, cand, automatedItems, preferredRecipes)) {
-                        return cand;
+                if (pick == null && hasDefault && hasPicks) {
+                    for (RecipeDef r : selectableRecipesFor(index, key, isRoot, automatedItems)) {
+                        if (!leadsTo(chosen, r, key)) {
+                            pick = r;
+                            break;
+                        }
                     }
                 }
+                if (pick == null) {
+                    continue;
+                }
+                chosen.put(key, pick);
             }
-        }
-        for (RecipeDef r : index.getRecipesFor(key)) {
-            if (isDefaultCraftSection(r.section())
-                    && !NON_CRAFT_RECIPE_TYPES.contains(r.recipeType())
-                    && !wouldCreateCycle(index, key, r, automatedItems, preferredRecipes)) {
-                return r;
-            }
-        }
-        return null;
-    }
-
-    private static boolean wouldCreateCycle(
-            RecipeIndex index,
-            String rootKey,
-            RecipeDef candidate,
-            Set<String> automatedItems,
-            Map<String, String> preferredRecipes
-    ) {
-        if (candidate == null || candidate.grid() == null) {
-            return false;
-        }
-        Set<String> onStack = new HashSet<>();
-        Set<String> clean = new HashSet<>();
-        onStack.add(rootKey);
-        for (SlotIngredient slot : candidate.grid()) {
-            if (slot != null && slot.id() != null && !slot.id().isEmpty()) {
-                if (dfsCycle(index, slot.id(), automatedItems, preferredRecipes, onStack, clean)) {
-                    return true;
+            for (SlotIngredient slot : pick.grid()) {
+                if (slot != null && slot.id() != null && !slot.id().isEmpty() && seen.add(slot.id())) {
+                    queue.add(slot.id());
                 }
             }
         }
-        return false;
+        return chosen;
     }
 
-    private static boolean dfsCycle(
+    /** Adds the user's recipe picks (except the one for {@code skipKey}), dropping picks that loop with earlier ones. */
+    private static void applyPreferences(
             RecipeIndex index,
-            String key,
+            Set<String> rootKeys,
             Set<String> automatedItems,
             Map<String, String> preferredRecipes,
-            Set<String> onStack,
-            Set<String> clean
+            String skipKey,
+            Map<String, RecipeDef> chosen
     ) {
-        if (onStack.contains(key)) {
-            return true;
+        if (preferredRecipes == null) {
+            return;
         }
-        if (clean.contains(key)) {
-            return false;
-        }
-        RecipeDef r = pickCandidateWithoutCycleCheck(index, key, false, automatedItems, preferredRecipes);
-        if (r == null || r.grid() == null) {
-            clean.add(key);
-            return false;
-        }
-        onStack.add(key);
-        for (SlotIngredient slot : r.grid()) {
-            if (slot != null && slot.id() != null && !slot.id().isEmpty()) {
-                if (dfsCycle(index, slot.id(), automatedItems, preferredRecipes, onStack, clean)) {
-                    return true;
+        for (String key : new TreeSet<>(preferredRecipes.keySet())) {
+            if (key.equals(skipKey)) {
+                continue;
+            }
+            for (RecipeDef cand : selectableRecipesFor(index, key, rootKeys.contains(key), automatedItems)) {
+                if (cand.id().equals(preferredRecipes.get(key))) {
+                    if (!leadsTo(chosen, cand, key)) {
+                        chosen.put(key, cand);
+                    }
+                    break;
                 }
             }
         }
-        onStack.remove(key);
-        clean.add(key);
+    }
+
+    /** True when following the chosen recipes from the ingredients of {@code recipe} arrives at {@code key}. */
+    private static boolean leadsTo(Map<String, RecipeDef> chosen, RecipeDef recipe, String key) {
+        Set<String> seen = new HashSet<>();
+        ArrayDeque<RecipeDef> todo = new ArrayDeque<>();
+        todo.add(recipe);
+        while (!todo.isEmpty()) {
+            for (SlotIngredient slot : todo.poll().grid()) {
+                if (slot == null || slot.id() == null || !seen.add(slot.id())) {
+                    continue;
+                }
+                if (slot.id().equals(key)) {
+                    return true;
+                }
+                RecipeDef next = chosen.get(slot.id());
+                if (next != null) {
+                    todo.add(next);
+                }
+            }
+        }
         return false;
     }
 
@@ -461,15 +459,17 @@ public final class CraftPlanner {
             }
         }
 
+        Map<String, RecipeDef> chosen = chooseRecipes(index, targetKeys, targetKeys, auto, pref);
+
         // Collect reachable dependency nodes and compute topological depth across all targets
         Set<String> reachable = new LinkedHashSet<>();
         for (String tk : targetKeys) {
-            collectReachable(index, tk, targetKeys, auto, pref, reachable);
+            collectReachable(tk, chosen, reachable);
         }
 
         Map<String, Integer> depthMap = new HashMap<>();
         for (String k : reachable) {
-            computeDepth(index, k, targetKeys, auto, pref, depthMap, new HashSet<>());
+            computeDepth(k, chosen, depthMap);
         }
 
         List<String> topoDesc = new ArrayList<>(reachable);
@@ -493,8 +493,7 @@ public final class CraftPlanner {
             if (qty <= 0) {
                 continue;
             }
-            boolean isRoot = targetKeys.contains(k);
-            RecipeDef rec = selectPrimaryRecipe(index, k, isRoot, auto, pref);
+            RecipeDef rec = chosen.get(k);
             if (rec == null) {
                 rawTotal.merge(k, qty, CraftPlanner::saturatedAdd);
                 if (useInv) {
@@ -575,60 +574,35 @@ public final class CraftPlanner {
                 Collections.unmodifiableList(rawList), Collections.unmodifiableList(bottomUp));
     }
 
-    private static void collectReachable(
-            RecipeIndex index,
-            String key,
-            Set<String> rootKeys,
-            Set<String> auto,
-            Map<String, String> pref,
-            Set<String> out
-    ) {
-        if (out.contains(key)) {
-            return;
-        }
-        out.add(key);
-        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto, pref);
+    private static void collectReachable(String key, Map<String, RecipeDef> chosen, Set<String> out) {
+        RecipeDef r = out.add(key) ? chosen.get(key) : null;
         if (r == null) {
             return;
         }
         for (SlotIngredient s : r.grid()) {
             if (s != null) {
-                collectReachable(index, s.id(), rootKeys, auto, pref, out);
+                collectReachable(s.id(), chosen, out);
             }
         }
     }
 
-    private static int computeDepth(
-            RecipeIndex index,
-            String key,
-            Set<String> rootKeys,
-            Set<String> auto,
-            Map<String, String> pref,
-            Map<String, Integer> memo,
-            Set<String> visiting
-    ) {
-        if (memo.containsKey(key)) {
-            return memo.get(key);
+    private static int computeDepth(String key, Map<String, RecipeDef> chosen, Map<String, Integer> memo) {
+        Integer known = memo.get(key);
+        if (known != null) {
+            return known;
         }
-        if (visiting.contains(key)) {
-            return 0;
-        }
-        RecipeDef r = selectPrimaryRecipe(index, key, rootKeys.contains(key), auto, pref);
-        if (r == null) {
-            memo.put(key, 0);
-            return 0;
-        }
-        visiting.add(key);
-        int maxChild = 0;
-        for (SlotIngredient s : r.grid()) {
-            if (s != null) {
-                maxChild = Math.max(maxChild, computeDepth(index, s.id(), rootKeys, auto, pref, memo, visiting));
+        RecipeDef r = chosen.get(key);
+        int depth = 0;
+        if (r != null) {
+            for (SlotIngredient s : r.grid()) {
+                if (s != null) {
+                    depth = Math.max(depth, computeDepth(s.id(), chosen, memo));
+                }
             }
+            depth++;
         }
-        visiting.remove(key);
-        int d = maxChild + 1;
-        memo.put(key, d);
-        return d;
+        memo.put(key, depth);
+        return depth;
     }
 
     private static int saturatedAdd(int a, int b) {

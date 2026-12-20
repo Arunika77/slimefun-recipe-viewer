@@ -61,6 +61,11 @@ public final class AutoMakeE2e implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(pack::tick);
             return;
         }
+        if ("planner".equals(System.getenv("SFR_E2E"))) {
+            PlannerE2e planner = new PlannerE2e();
+            ClientTickEvents.END_CLIENT_TICK.register(planner::tick);
+            return;
+        }
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 

@@ -266,6 +266,7 @@ AutoMake collects the materials, loads the machine, picks the recipe and crafts 
 | Bookmark Item | `A` |
 | Add Item to Craft Planner | `P` |
 | Open Craft Planner Menu | `V` |
+| Close Craft Planner (from v1.31.0) | `E` (your inventory key), `V` or `Esc` |
 | Toggle Planner HUD | `H` |
 | Track / Info Target Chest | `K` / `Shift + K` |
 | Open AutoMake / Stop AutoMake | `J` |

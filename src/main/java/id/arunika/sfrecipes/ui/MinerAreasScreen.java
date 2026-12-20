@@ -164,7 +164,7 @@ public final class MinerAreasScreen extends Screen {
         if (serverEntries.isEmpty()) {
             g.textWithWordWrap(this.font,
                     Component.translatable("sfrecipes.miner.empty_list"),
-                    listArea.x() + 8, listArea.y() + 10, listArea.w() - 16, p.textMuted());
+                    listArea.x() + 8, listArea.y() + 10, listArea.w() - 16, p.textMuted(), p.textShadow());
         } else {
             List<MinerAreaEntry> displayList = orderedForDisplay(serverEntries, currentDim);
             int maxScroll = Math.max(0, displayList.size() * ROW_H + 4 - listArea.h());

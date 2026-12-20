@@ -1,0 +1,37 @@
+"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [versi mc]
+
+Foto tersimpan di run/e2e/screenshots/planner_*.png.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+run = ROOT / "run" / "e2e"
+world = run / "saves" / "uji-planner"
+for f in (run / "screenshots").glob("planner_*.png"):
+    f.unlink()
+mc = [f"-Pmc={sys.argv[1]}"] if len(sys.argv) > 1 else []
+env = dict(os.environ, SFR_E2E="planner", JAVA_HOME=r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
+log = run / "uji-planner.log"
+shutil.rmtree(world, ignore_errors=True)
+try:
+    with open(log, "w", encoding="utf8") as f:
+        p = subprocess.Popen([str(ROOT / "gradlew.bat"), "runE2e", *mc, "--console=plain"], cwd=ROOT, env=env,
+                             stdout=f, stderr=subprocess.STDOUT)
+        t0 = time.time()
+        while p.poll() is None and time.time() - t0 < 240:
+            time.sleep(1)
+        if p.poll() is None:
+            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+finally:
+    shutil.rmtree(world, ignore_errors=True)
+text = log.read_text(encoding="utf8", errors="replace")
+for line in text.splitlines():
+    if re.search(r"\[e2e\]|BUILD FAILED|error:", line):
+        print(line[:400])
+sys.exit(0 if re.search(r"HASIL pass=\d+ fail=0", text) else 1)

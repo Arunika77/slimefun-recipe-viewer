@@ -873,9 +873,9 @@ class CraftPlannerTest {
         assertEquals("item:CARBON", alts.get(0).id());
         assertTrue(alts.stream().anyMatch(r -> "builtin:GRIND_STONE:22".equals(r.id())),
                 "Grind Stone diamond -> 4 Carbon alternative must be offered");
-        // Cyclic decompression (Compressed Carbon -> Carbon) must be excluded while Compressed Carbon depends on Carbon
-        assertTrue(alts.stream().noneMatch(r -> "builtin:ORE_CRUSHER:16".equals(r.id())),
-                "Cyclic Compressed Carbon -> Carbon recipe must be filtered out by default");
+        // Compressed Carbon is made from Carbon by default, but the user may still choose to crush it back
+        assertTrue(alts.stream().anyMatch(r -> "builtin:ORE_CRUSHER:16".equals(r.id())),
+                "Compressed Carbon -> Carbon recipe must be offered");
 
         // When Compressed Carbon is marked Auto-Produced, grinding it back to Carbon becomes non-cyclic and valid
         List<SlimefunData.RecipeDef> altsWithAutoCc = CraftPlanner.alternativeRecipesFor(
@@ -907,7 +907,7 @@ class CraftPlannerTest {
                 .orElseThrow();
         assertEquals(32, diamond.totalNeeded());
 
-        // Cyclic manual override must degrade safely back to acyclic recipe with zero infinite recursion
+        // The user's pick is kept; Compressed Carbon then stops depending on Carbon instead of looping
         PlanResult cycleFallback = CraftPlanner.planMulti(
                 index,
                 Map.of("CARBON", 4),
@@ -921,7 +921,31 @@ class CraftPlannerTest {
                 .filter(s -> "CARBON".equals(s.itemKey()))
                 .findFirst()
                 .orElseThrow();
-        assertEquals("item:CARBON", safeCarbon.recipe().id());
+        assertEquals("builtin:ORE_CRUSHER:16", safeCarbon.recipe().id());
+        assertTrue(cycleFallback.rawMaterials().stream().noneMatch(r -> "CARBON".equals(r.key())));
+    }
+
+    /** Lump I dari mesin penghasil Lump III: digiling ke Lump II, lalu ke Lump I. */
+    @Test
+    void lumpOneCanBeGroundDownFromLumpThree() {
+        String grindTwo = "builtin:GRIND_STONE:18";
+        var alts = CraftPlanner.alternativeRecipesFor(index, "MAGIC_LUMP_1", true, Set.of(), Map.of());
+        assertEquals("item:MAGIC_LUMP_1", alts.get(0).id());
+        assertTrue(alts.stream().anyMatch(r -> grindTwo.equals(r.id())), "Lump II -> Lump I harus ditawarkan");
+
+        for (Set<String> auto : List.of(Set.<String>of(), Set.of("MAGIC_LUMP_3"))) {
+            PlanResult plan = CraftPlanner.planMulti(index, Map.of("MAGIC_LUMP_1", 64), null, Set.of(), auto, true,
+                    Map.of("MAGIC_LUMP_1", grindTwo));
+            assertEquals(List.of("MAGIC_LUMP_2", "MAGIC_LUMP_1"), plan.steps().stream().map(CraftStep::itemKey).toList());
+            assertEquals("builtin:GRIND_STONE:19", plan.steps().get(0).recipe().id());
+            assertEquals(1, plan.rawMaterials().size());
+            assertEquals("MAGIC_LUMP_3", plan.rawMaterials().get(0).key());
+            assertEquals(4, plan.rawMaterials().get(0).totalNeeded());
+        }
+
+        // Dua pilihan yang saling berputar tidak boleh ditawarkan bersamaan
+        assertTrue(CraftPlanner.alternativeRecipesFor(index, "MAGIC_LUMP_2", false, Set.of(), Map.of("MAGIC_LUMP_1", grindTwo))
+                .stream().noneMatch(r -> "item:MAGIC_LUMP_2".equals(r.id())));
     }
 
     /** Kejadian nyata: sesudah NTW_CONTROLLER (target) jadi, checklist mengulang seluruh bahannya. */

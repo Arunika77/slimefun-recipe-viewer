@@ -78,6 +78,8 @@ public final class CraftPlannerScreen extends Screen {
 
     private ItemPanelsRenderer panels;
     private String qtyInputBuf = "";
+    /** [planner-qty] true after the amount field is clicked, until Enter, Esc or a click elsewhere. */
+    private boolean qtyEditing = false;
     private PlanResult plan;
     private List<OrderedStep> orderedSteps = List.of();
     private int doneStepCount = 0;
@@ -136,12 +138,6 @@ public final class CraftPlannerScreen extends Screen {
                 PlannerState.setTarget(config, requestedKey, requestedQty, true);
             }
             this.selectedTargetKey = requestedKey;
-        } else if (!PlannerState.hasActivePlan(config)) {
-            if (!config.bookmarks.isEmpty()) {
-                PlannerState.setTarget(config, config.bookmarks.get(0), 1, true);
-            } else {
-                PlannerState.setTarget(config, "REINFORCED_ALLOY_INGOT", 16, true);
-            }
         }
         ensureSelectedTargetValid();
     }
@@ -429,9 +425,10 @@ public final class CraftPlannerScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(0), "-16", mouseX, mouseY);
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(1), "-1", mouseX, mouseY);
         Rect qtyDisp = qtyDisplayRect();
-        MinecraftGuiDraw.drawSearchField(g, p, qtyDisp, false, false);
+        boolean editingQty = qtyEditing && hasPlan;
+        MinecraftGuiDraw.drawSearchField(g, p, qtyDisp, editingQty || (hasPlan && qtyDisp.contains(mouseX, mouseY)), false);
         int qtyDispCol = p.minecraftNative() ? (hasPlan ? 0xFFFFFF55 : 0xFFE0E0E0) : (hasPlan ? p.accentText() : p.textPrimary());
-        ItemPanelsRenderer.drawCenteredLabel(g, this.font, hasPlan ? ("x" + activeQty) : "-",
+        ItemPanelsRenderer.drawCenteredLabel(g, this.font, editingQty ? qtyInputBuf + "_" : hasPlan ? ("x" + activeQty) : "-",
                 qtyDisp.x() + qtyDisp.w() / 2, qtyDisp.y() + 3,
                 qtyDispCol, p.minecraftNative() || p.textShadow());
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(2), "+1", mouseX, mouseY);
@@ -505,7 +502,7 @@ public final class CraftPlannerScreen extends Screen {
 
         if (!hasPlan) {
             g.textWithWordWrap(this.font, Component.translatable("sfrecipes.planner.empty_plan"),
-                    stepArea.x() + 8, stepArea.y() + 12, stepArea.w() - 16, p.textMuted());
+                    stepArea.x() + 8, stepArea.y() + 12, stepArea.w() - 16, p.textMuted(), p.textShadow());
             g.text(this.font, Component.translatable("sfrecipes.planner.step_hint"),
                     boxX + 7, boxY + boxH - 14, p.hintColor(), p.textShadow());
             if (chestManagerOpen) {
@@ -589,7 +586,7 @@ public final class CraftPlannerScreen extends Screen {
         int effMouseY = recipePickerKey == null ? mouseY : -1;
         if (orderedSteps.isEmpty()) {
             g.textWithWordWrap(this.font, Component.translatable("sfrecipes.planner.empty"),
-                    stepArea.x() + 6, stepArea.y() + 8, stepArea.w() - 12, p.textMuted());
+                    stepArea.x() + 6, stepArea.y() + 8, stepArea.w() - 12, p.textMuted(), p.textShadow());
         } else {
             g.enableScissor(stepArea.x() + 1, stepArea.y() + 1, stepArea.x() + stepArea.w() - 1, stepArea.y() + stepArea.h() - 1);
             for (int i = 0; i < orderedSteps.size(); i++) {
@@ -1500,7 +1497,7 @@ public final class CraftPlannerScreen extends Screen {
                     : "K";
             g.textWithWordWrap(this.font,
                     Component.translatable("sfrecipes.chest.manager_empty", kName),
-                    listArea.x() + 8, listArea.y() + 10, listArea.w() - 16, p.textMuted());
+                    listArea.x() + 8, listArea.y() + 10, listArea.w() - 16, p.textMuted(), p.textShadow());
         } else {
             g.enableScissor(listArea.x() + 1, listArea.y() + 1, listArea.x() + listArea.w() - 1, listArea.y() + listArea.h() - 1);
             for (int i = 0; i < entries.size(); i++) {
@@ -1799,6 +1796,7 @@ public final class CraftPlannerScreen extends Screen {
         if (recipePickerKey != null) {
             return handleRecipePickerClick(event.x(), event.y(), event.button());
         }
+        qtyEditing = false;
         if (panels.handleMouseClick(
                 event,
                 this,
@@ -1950,6 +1948,11 @@ public final class CraftPlannerScreen extends Screen {
             return super.mouseClicked(event, isDoubleClick);
         }
 
+        if (qtyDisplayRect().contains(mx, my)) {
+            qtyEditing = true;
+            qtyInputBuf = "";
+            return true;
+        }
         // Quantity buttons: -16, -1, +1, +16, +64 (edits selectedTargetKey)
         int curSelQty = PlannerState.getTargets(config).getOrDefault(selectedTargetKey, 1);
         int[] deltas = {-16, -1, 1, 16, 64};
@@ -2126,7 +2129,7 @@ public final class CraftPlannerScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (chestManagerOpen) {
-            if (event.isEscape() || event.key() == InputConstants.KEY_BACKSPACE) {
+            if (event.isEscape() || event.key() == InputConstants.KEY_BACKSPACE || isInventoryKey(event)) {
                 if (colorPickerEntry != null) {
                     colorPickerEntry = null;
                     colorPickerRect = null;
@@ -2138,7 +2141,7 @@ public final class CraftPlannerScreen extends Screen {
             return true;
         }
         if (recipePickerKey != null) {
-            if (event.isEscape() || event.key() == InputConstants.KEY_BACKSPACE) {
+            if (event.isEscape() || event.key() == InputConstants.KEY_BACKSPACE || isInventoryKey(event)) {
                 closeRecipePicker();
                 return true;
             }
@@ -2149,10 +2152,23 @@ public final class CraftPlannerScreen extends Screen {
         }
         if (!panels.isSearchFocused()) {
             int k = event.key();
+            if (qtyEditing && (event.isEscape() || k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER)) {
+                qtyEditing = false;
+                qtyInputBuf = "";
+                return true;
+            }
+            // [planner-close-key] the inventory key closes the planner like any other container screen
+            if (isInventoryKey(event)) {
+                onClose();
+                return true;
+            }
             if (k == InputConstants.KEY_BACKSPACE) {
                 if (!qtyInputBuf.isEmpty()) {
                     qtyInputBuf = qtyInputBuf.substring(0, qtyInputBuf.length() - 1);
                     setQty(qtyInputBuf.isEmpty() ? 1 : Integer.parseInt(qtyInputBuf));
+                    return true;
+                }
+                if (qtyEditing) {
                     return true;
                 }
                 onClose();
@@ -2216,6 +2232,10 @@ public final class CraftPlannerScreen extends Screen {
         return super.keyPressed(event);
     }
 
+    private boolean isInventoryKey(KeyEvent event) {
+        return this.minecraft.options.keyInventory.matches(event);
+    }
+
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (panels.handleCharTyped(event, this)) {
@@ -2224,6 +2244,9 @@ public final class CraftPlannerScreen extends Screen {
         int cp = event.codepoint();
         if (!panels.isSearchFocused() && cp >= '0' && cp <= '9') {
             if (qtyInputBuf.length() >= 4) {
+                if (qtyEditing) {
+                    return true;
+                }
                 qtyInputBuf = "";
             }
             qtyInputBuf += (char) cp;
