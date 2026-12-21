@@ -142,6 +142,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             gridScript();
             return;
         }
+        if ("ipn".equals(System.getenv("SFR_E2E"))) {
+            slotLockScript();
+            return;
+        }
         if ("network".equals(System.getenv("SFR_E2E"))) {
             networkScript();
             return;
@@ -628,6 +632,92 @@ public final class AutoMakeE2e implements ClientModInitializer {
         run("grid kurang", "COPPER_INGOT", 90, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 120, () ->
                 check(AutoMakeController.statusText().startsWith("Missing") && AutoMakeController.totalCrafts() == 0,
                         "bahan kurang ditolak di awal: " + AutoMakeController.statusText()));
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    /** [e2e-kunci] Mode singkat (SFR_E2E=ipn, butuh jar IPN di SFR_E2E_MODS): bahan di slot peti yang disangka terkunci. */
+    private void slotLockScript() {
+        place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 3, 0);
+        openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+        add("peti ganda", () -> {
+            cmd("clear");
+            cmd("setblock 1 " + (Y + 1) + " 0 chest[facing=south,type=right]");
+            cmd("setblock 2 " + (Y + 1) + " 0 chest[facing=south,type=left]");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+            cmd("sf give AutoTest NTW_SYNTHETIC_EMERALD_SHARD 1");
+            cmd("sf give AutoTest COPPER_WIRE 2");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 6");
+        }, () -> count("NTW_OPTIC_GLASS") == 6 && ticks > 20, 100);
+        openAt(1, 1, "isi slot 36, 37, 44", () -> {
+            var menu = mc.player.containerMenu;
+            check(menu.slots.size() == 90, "peti ganda terbuka (" + menu.slots.size() + " slot)");
+            int[] to = {36, 37, 44};
+            int n = 0;
+            for (int i = 54; i < 90 && n < 3; i++) {
+                if (menu.getSlot(i).hasItem()) {
+                    clickSlot(i);
+                    clickSlot(to[n++]);
+                }
+            }
+        }, () -> ticks > 20);
+        add("kunci slot 0, 1, 8", () -> {
+            try {
+                Class<?> c = Class.forName("org.anti_ad.mc.ipnext.event.LockSlotsHandler");
+                @SuppressWarnings("unchecked")
+                java.util.Set<Integer> locked = (java.util.Set<Integer>) c.getMethod("getLockedInvSlotsStoredValue")
+                        .invoke(c.getField("INSTANCE").get(null));
+                locked.addAll(List.of(0, 1, 8));
+                check(true, "slot dikunci di IPN");
+            } catch (ReflectiveOperationException e) {
+                check(false, "IPN tidak termuat: " + e);
+            }
+            track(1, 1, false);
+            track(-3, 1, true);
+        }, () -> ticks > 5, 20);
+        openAt(1, 1, "klik biasa di slot 36", () -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 36, 0,
+                ContainerInput.QUICK_MOVE, mc.player), () -> {
+            if (ticks == 20) {
+                check(mc.player.containerMenu.getSlot(36).hasItem(), "penyebabnya terulang: klik biasa ditolak IPN");
+            }
+            return ticks > 20;
+        });
+        run("kunci", "NTW_OPTIC_CABLE", 16, () -> { }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 1,
+                    "Optic Cable dari slot yang disangka terkunci: " + AutoMakeController.statusText());
+            int cable = count("NTW_OPTIC_CABLE") + chest("NTW_OPTIC_CABLE");
+            check(cable == 16, "Optic Cable tepat 16 (" + cable + ")");
+        });
+        openAt(-3, 1, "simpan dari slot 36 di barrel", () -> {
+            var menu = mc.player.containerMenu;
+            for (int i = 27; i < 63 && !menu.getSlot(36).hasItem(); i++) {
+                if (menu.getSlot(i).hasItem()) {
+                    clickSlot(i);
+                    clickSlot(36);
+                }
+            }
+            check(menu.getSlot(36).hasItem(), "ada barang di slot 36");
+            mc.gameMode.handleContainerInput(menu.containerId, 36, 0, ContainerInput.QUICK_MOVE, mc.player);
+        }, () -> {
+            var menu = mc.player.containerMenu;
+            if (ticks == 20) {
+                check(menu.getSlot(36).hasItem(), "klik biasa dari inventori utama juga ditolak IPN");
+                try {
+                    var m = AutoMakeController.class.getDeclaredMethod("click", net.minecraft.client.Minecraft.class,
+                            net.minecraft.world.inventory.AbstractContainerMenu.class, int.class, int.class, ContainerInput.class);
+                    m.setAccessible(true);
+                    m.invoke(null, mc, menu, 36, 0, ContainerInput.QUICK_MOVE);
+                } catch (ReflectiveOperationException e) {
+                    check(false, "klik AutoMake: " + e);
+                }
+            }
+            if (ticks == 40) {
+                check(!menu.getSlot(36).hasItem(), "klik AutoMake dari slot yang sama berhasil");
+            }
+            return ticks > 40;
+        });
+        crowdedScript(25, 50);
         add("selesai", this::finish, () -> true, 5);
     }
 

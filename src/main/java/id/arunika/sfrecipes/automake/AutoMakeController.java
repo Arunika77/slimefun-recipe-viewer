@@ -100,6 +100,8 @@ public final class AutoMakeController {
     private static int retries;
     private static int pages;
     private static int stuckClicks;
+    /** [automake-ditolak] quickMove terakhir gagal karena kliknya tidak berpengaruh, bukan karena inventori penuh. */
+    private static boolean refused;
     private static int lastClickSlot;
     private static int lastClickCount;
     private static int craftsDone;
@@ -777,6 +779,10 @@ public final class AutoMakeController {
         }
     }
 
+    private static RecipeIndex index() {
+        return id.arunika.sfrecipes.SlimefunRecipeViewerClient.INDEX;
+    }
+
     private static void withdraw(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
         int held = inventoryCounts(client, stacks).getOrDefault(op.key(), 0);
         StationEntry barrel = op.place().station();
@@ -809,6 +815,11 @@ public final class AutoMakeController {
         if (slot >= 0) {
             if (!quickMove(client, menu, slot, cfg)) {
                 sync(client, cfg, stacks, menu);
+                if (refused) {
+                    finish(client, false, "Stopped: could not take " + index().getDisplayName(op.key()) + " out of "
+                            + placeText(op.place()) + ". The server or another mod blocks that slot; move the item to another slot");
+                    return;
+                }
                 if (!makeRoom(client, cfg, stacks)) {
                     finish(client, false, fullText(client, cfg, "Inventory is full"));
                 }
@@ -1192,12 +1203,15 @@ public final class AutoMakeController {
      */
     private static boolean quickMove(Minecraft client, AbstractContainerMenu menu, int slot, ViewerConfig cfg) {
         int count = menu.getSlot(slot).getItem().getCount();
+        refused = false;
         if (slot < containerSize(menu) && !keepsHandFree(client, menu.getSlot(slot).getItem())) {
             resetStuck();
             return false;
         }
         if (slot == lastClickSlot && count == lastClickCount) {
             if (++stuckClicks >= 4) {
+                LOG.info("[automake] klik di slot {} ({}) ditolak 4 kali", slot, menu.getSlot(slot).getItem().getHoverName().getString());
+                refused = true;
                 resetStuck();
                 return false;
             }
@@ -1232,7 +1246,12 @@ public final class AutoMakeController {
     }
 
     private static void click(Minecraft client, AbstractContainerMenu menu, int slot, int button, ContainerInput type) {
-        client.gameMode.handleContainerInput(menu.containerId, slot, button, type, client.player);
+        SlotLockCompat.clicking(menu.getSlot(0));
+        try {
+            client.gameMode.handleContainerInput(menu.containerId, slot, button, type, client.player);
+        } finally {
+            SlotLockCompat.clicking(null);
+        }
     }
 
     private static int pick(AbstractContainerMenu menu, List<Integer> slots, String key, int need,

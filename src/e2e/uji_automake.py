@@ -51,6 +51,11 @@ opts = (run / "options.txt").read_text(encoding="utf8")
 opts = re.sub(r"(?m)^pauseOnLostFocus:.*\n?", "", opts).rstrip() + "\npauseOnLostFocus:false\n"
 (run / "options.txt").write_text(opts, encoding="utf8")
 shutil.rmtree(run / "config", ignore_errors=True)
+# [e2e-mod] jar mod lain yang ikut dimuat, dipisah titik koma; dihapus lagi sesudah uji
+extra = []
+for jar in filter(None, os.environ.get("SFR_E2E_MODS", "").split(";")):
+    (run / "mods").mkdir(exist_ok=True)
+    extra.append(Path(shutil.copy2(jar, run / "mods")))
 
 srv = subprocess.Popen([str(JDK / "bin/java.exe"), "-Xms1G", "-Xmx3G", "-jar", "paper-26.2-135.jar", "--nogui"],
                        cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -91,6 +96,8 @@ try:
             print(line)
     code = 0 if re.search(r"HASIL pass=\d+ fail=0\b", text) else 1
 finally:
+    for jar in extra:
+        jar.unlink(missing_ok=True)
     if srv.poll() is None:
         try:
             srv.stdin.write("stop\n")

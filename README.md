@@ -44,6 +44,7 @@
 - It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Close a menu or press `J` to stop.
 - **Continue** (from v1.29.0): after a stop, press **Continue** to carry on from what is already made. Storage read in the last 2 hours is not opened again unless a material turns out to be missing.
 - With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. When every buffer chest is full, AutoMake stops and tells you, instead of crafting one item at a time. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
+- **Inventory Profiles Next** (from v1.34.1): its Locked Slots no longer block AutoMake from taking or storing items in chest slots that share a number with a locked slot.
 - **Action Delay** and **Item Delay** can be raised for busy servers.
 
 ### Built-In Addon Wikis
