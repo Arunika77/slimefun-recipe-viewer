@@ -97,6 +97,14 @@ Toggle the transparent HUD overlay with `H` to track `Next Craft Steps` and `Mis
 
 ![In-World Planner HUD](docs/screenshots/07-planner-hud.png)
 
+#### Recipe Card on the HUD (from v1.35.0)
+See the recipe itself without opening the planner. The card shows the machine, the 3x3 (or 6x6) grid, and `have/need` for every ingredient of the whole step, counting your inventory and tracked storage: green is enough, yellow is short.
+
+- **Current planner step:** set the HUD view to `HUD:Recipe` in the planner or the settings. The first step you can craft is shown and the card moves on when it is done. `←` / `→` pick another step.
+- **One pinned recipe, no planner needed:** open any recipe, set the amount with `-` / `+` (`Shift` for steps of 64), and click **Pin** or press `Y`. The card stays after a restart until you unpin it with `Y`.
+
+![Recipe Card on the HUD](docs/screenshots/29-recipe-hud.png)
+
 ---
 
 ### 3. Tracked Chest Sync
@@ -271,6 +279,8 @@ AutoMake collects the materials, loads the machine, picks the recipe and crafts 
 | Open Craft Planner Menu | `V` |
 | Close Craft Planner (from v1.31.0) | `E` (your inventory key), `V` or `Esc` |
 | Toggle Planner HUD | `H` |
+| HUD Recipe Card: Previous / Next Step | `←` / `→` |
+| Pin / Unpin Recipe on HUD | `Y` |
 | Track / Info Target Chest | `K` / `Shift + K` |
 | Open AutoMake / Stop AutoMake | `J` |
 | Toggle Industrial Miner 3D Overlay | `G` |

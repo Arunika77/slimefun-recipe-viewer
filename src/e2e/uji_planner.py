@@ -1,6 +1,6 @@
-"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [versi mc]
+"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [hud] [versi mc]
 
-Foto tersimpan di run/e2e/screenshots/planner_*.png.
+"hud" menguji kartu resep di HUD. Foto tersimpan di run/e2e/screenshots/planner_*.png atau hud_*.png.
 """
 import os
 import re
@@ -13,10 +13,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 run = ROOT / "run" / "e2e"
 world = run / "saves" / "uji-planner"
-for f in (run / "screenshots").glob("planner_*.png"):
+args = sys.argv[1:]
+mode = "hud" if "hud" in args else "planner"
+args = [a for a in args if a != "hud"]
+for f in (run / "screenshots").glob(mode + "_*.png"):
     f.unlink()
-mc = [f"-Pmc={sys.argv[1]}"] if len(sys.argv) > 1 else []
-env = dict(os.environ, SFR_E2E="planner", JAVA_HOME=r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
+mc = [f"-Pmc={args[0]}"] if args else []
+env = dict(os.environ, SFR_E2E=mode, JAVA_HOME=r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
 log = run / "uji-planner.log"
 shutil.rmtree(world, ignore_errors=True)
 try:

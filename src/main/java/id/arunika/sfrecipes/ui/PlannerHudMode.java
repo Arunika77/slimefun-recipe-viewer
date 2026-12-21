@@ -6,7 +6,8 @@ package id.arunika.sfrecipes.ui;
 public enum PlannerHudMode {
     BOTH("sfrecipes.hud.mode.both", "HUD:All"),
     STEPS_ONLY("sfrecipes.hud.mode.steps", "HUD:Step"),
-    RAW_ONLY("sfrecipes.hud.mode.raw", "HUD:Raw");
+    RAW_ONLY("sfrecipes.hud.mode.raw", "HUD:Raw"),
+    RECIPE("sfrecipes.hud.mode.recipe", "HUD:Recipe");
 
     private final String translationKey;
     private final String shortLabel;

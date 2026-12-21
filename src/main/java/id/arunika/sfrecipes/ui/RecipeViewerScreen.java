@@ -4,6 +4,7 @@ import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.RecipeCard;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeTypeDef;
@@ -57,6 +58,9 @@ public final class RecipeViewerScreen extends Screen {
     private int tabIndex = 0;
     private int tabScroll = 0;
     private int recipeIndex = 0;
+    /** [hud-resep-pin] jumlah untuk Pin; pinQtyFor = resep yang jumlahnya sedang diatur. */
+    private int pinQty = 1;
+    private RecipeDef pinQtyFor = null;
 
     public RecipeViewerScreen(
             Screen returnScreen,
@@ -305,6 +309,16 @@ public final class RecipeViewerScreen extends Screen {
             hoveredIng = out;
         }
 
+        // [hud-resep-pin] - jumlah + Pin
+        syncPinQty(recipe);
+        boolean pinned = RecipeCard.isPinned(config, recipe);
+        ItemPanelsRenderer.drawSmallButton(g, this.font, p, pinMinusRect(), "-", mouseX, mouseY);
+        ItemPanelsRenderer.drawSmallButton(g, this.font, p, pinPlusRect(), "+", mouseX, mouseY);
+        ItemPanelsRenderer.drawCenteredLabel(g, this.font, "x" + pinQty,
+                (pinMinusRect().x() + 12 + pinPlusRect().x()) / 2, pinMinusRect().y() + 3, p.textPrimary(), p.textShadow());
+        ItemPanelsRenderer.drawSmallButton(g, this.font, p, pinBtnRect(),
+                Component.translatable(pinned ? "sfrecipes.viewer.unpin" : "sfrecipes.viewer.pin").getString(), mouseX, mouseY);
+
         // Footer info inside recipe box (shape mode, meta_note, output note, control hints)
         int infoY = gridY + gridSpan + (is6x6 ? 8 : 12);
         String shapeBadge = shapeLabel(recipe.shapeMode());
@@ -336,6 +350,11 @@ public final class RecipeViewerScreen extends Screen {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.st.wiki_btn_tip")), mouseX, mouseY);
         } else if (planBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.planner.open_btn")), mouseX, mouseY);
+        } else if (pinBtnRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.pin.tooltip",
+                    SlimefunRecipeViewerClient.PIN_RECIPE_KEY.getTranslatedKeyMessage())), mouseX, mouseY);
+        } else if (pinQtyRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.pin_qty.tooltip")), mouseX, mouseY);
         } else if (closeBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.close")), mouseX, mouseY);
         } else {
@@ -481,6 +500,16 @@ public final class RecipeViewerScreen extends Screen {
             config.toggleBookmark(current.itemKey());
             return true;
         }
+        if (activeRecipe() != null) {
+            if (pinBtnRect().contains(mx, my)) {
+                togglePin();
+                return true;
+            }
+            if (pinMinusRect().contains(mx, my) || pinPlusRect().contains(mx, my)) {
+                changePinQty(pinPlusRect().contains(mx, my) ? 1 : -1, event.hasShiftDown());
+                return true;
+            }
+        }
         if (!tabs.isEmpty()) {
             if (prevRecipeRect().contains(mx, my)) {
                 int sz = tabs.get(tabIndex).getValue().size();
@@ -536,6 +565,10 @@ public final class RecipeViewerScreen extends Screen {
         if (panels.handleMouseScroll(mx, my, scrollY)) {
             return true;
         }
+        if (activeRecipe() != null && scrollY != 0 && pinQtyRect().contains(mx, my)) {
+            changePinQty(scrollY > 0 ? 1 : -1, false);
+            return true;
+        }
         if (!tabs.isEmpty() && scrollY != 0
                 && new Rect(currentBoxX(), currentBoxY(), currentBoxW(), currentBoxH()).contains(mx, my)) {
             int sz = tabs.get(tabIndex).getValue().size();
@@ -552,6 +585,10 @@ public final class RecipeViewerScreen extends Screen {
         }
         if (event.key() == InputConstants.KEY_BACKSPACE) {
             goBack();
+            return true;
+        }
+        if (SlimefunRecipeViewerClient.isPinRecipeKey(event) && activeRecipe() != null) {
+            togglePin();
             return true;
         }
         boolean wantPlan = SlimefunRecipeViewerClient.isPlanKey(event) || SlimefunRecipeViewerClient.isOpenPlannerKey(event);
@@ -592,6 +629,36 @@ public final class RecipeViewerScreen extends Screen {
             return true;
         }
         return super.charTyped(event);
+    }
+
+    // [hud-resep-pin] resep yang sudah disematkan dibuka dengan jumlahnya; resep lain mulai dari satu kali craft
+    private void syncPinQty(RecipeDef recipe) {
+        if (recipe != pinQtyFor) {
+            pinQtyFor = recipe;
+            pinQty = RecipeCard.isPinned(config, recipe) ? config.pinnedRecipeQty : Math.max(1, recipe.output().count());
+        }
+    }
+
+    private void changePinQty(int dir, boolean shift) {
+        RecipeDef recipe = activeRecipe();
+        syncPinQty(recipe);
+        pinQty = RecipeCard.stepQty(pinQty, recipe.output().count(), dir, shift);
+        if (RecipeCard.isPinned(config, recipe)) {
+            RecipeCard.pin(config, recipe, pinQty);
+            config.saveDefault();
+        }
+    }
+
+    private void togglePin() {
+        RecipeDef recipe = activeRecipe();
+        syncPinQty(recipe);
+        if (RecipeCard.isPinned(config, recipe)) {
+            RecipeCard.unpin(config);
+        } else {
+            RecipeCard.pin(config, recipe, pinQty);
+            config.plannerHudVisible = true; // kartu yang baru disematkan harus langsung terlihat
+        }
+        config.saveDefault();
     }
 
     private void goBack() {
@@ -680,6 +747,12 @@ public final class RecipeViewerScreen extends Screen {
     private Rect closeBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 21, currentBoxY() + 7, 14, 14); }
     private Rect prevRecipeRect() { return new Rect(currentBoxX() + currentBoxW() - 62, currentBoxY() + 30, 14, 14); }
     private Rect nextRecipeRect() { return new Rect(currentBoxX() + currentBoxW() - 20, currentBoxY() + 30, 14, 14); }
+    private Rect pinQtyRect() {
+        return new Rect(currentBoxX() + currentBoxW() - 100, currentBoxY() + (isActiveRecipe6x6() ? 128 : 106), 60, 14);
+    }
+    private Rect pinMinusRect() { return new Rect(pinQtyRect().x(), pinQtyRect().y(), 12, 14); }
+    private Rect pinPlusRect() { return new Rect(pinQtyRect().x() + 48, pinQtyRect().y(), 12, 14); }
+    private Rect pinBtnRect() { return new Rect(pinQtyRect().x() + 62, pinQtyRect().y(), 32, 14); }
     private Rect tabPrevRect() { return new Rect(currentBoxX() + 6, currentBoxY() - TAB_H + 5, 14, 16); }
     private Rect tabNextRect() { return new Rect(currentBoxX() + currentBoxW() - 20, currentBoxY() - TAB_H + 5, 14, 16); }
     private Rect outputSlotRect() {

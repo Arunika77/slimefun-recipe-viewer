@@ -129,6 +129,10 @@ public final class ViewerConfig {
     public PlannerHudMode plannerHudMode = PlannerHudMode.BOTH;
     public int plannerHudMaxSteps = 6;
     public int plannerHudMaxRaw = 6;
+    /** [hud-resep-pin] Resep yang disematkan ke HUD; jumlah dihitung dalam item hasil. */
+    public String pinnedRecipeItem = null;
+    public String pinnedRecipeId = null;
+    public int pinnedRecipeQty = 1;
     public String activePlanKey = null;
     public int activePlanQty = 1;
     public Map<String, Integer> activePlanTargets = new LinkedHashMap<>();
@@ -190,6 +194,7 @@ public final class ViewerConfig {
                     loaded.plannerHudMaxSteps = Math.max(1, Math.min(15, loaded.plannerHudMaxSteps));
                     loaded.plannerHudMaxRaw = Math.max(1, Math.min(15, loaded.plannerHudMaxRaw));
                     loaded.activePlanQty = Math.max(1, Math.min(9999, loaded.activePlanQty));
+                    loaded.pinnedRecipeQty = Math.max(1, Math.min(9999, loaded.pinnedRecipeQty));
 
                     Map<String, Integer> cleanTargets = new LinkedHashMap<>();
                     if (loaded.activePlanTargets != null) {

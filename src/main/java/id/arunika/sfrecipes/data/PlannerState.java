@@ -5,6 +5,7 @@ import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
 import id.arunika.sfrecipes.data.CraftPlanner.PlanResult;
 import id.arunika.sfrecipes.data.CraftPlanner.RawMaterial;
+import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.SlotIngredient;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import net.minecraft.client.Minecraft;
@@ -62,6 +63,11 @@ public final class PlannerState {
     private static PlanResult cachedPlan = null;
     private static Map<String, Integer> cachedInv = null;
     private static HudSummary cachedHudSummary = null;
+    private static Map<String, Integer> cachedStock = null;
+    private static List<HudStepEntry> cachedSteps = List.of();
+    private static RecipeCard cachedPin = null;
+    private static long pinRefreshMs = 0L;
+    private static boolean pinDirty = true;
     private static long lastRefreshMs = 0L;
     private static boolean dirty = true;
 
@@ -70,6 +76,7 @@ public final class PlannerState {
 
     public static void markDirty() {
         dirty = true;
+        pinDirty = true;
     }
 
     private static void syncLegacyFields(ViewerConfig cfg) {
@@ -454,15 +461,15 @@ public final class PlannerState {
             cachedPlan = null;
             cachedInv = null;
             cachedHudSummary = null;
+            cachedStock = null;
+            cachedSteps = List.of();
             dirty = false;
             return null;
         }
         Map<String, Integer> liveInv = (client != null && client.player != null && stackFactory != null)
                 ? scanPlayerInventory(client, stackFactory)
                 : null;
-        // [planner-network] isi Network Grid dan Fluffy Barrel yang ditandai ikut dihitung, sama seperti di AutoMake
-        Map<String, Integer> chestItems = combineStock(TrackedChestState.getActiveCachedItems(client, cfg),
-                AutoMakeStations.plannerStock(cfg, TrackedChestState.resolveServerId(client)));
+        Map<String, Integer> chestItems = storedStock(client, cfg);
         Map<String, Integer> subtractStock = combineStock(
                 cfg.plannerSubtractInventory ? liveInv : null,
                 chestItems
@@ -482,6 +489,8 @@ public final class PlannerState {
                 plannerRecipesMap(index, cfg)
         );
         cachedInv = liveInv;
+        cachedStock = readinessStock;
+        cachedSteps = remainingSteps(plan, readinessStock);
         cachedPlan = plan;
         cachedHudSummary = buildHudSummary(index, plan, readinessStock, cfg.plannerHudMaxSteps, cfg.plannerHudMaxRaw);
         lastRefreshMs = System.currentTimeMillis();
@@ -505,6 +514,51 @@ public final class PlannerState {
         return cachedHudSummary;
     }
 
+    /** [hud-resep] Card of the current planner step, or null when every step is done. Call after getLiveHudSummary. */
+    public static RecipeCard liveStepCard() {
+        int at = RecipeCard.pickStep(cachedSteps);
+        return at < 0 ? null : RecipeCard.ofStep(cachedSteps.get(at).step(), cachedStock, at + 1, cachedSteps.size());
+    }
+
+    /** [hud-resep] All unfinished steps, not cut to the HUD limit. */
+    public static List<HudStepEntry> liveSteps() {
+        return cachedSteps;
+    }
+
+    /** [hud-resep-pin] Live card of the pinned recipe, or null; works without an active plan. */
+    public static RecipeCard livePinnedCard(
+            Minecraft client,
+            RecipeIndex index,
+            SlimefunStackFactory stackFactory,
+            ViewerConfig cfg
+    ) {
+        long now = System.currentTimeMillis();
+        if (pinDirty || now - pinRefreshMs >= REFRESH_INTERVAL_MS) {
+            RecipeDef recipe = RecipeCard.pinnedRecipe(cfg, index);
+            cachedPin = recipe == null ? null : RecipeCard.ofPinned(index, recipe, cfg.pinnedRecipeQty,
+                    combineStock(scanPlayerInventory(client, stackFactory), storedStock(client, cfg)));
+            pinRefreshMs = now;
+            pinDirty = false;
+        }
+        return cachedPin;
+    }
+
+    // [planner-network] isi Network Grid dan Fluffy Barrel yang ditandai ikut dihitung, sama seperti di AutoMake
+    private static Map<String, Integer> storedStock(Minecraft client, ViewerConfig cfg) {
+        return combineStock(TrackedChestState.getActiveCachedItems(client, cfg),
+                AutoMakeStations.plannerStock(cfg, TrackedChestState.resolveServerId(client)));
+    }
+
+    private static List<HudStepEntry> remainingSteps(PlanResult plan, Map<String, Integer> stock) {
+        List<HudStepEntry> out = new ArrayList<>();
+        for (CraftStep s : plan.steps()) {
+            if (!s.completed() && s.toCraft() > 0) {
+                out.add(new HudStepEntry(s, stepReadiness(s, stock)));
+            }
+        }
+        return List.copyOf(out);
+    }
+
     public static Readiness stepReadiness(CraftStep step, Map<String, Integer> invCounts) {
         if (step == null || step.stepIngredients() == null || step.stepIngredients().isEmpty()
                 || invCounts == null || invCounts.isEmpty()) {
@@ -517,7 +571,7 @@ public final class PlannerState {
             if (totalReq == 0) {
                 continue;
             }
-            int avail = countAvailableForIngredient(step, e.getKey(), invCounts);
+            int avail = countAvailable(step.recipe(), e.getKey(), invCounts);
             int perBatchReq = step.batches() > 0 ? Math.max(1, totalReq / step.batches()) : totalReq;
             if (avail < totalReq) {
                 allFull = false;
@@ -529,15 +583,15 @@ public final class PlannerState {
         return allFull ? Readiness.FULL_READY : (allOneBatch ? Readiness.PARTIAL_READY : Readiness.MISSING);
     }
 
-    private static int countAvailableForIngredient(
-            CraftStep step,
+    static int countAvailable(
+            RecipeDef recipe,
             String ingKey,
             Map<String, Integer> invCounts
     ) {
         if (ingKey != null && ingKey.startsWith("tag:")
-                && step.recipe() != null && step.recipe().grid() != null) {
+                && recipe != null && recipe.grid() != null) {
             Set<String> tagCandidates = new LinkedHashSet<>();
-            for (SlotIngredient slot : step.recipe().grid()) {
+            for (SlotIngredient slot : recipe.grid()) {
                 if (slot != null && ingKey.equals(slot.id()) && slot.tagItems() != null) {
                     tagCandidates.addAll(slot.tagItems());
                 }
@@ -562,15 +616,8 @@ public final class PlannerState {
             return null;
         }
         int totalSteps = plan.steps().size();
-        int doneSteps = 0;
-        List<HudStepEntry> remainingSteps = new ArrayList<>();
-        for (CraftStep s : plan.steps()) {
-            if (s.completed() || s.toCraft() <= 0) {
-                doneSteps++;
-            } else {
-                remainingSteps.add(new HudStepEntry(s, stepReadiness(s, invCounts)));
-            }
-        }
+        List<HudStepEntry> remainingSteps = remainingSteps(plan, invCounts);
+        int doneSteps = totalSteps - remainingSteps.size();
 
         int safeMaxSteps = Math.max(1, maxSteps);
         List<HudStepEntry> visibleSteps = remainingSteps.size() > safeMaxSteps

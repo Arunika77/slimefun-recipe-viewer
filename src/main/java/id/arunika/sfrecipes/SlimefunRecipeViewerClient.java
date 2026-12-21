@@ -9,6 +9,7 @@ import id.arunika.sfrecipes.data.MinerAreaState;
 import id.arunika.sfrecipes.data.MinerAreaState.MinerDetection;
 import id.arunika.sfrecipes.data.MinerAreaState.NextSuggestion;
 import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.RecipeCard;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData;
 import id.arunika.sfrecipes.data.TrackedChestState;
@@ -20,6 +21,7 @@ import id.arunika.sfrecipes.ui.AutoMakeScreen;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.MinerAreasScreen;
+import id.arunika.sfrecipes.ui.PlannerHudMode;
 import id.arunika.sfrecipes.ui.PlannerHudOverlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -60,6 +62,9 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static KeyMapping PLAN_CRAFT_KEY;
     public static KeyMapping OPEN_PLANNER_MENU_KEY;
     public static KeyMapping TOGGLE_PLANNER_HUD_KEY;
+    public static KeyMapping PREV_STEP_KEY;
+    public static KeyMapping NEXT_STEP_KEY;
+    public static KeyMapping PIN_RECIPE_KEY;
     public static KeyMapping TRACK_CHEST_KEY;
     public static KeyMapping TOGGLE_MINER_OVERLAY_KEY;
     public static KeyMapping MARK_MINER_AREA_KEY;
@@ -103,6 +108,22 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         TOGGLE_PLANNER_HUD_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.toggle_planner_hud",
                 InputConstants.KEY_H,
+                KEY_CATEGORY
+        ));
+        // [hud-resep] pindah langkah di kartu resep HUD, dan melepas resep yang disematkan
+        PREV_STEP_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.hud_prev_step",
+                InputConstants.KEY_LEFT,
+                KEY_CATEGORY
+        ));
+        NEXT_STEP_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.hud_next_step",
+                InputConstants.KEY_RIGHT,
+                KEY_CATEGORY
+        ));
+        PIN_RECIPE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.pin_recipe",
+                InputConstants.KEY_Y,
                 KEY_CATEGORY
         ));
         TRACK_CHEST_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -179,6 +200,8 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 }
                 while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 }
+                while (PREV_STEP_KEY.consumeClick() || NEXT_STEP_KEY.consumeClick() || PIN_RECIPE_KEY.consumeClick()) {
+                }
                 while (TRACK_CHEST_KEY.consumeClick()) {
                 }
                 while (TOGGLE_MINER_OVERLAY_KEY.consumeClick()) {
@@ -206,13 +229,34 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 Component msg;
                 if (!CONFIG.plannerHudVisible) {
                     msg = Component.translatable("sfrecipes.hud.toggled_off");
-                } else if (PlannerState.hasActivePlan(CONFIG)) {
+                } else if (PlannerState.hasActivePlan(CONFIG) || CONFIG.pinnedRecipeId != null) {
                     msg = Component.translatable("sfrecipes.hud.toggled_on");
                 } else {
                     msg = Component.translatable("sfrecipes.hud.toggled_on_empty",
                             OPEN_PLANNER_MENU_KEY.getTranslatedKeyMessage());
                 }
                 client.gui.hud.setOverlayMessage(msg, false);
+            }
+            boolean stepCard = CONFIG.plannerHudVisible && CONFIG.plannerHudMode == PlannerHudMode.RECIPE
+                    && CONFIG.pinnedRecipeId == null;
+            while (PREV_STEP_KEY.consumeClick()) {
+                if (stepCard) {
+                    RecipeCard.moveStep(PlannerState.liveSteps(), -1);
+                }
+            }
+            while (NEXT_STEP_KEY.consumeClick()) {
+                if (stepCard) {
+                    RecipeCard.moveStep(PlannerState.liveSteps(), 1);
+                }
+            }
+            while (PIN_RECIPE_KEY.consumeClick()) {
+                boolean had = CONFIG.pinnedRecipeId != null;
+                if (had) {
+                    RecipeCard.unpin(CONFIG);
+                    CONFIG.saveDefault();
+                }
+                client.gui.hud.setOverlayMessage(
+                        Component.translatable(had ? "sfrecipes.hud.unpinned" : "sfrecipes.hud.pin_hint"), false);
             }
             while (TRACK_CHEST_KEY.consumeClick()) {
                 String serverId = TrackedChestState.resolveServerId(client);
@@ -354,6 +398,10 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
 
     public static boolean isTogglePlannerHudKey(KeyEvent event) {
         return TOGGLE_PLANNER_HUD_KEY != null && !TOGGLE_PLANNER_HUD_KEY.isUnbound() && TOGGLE_PLANNER_HUD_KEY.matches(event);
+    }
+
+    public static boolean isPinRecipeKey(KeyEvent event) {
+        return PIN_RECIPE_KEY != null && !PIN_RECIPE_KEY.isUnbound() && PIN_RECIPE_KEY.matches(event);
     }
 
     public static boolean isToggleOverlayKey(KeyEvent event) {
