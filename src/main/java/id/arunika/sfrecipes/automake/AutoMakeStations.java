@@ -139,14 +139,14 @@ public final class AutoMakeStations {
         int out = 0;
         for (int slot : BARREL_OUTPUT) {
             ItemStack st = menu.getSlot(slot).getItem();
-            String k = stacks.identifyStack(st);
+            String k = stacks.identifyIngredient(st);
             if (k != null) {
                 key = k;
                 out += st.getCount();
             }
         }
         if (key == null && stored > 0) {
-            key = stacks.identifyStack(menu.getSlot(BARREL_DISPLAY).getItem());
+            key = stacks.identifyIngredient(menu.getSlot(BARREL_DISPLAY).getItem());
         }
         e.type = key;
         e.hiddenPush = AutoMakeMath.hiddenPush(e.seenStatus, e.seenOut, e.hiddenPush, stored, out);
@@ -171,7 +171,7 @@ public final class AutoMakeStations {
         java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
         for (int slot = 0; slot < 54; slot++) {
             int n = gridAmount(menu, slot);
-            String key = n > 0 ? stacks.identifyStack(menu.getSlot(slot).getItem()) : null;
+            String key = n > 0 ? stacks.identifyIngredient(menu.getSlot(slot).getItem()) : null;
             if (key != null) {
                 out.merge(key, n, Integer::sum);
             }
@@ -327,7 +327,7 @@ public final class AutoMakeStations {
                     continue;
                 }
                 for (int i = 0; i < 9; i++) {
-                    String key = stacks.identifyStack(inv.getItem(i));
+                    String key = stacks.identifyIngredient(inv.getItem(i));
                     if (key != null && movable.contains(key)) {
                         inv.setSelectedSlot(i);
                         break;
@@ -339,7 +339,7 @@ public final class AutoMakeStations {
             }
         }
         for (int i = 0; i < 9; i++) {
-            String key = stacks.identifyStack(inv.getItem(i));
+            String key = stacks.identifyIngredient(inv.getItem(i));
             if (key != null && key.startsWith("minecraft:")) {
                 inv.setSelectedSlot(i);
                 return true;

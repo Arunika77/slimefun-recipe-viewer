@@ -535,7 +535,7 @@ public final class TrackedChestState {
             if (st.isEmpty()) {
                 continue;
             }
-            String key = stackFactory.identifyStack(st);
+            String key = stackFactory.identifyIngredient(st);
             if (key != null) {
                 counts.merge(key, st.getCount(), Integer::sum);
             }

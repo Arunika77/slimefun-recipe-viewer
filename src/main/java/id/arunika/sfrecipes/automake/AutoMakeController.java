@@ -927,7 +927,7 @@ public final class AutoMakeController {
         }
         for (int slot = 0; slot < 54; slot++) {
             int there = AutoMakeStations.gridAmount(menu, slot);
-            if (there <= 0 || !op.key().equals(stacks.identifyStack(menu.getSlot(slot).getItem()))) {
+            if (there <= 0 || !op.key().equals(stacks.identifyIngredient(menu.getSlot(slot).getItem()))) {
                 continue;
             }
             int max = maxStackOf(op.key(), stacks);
@@ -976,7 +976,7 @@ public final class AutoMakeController {
         for (ItemStack held : client.player.getInventory().getNonEquipmentItems()) {
             if (held.isEmpty()) {
                 empty++;
-            } else if (key.equals(stacks.identifyStack(held))) {
+            } else if (key.equals(stacks.identifyIngredient(held))) {
                 merge += held.getMaxStackSize() - held.getCount();
             }
         }
@@ -985,7 +985,7 @@ public final class AutoMakeController {
 
     private static void deposit(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
         for (int i = containerSize(menu); i < menu.slots.size(); i++) {
-            String key = stacks.identifyStack(menu.getSlot(i).getItem());
+            String key = stacks.identifyIngredient(menu.getSlot(i).getItem());
             if (key == null || !planKeys.contains(key) || depositKeep.contains(key)) {
                 continue;
             }
@@ -1106,7 +1106,7 @@ public final class AutoMakeController {
                     return;
                 }
                 for (int slot : PREVIEWS) {
-                    if (job.itemKey().equals(stacks.identifyStack(menu.getSlot(slot).getItem()))) {
+                    if (job.itemKey().equals(stacks.identifyIngredient(menu.getSlot(slot).getItem()))) {
                         click(client, menu, slot, 0, ContainerInput.PICKUP);
                         sub = Sub.SELECTED;
                         ticks = 0;
@@ -1115,7 +1115,7 @@ public final class AutoMakeController {
                     }
                 }
                 if (++ticks > 60 && pages < 8
-                        && stacks.identifyStack(menu.getSlot(PREVIEWS[PREVIEWS.length - 1]).getItem()) != null) {
+                        && stacks.identifyIngredient(menu.getSlot(PREVIEWS[PREVIEWS.length - 1]).getItem()) != null) {
                     pages++;
                     ticks = 0;
                     click(client, menu, SCROLL_DOWN, 0, ContainerInput.PICKUP);
@@ -1126,7 +1126,7 @@ public final class AutoMakeController {
                 }
             }
             case SELECTED -> {
-                if (job.itemKey().equals(stacks.identifyStack(menu.getSlot(CHOICE).getItem()))) {
+                if (job.itemKey().equals(stacks.identifyIngredient(menu.getSlot(CHOICE).getItem()))) {
                     sub = Sub.CRAFT;
                 } else if (++ticks > 100) {
                     sub = Sub.SELECT;
@@ -1240,7 +1240,7 @@ public final class AutoMakeController {
         int[] counts = new int[slots.size()];
         for (int i = 0; i < counts.length; i++) {
             ItemStack st = menu.getSlot(slots.get(i)).getItem();
-            counts[i] = key.equals(stacks.identifyStack(st)) ? st.getCount() : 0;
+            counts[i] = key.equals(stacks.identifyIngredient(st)) ? st.getCount() : 0;
         }
         int at = AutoMakeMath.pickStack(counts, need);
         return at < 0 ? -1 : slots.get(at);
@@ -1256,7 +1256,7 @@ public final class AutoMakeController {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (int i = 0; i < INPUTS; i++) {
             Slot s = menu.getSlot(i);
-            String key = stacks.identifyStack(s.getItem());
+            String key = stacks.identifyIngredient(s.getItem());
             if (key != null) {
                 out.merge(key, s.getItem().getCount(), Integer::sum);
             }
@@ -1267,7 +1267,7 @@ public final class AutoMakeController {
     private static Map<String, Integer> inventoryCounts(Minecraft client, SlimefunStackFactory stacks) {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
-            String key = stacks.identifyStack(st);
+            String key = stacks.identifyIngredient(st);
             if (key != null) {
                 out.merge(key, st.getCount(), Integer::sum);
             }
@@ -1278,7 +1278,7 @@ public final class AutoMakeController {
     private static int usableSlots(Minecraft client, SlimefunStackFactory stacks, Set<String> keys) {
         int n = 0;
         for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
-            if (st.isEmpty() || keys.contains(stacks.identifyStack(st))) {
+            if (st.isEmpty() || keys.contains(stacks.identifyIngredient(st))) {
                 n++;
             }
         }
@@ -1287,7 +1287,7 @@ public final class AutoMakeController {
 
     private static boolean hasDepositable(Minecraft client, SlimefunStackFactory stacks, Set<String> keep) {
         for (ItemStack st : client.player.getInventory().getNonEquipmentItems()) {
-            String key = stacks.identifyStack(st);
+            String key = stacks.identifyIngredient(st);
             if (key != null && planKeys.contains(key) && !keep.contains(key)) {
                 return true;
             }

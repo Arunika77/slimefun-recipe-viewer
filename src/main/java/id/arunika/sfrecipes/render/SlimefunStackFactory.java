@@ -182,6 +182,18 @@ public final class SlimefunStackFactory {
         return index.identifyItemKey(regStr, customNamePlain, loreLines, explicitSf);
     }
 
+    /** [isi-tersimpan] Seperti identifyStack, tetapi null untuk penyimpanan Networks yang masih berisi. */
+    public String identifyIngredient(ItemStack stack) {
+        CustomData cd = stack == null ? null : stack.get(DataComponents.CUSTOM_DATA);
+        if (cd != null && !cd.isEmpty()) {
+            var pbv = cd.copyTag().getCompound("PublicBukkitValues");
+            if (pbv.isPresent() && id.arunika.sfrecipes.automake.AutoMakeMath.holdsContents(pbv.get().keySet())) {
+                return null;
+            }
+        }
+        return identifyStack(stack);
+    }
+
     private ItemStack buildSlimefunPrototype(String key) {
         SlimefunItemDef def = index.getItem(key);
         if (def == null) {

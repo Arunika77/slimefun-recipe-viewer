@@ -112,10 +112,23 @@ class AutoMakeMathTest {
         assertTrue(AutoMakeMath.barrelNeedsScan(null, 0, used));
     }
 
+    /** [isi-tersimpan] Penyimpanan Networks yang berisi tidak boleh dihitung sebagai bahan. */
+    @Test
+    void filledStoragesAreNotIngredients() {
+        assertTrue(AutoMakeMath.holdsContents(java.util.List.of("slimefun:slimefun_item", "networks:quantum_storage")));
+        assertTrue(AutoMakeMath.holdsContents(java.util.List.of("networks-changed:CONTAINER_ID")));
+        assertTrue(AutoMakeMath.holdsContents(java.util.List.of("networks:cell_uuid")));
+        assertFalse(AutoMakeMath.holdsContents(java.util.List.of("slimefun:slimefun_item", "slimefun:item_charge")));
+        assertFalse(AutoMakeMath.holdsContents(java.util.List.of()));
+    }
+
     @Test
     void readsMenuTitlesAndBarrelStatus() {
         assertEquals("SMELTERY", AutoMakeMath.machineTypeFromTitle("Fast Smeltery"));
         assertEquals("ENHANCED_CRAFTING_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Enhanced Crafting Table"));
+        assertEquals("NTW_QUANTUM_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench"));
+        assertEquals("NTW_EXPANSION_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Expansion Workbench"));
+        assertNull(AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Fast Smeltery (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Chest"));
         assertTrue(AutoMakeMath.isBarrelTitle("Mini Fluffy Barrel"));

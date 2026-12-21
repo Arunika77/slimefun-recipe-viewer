@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,6 +34,22 @@ public final class AutoMakeMath {
         MACHINE_TITLES.put("MAGIC_WORKBENCH", "Fast Magic Workbench");
         MACHINE_TITLES.put("JUICER", "Fast Juicer");
         MACHINE_TITLES.put("ANCIENT_ALTAR", "Fast Ancient Altar");
+        // [automake-network] dua meja kerja Networks, turunan BaseFastMachine yang sama
+        MACHINE_TITLES.put("NTW_QUANTUM_WORKBENCH", "Fast Quantum Workbench");
+        MACHINE_TITLES.put("NTW_EXPANSION_WORKBENCH", "Fast Expansion Workbench");
+    }
+
+    /** [isi-tersimpan] Penanda Networks pada Quantum Storage, Cell, Cargo Storage Unit, dan Blueprint yang ada isinya. */
+    private static final Set<String> CONTENT_KEYS = Set.of("quantum_storage", "cell_uuid", "container_id", "ntw_blueprint");
+
+    /** [isi-tersimpan] Fast Machine menolak item yang data tambahannya beda dari resep, jadi yang berisi bukan bahan. */
+    public static boolean holdsContents(Iterable<String> dataKeys) {
+        for (String k : dataKeys) {
+            if (CONTENT_KEYS.contains(k.substring(k.indexOf(':') + 1).toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final Pattern STORED = Pattern.compile(":\\s*([0-9][0-9.,]*)\\s*/");

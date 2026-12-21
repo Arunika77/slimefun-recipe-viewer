@@ -406,7 +406,7 @@ public final class PlannerState {
         if (st == null || st.isEmpty()) {
             return;
         }
-        String key = stackFactory.identifyStack(st);
+        String key = stackFactory.identifyIngredient(st);
         if (key != null) {
             counts.merge(key, st.getCount(), Integer::sum);
         }

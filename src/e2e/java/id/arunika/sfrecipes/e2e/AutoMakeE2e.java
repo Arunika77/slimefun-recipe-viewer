@@ -142,6 +142,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             gridScript();
             return;
         }
+        if ("network".equals(System.getenv("SFR_E2E"))) {
+            networkScript();
+            return;
+        }
         if ("lanjut".equals(System.getenv("SFR_E2E"))) {
             pauseScript();
             return;
@@ -624,6 +628,49 @@ public final class AutoMakeE2e implements ClientModInitializer {
         run("grid kurang", "COPPER_INGOT", 90, () -> cmd("clear"), () -> !AutoMakeController.isRunning(), 20 * 120, () ->
                 check(AutoMakeController.statusText().startsWith("Missing") && AutoMakeController.totalCrafts() == 0,
                         "bahan kurang ditolak di awal: " + AutoMakeController.statusText()));
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    /** [e2e-network] Mode singkat (SFR_E2E=network): Fast Quantum Workbench dan Fast Expansion Workbench, dua tingkat. */
+    private void networkScript() {
+        place("FM_FAST_QUANTUM_WORKBENCH", -2, 0);
+        place("FM_FAST_EXPANSION_WORKBENCH", -1, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 3, 0);
+        openAt(-2, 0, "tandai quantum", this::clickMark, () -> ticks > 5);
+        openAt(-1, 0, "tandai expansion", this::clickMark, () -> ticks > 5);
+        add("penyangga", () -> cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]"), () -> ticks > 20, 40);
+        add("catat penyangga", () -> {
+            track(-3, 1, true);
+            check(cfg.autoMakeStations.stream().anyMatch(e -> "NTW_QUANTUM_WORKBENCH".equals(e.type))
+                    && cfg.autoMakeStations.stream().anyMatch(e -> "NTW_EXPANSION_WORKBENCH".equals(e.type)), "kedua mesin dikenali");
+        }, () -> ticks > 5, 20);
+        add("kosongkan tas", () -> cmd("clear"), () -> ticks > 10, 20);
+        run("quantum", "NTW_QUANTUM_STORAGE_9", 3, () -> {
+            // [isi-tersimpan] storage tingkat 0 yang berisi: bukan bahan, dan harus tetap ada sesudahnya
+            cmd("give AutoTest white_terracotta[custom_data={PublicBukkitValues:{\"slimefun:slimefun_item\":"
+                    + "\"NTW_QUANTUM_STORAGE_0\",\"networks:quantum_storage\":{\"networks:amount\":64L}}}]");
+            give("minecraft:oak_planks", 24);
+            give("minecraft:chest", 3);
+            give("minecraft:glass", 24);
+        }, () -> !AutoMakeController.isRunning(), 20 * 90, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 6,
+                    "Quantum Storage dua tingkat: " + AutoMakeController.statusText());
+            int made = count("NTW_QUANTUM_STORAGE_9") + chest("NTW_QUANTUM_STORAGE_9");
+            check(made == 3, "Quantum Storage tepat 3 (" + made + ")");
+            check(count("NTW_QUANTUM_STORAGE_0") == 1, "storage yang berisi tidak terpakai (" + count("NTW_QUANTUM_STORAGE_0") + ")");
+        });
+        add("kosongkan tas 2", () -> cmd("clear"), () -> ticks > 10, 20);
+        run("expansion", "NTW_EXPANSION_CELL_2", 20, () -> {
+            cmd("sf give AutoTest NTW_CELL 20");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 160");
+            cmd("sf give AutoTest NTW_OPTIC_CABLE 160");
+        }, () -> !AutoMakeController.isRunning(), 20 * 90, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 40,
+                    "Expansion Cell dua tingkat: " + AutoMakeController.statusText());
+            int made = count("NTW_EXPANSION_CELL_2") + chest("NTW_EXPANSION_CELL_2");
+            check(made == 20, "Expansion Cell tepat 20 (" + made + ")");
+        });
         add("selesai", this::finish, () -> true, 5);
     }
 

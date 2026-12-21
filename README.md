@@ -37,6 +37,7 @@
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
 - **Network Grid** (from v1.28.0): mark one Network Grid or Advanced Grid and AutoMake takes every material from your network there, so you do not need to mark each storage. If a search filter is set on the grid, clear it first.
 - **Network stock in the planner** (from v1.29.0): the Craft Planner also counts what is in the marked Network Grid and Fluffy Barrels, as of the last time you opened them. Open the grid once (every page) to refresh it.
+- **Networks workbenches** (from v1.33.0): Fast Quantum Workbench and Fast Expansion Workbench are supported. Quantum Storages, Cells and Cargo Storage Units that still hold items are never counted or used as materials, because the machines only accept empty ones.
 - **Check before you start** (from v1.29.0): the `J` screen shows whether all materials are available and about how many buffer slots the plan needs at its peak, compared with the free slots you have.
 - Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
 - **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
