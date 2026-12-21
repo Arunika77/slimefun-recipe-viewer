@@ -34,9 +34,11 @@ public final class AutoMakeMath {
         MACHINE_TITLES.put("MAGIC_WORKBENCH", "Fast Magic Workbench");
         MACHINE_TITLES.put("JUICER", "Fast Juicer");
         MACHINE_TITLES.put("ANCIENT_ALTAR", "Fast Ancient Altar");
-        // [automake-network] dua meja kerja Networks, turunan BaseFastMachine yang sama
+        // [automake-network] meja kerja Networks, turunan BaseFastMachine yang sama
         MACHINE_TITLES.put("NTW_QUANTUM_WORKBENCH", "Fast Quantum Workbench");
         MACHINE_TITLES.put("NTW_EXPANSION_WORKBENCH", "Fast Expansion Workbench");
+        // [automake-drawer] beda dari meja manualnya: drawer yang sudah terikat data ditolak, jadi hanya membuat yang baru
+        MACHINE_TITLES.put("NTW_STORAGE_UNIT_UPGRADE_TABLE", "Fast Storage Upgrade Table");
     }
 
     /** [isi-tersimpan] Penanda Networks pada Quantum Storage, Cell, Cargo Storage Unit, dan Blueprint yang ada isinya. */

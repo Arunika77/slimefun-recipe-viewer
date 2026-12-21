@@ -635,10 +635,12 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private void networkScript() {
         place("FM_FAST_QUANTUM_WORKBENCH", -2, 0);
         place("FM_FAST_EXPANSION_WORKBENCH", -1, 0);
+        place("FM_FAST_STORAGE_UPGRADE_TABLE", 1, 0);
         place("ENERGY_REGULATOR", 0, 0);
         place("IE_INFINITY_PANEL", 3, 0);
         openAt(-2, 0, "tandai quantum", this::clickMark, () -> ticks > 5);
         openAt(-1, 0, "tandai expansion", this::clickMark, () -> ticks > 5);
+        openAt(1, 0, "tandai upgrade table", this::clickMark, () -> ticks > 5);
         add("penyangga", () -> cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]"), () -> ticks > 20, 40);
         add("catat penyangga", () -> {
             track(-3, 1, true);
@@ -670,6 +672,24 @@ public final class AutoMakeE2e implements ClientModInitializer {
                     "Expansion Cell dua tingkat: " + AutoMakeController.statusText());
             int made = count("NTW_EXPANSION_CELL_2") + chest("NTW_EXPANSION_CELL_2");
             check(made == 20, "Expansion Cell tepat 20 (" + made + ")");
+        });
+        add("kosongkan tas 3", () -> cmd("clear"), () -> ticks > 10, 20);
+        run("drawer", "NTW_EXPANSION_CARGO_STORAGE_UNIT_3", 2, () -> {
+            // [isi-tersimpan] drawer II yang sudah terikat data: bukan bahan, dan harus tetap ada sesudahnya
+            cmd("give AutoTest white_terracotta[custom_data={PublicBukkitValues:{\"slimefun:slimefun_item\":"
+                    + "\"NTW_EXPANSION_CARGO_STORAGE_UNIT_2\",\"networks:container_id\":7}}]");
+            cmd("sf give AutoTest NTW_OPTIC_CABLE 12");
+            cmd("sf give AutoTest NTW_BRIDGE 2");
+            cmd("sf give AutoTest NTW_QUANTUM_STORAGE_1 4");
+            cmd("sf give AutoTest NTW_QUANTUM_STORAGE_9 8");
+            cmd("sf give AutoTest NTW_QUANTUM_STORAGE_10 8");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 16");
+        }, () -> !AutoMakeController.isRunning(), 20 * 90, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 6,
+                    "Drawer III tiga tingkat: " + AutoMakeController.statusText());
+            int made = count("NTW_EXPANSION_CARGO_STORAGE_UNIT_3") + chest("NTW_EXPANSION_CARGO_STORAGE_UNIT_3");
+            check(made == 2, "Drawer III tepat 2 (" + made + ")");
+            check(count("NTW_EXPANSION_CARGO_STORAGE_UNIT_2") == 1, "drawer yang terikat data tidak terpakai");
         });
         add("selesai", this::finish, () -> true, 5);
     }

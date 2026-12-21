@@ -128,6 +128,7 @@ class AutoMakeMathTest {
         assertEquals("ENHANCED_CRAFTING_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Enhanced Crafting Table"));
         assertEquals("NTW_QUANTUM_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench"));
         assertEquals("NTW_EXPANSION_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Expansion Workbench"));
+        assertEquals("NTW_STORAGE_UNIT_UPGRADE_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Storage Upgrade Table"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Fast Smeltery (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Chest"));
