@@ -907,6 +907,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cfg.autoMakeMoveDelay = new ViewerConfig().autoMakeMoveDelay;
             cmd("clear");
             cmd("time set noon");
+            cfg.overlayVisible = true; // di layar planner, browser item memang tampil di sebelahnya
             mc.gui.setScreen(autoMakeTab());
         }, () -> {
             if (ticks == 30) {
@@ -915,6 +916,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             return ticks > 50;
         }, 80);
         add("dinding mesin", () -> {
+            cfg.overlayVisible = false;
             mc.gui.setScreen(null);
             cmd("tp AutoTest 0.5 " + Y + " 4.4 180 8");
         }, () -> {

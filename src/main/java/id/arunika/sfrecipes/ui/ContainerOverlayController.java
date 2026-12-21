@@ -358,7 +358,10 @@ public final class ContainerOverlayController {
         int cTop = accessor.sfrecipes$getTopPos();
         int cW = accessor.sfrecipes$getImageWidth();
         if (AutoMakeController.isRunning()) {
-            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc or " + SlimefunRecipeViewerClient.OPEN_PLANNER_MENU_KEY.getTranslatedKeyMessage().getString() + ": stop)", cW + 140);
+            // [automake-henti] cara berhenti selalu utuh; kalau tidak muat, statusnya yang dipotong
+            var stopKey = SlimefunRecipeViewerClient.OPEN_PLANNER_MENU_KEY;
+            String stop = " (Esc" + (stopKey.isUnbound() ? "" : " or " + stopKey.getTranslatedKeyMessage().getString()) + ": stop)";
+            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText(), cW + 140 - font.width(stop)) + stop;
             int half = font.width(line) / 2 + 4;
             int mid = cLeft + cW / 2;
             int y = Math.max(2, cTop - 14);
