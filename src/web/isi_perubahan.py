@@ -1,0 +1,70 @@
+"""[web] Changelog. Rilis baru yang belum ditulis di sini ditambahkan oleh rilis.js dari GitHub (bahasa Inggris)."""
+from alat import T, daftar, jar
+
+RILIS = [
+    ("1.36.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3"],
+     ("Satu tombol untuk semuanya", "One key for everything"), [
+        ("**AutoMake sekarang ada di dalam planner.** Tekan [[V]], lalu buka tab AutoMake.", "**AutoMake now lives inside the planner.** Press [[V]] and open the AutoMake tab."),
+        ("[[V]] juga menghentikan AutoMake, termasuk saat menu mesin sedang terbuka.", "[[V]] also stops AutoMake, even while a machine menu is open."),
+        ("Tombol pintas berkurang dari 15 jadi 9. Tombol [[J]], [[G]], [[Y]], dan [[←]] dihapus.", "9 keybinds instead of 15. [[J]], [[G]], [[Y]] and [[←]] are gone."),
+        ("Planner pindah ke kiri supaya daftar item di kanan tetap lega, dan susunannya lebih rapi.", "The planner moved to the left so the item list keeps its space, with a tidier layout."),
+        ("Perbaikan: menekan [[V]] di atas item saat AutoMake jalan tidak lagi mengganti rencana Anda.", "Fixed: pressing [[V]] over an item while AutoMake runs no longer replaces your plan."),
+        ("Pernah mengosongkan tombol [[V]]? Isi lagi **Open Crafting Planner / Stop AutoMake** di Controls.", "Did you unbind [[V]]? Set **Open Crafting Planner / Stop AutoMake** again in Controls."),
+     ]),
+    ("1.35.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3"],
+     ("Resep tampil di layar", "Recipes on your screen"), [
+        ("Tampilan **HUD:Recipe** menunjukkan resep langkah sekarang tanpa membuka menu.", "The **HUD:Recipe** view shows the recipe of your current step without a menu."),
+        ("**Pin** menempelkan satu resep di layar, tetap ada setelah game dibuka ulang.", "**Pin** keeps one recipe on screen, even after a restart."),
+        ("AutoMake mendukung Fast Storage Upgrade Table.", "AutoMake supports the Fast Storage Upgrade Table."),
+        ("Perbaikan: AutoMake tidak lagi terhalang slot terkunci dari Inventory Profiles Next.", "Fixed: locked slots from Inventory Profiles Next no longer block AutoMake."),
+        ("Perbaikan: AutoMake tidak lagi macet saat Anda berdiri di pinggir blok.", "Fixed: AutoMake no longer gets stuck when you stand at the edge of a block."),
+     ]),
+    ("1.33.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3"],
+     ("Item vanilla dan meja kerja Networks", "Vanilla items and Networks workbenches"), [
+        ("AutoMake mendukung Fast Quantum Workbench dan Fast Expansion Workbench.", "AutoMake supports the Fast Quantum Workbench and Fast Expansion Workbench."),
+        ("Tab **Vanilla** berisi 484 item Minecraft yang bisa dibuat mesin Slimefun.", "The **Vanilla** tab lists 484 Minecraft items that Slimefun machines can make."),
+        ("Jumlah target bisa diketik langsung, dan planner bisa ditutup dengan [[E]].", "You can type the target amount, and close the planner with [[E]]."),
+        ("Penyimpanan yang masih berisi tidak lagi dihitung sebagai bahan.", "Storage items that still hold something no longer count as materials."),
+     ]),
+    ("1.30.0", "20 Desember 2026", "20 December 2026", ["26.2", "26.3"],
+     ("Ambil bahan dari Network Grid", "Materials from the Network Grid"), [
+        ("Tandai satu Network Grid, dan AutoMake mengambil semua bahan dari jaringan Anda.", "Mark one Network Grid and AutoMake takes every material from your network."),
+        ("AutoMake memeriksa bahan dan ruang peti sebelum mulai.", "AutoMake checks materials and chest space before it starts."),
+        ("**Continue** melanjutkan pekerjaan yang sempat berhenti.", "**Continue** carries on after a stop."),
+        ("Mendukung Slimefun Resourcepack buatan xMikux.", "Supports the Slimefun Resourcepack by xMikux."),
+     ]),
+    ("1.27.4", "19 Desember 2026", "19 December 2026", ["26.2", "26.3"],
+     ("AutoMake pertama kali hadir", "AutoMake arrives"), [
+        ("AutoMake membuat item dengan Fast Machine, sampai 512 sekaligus.", "AutoMake crafts with Fast Machines, up to 512 at a time."),
+        ("Bisa berjalan sendiri ke mesin yang jauh dan menyimpan hasil ke peti buffer.", "It can walk to distant machines and store results in buffer chests."),
+        ("Target planner sekarang berarti jumlah total yang ingin dimiliki.", "Planner targets now mean the total you want to own."),
+     ]),
+    ("1.25.0", "18 Desember 2026", "18 December 2026", ["26.2", "26.3"],
+     ("Peti berwarna dan area miner", "Colored chests and miner areas"), [
+        ("Peti yang dilacak bisa lebih dari satu dan bisa diberi 16 warna.", "Track more than one chest and paint them in 16 colors."),
+        ("Area Industrial Miner ditandai otomatis, lengkap dengan titik berikutnya.", "Industrial Miner areas are marked for you, with the next spot."),
+        ("Resep lain bisa dipilih untuk tiap langkah.", "Choose another recipe for each step."),
+        ("Tampilan baru yang mengikuti gaya Minecraft.", "A new look that matches Minecraft."),
+     ]),
+    ("1.24.3", "16 Desember 2026", "16 December 2026", ["26.2", "26.3", "26.4", "26.1", "1.21.11"],
+     ("Rilis publik pertama", "First public release"), [
+        ("Daftar item, resep, Craft Planner, pelacak peti, dan panduan tiga addon.", "Item list, recipes, Craft Planner, chest tracking and guides for three addons."),
+        ("Ikon efek ramuan mengecil supaya tidak menutupi daftar item.", "Potion effect icons shrink so they do not cover the item list."),
+     ]),
+]
+
+
+def rilis(versi, tgl_id, tgl_en, mc, judul, butir):
+    unduh = " ".join(f'<a class="tombol mini" href="{jar(versi, x)}">{T("Unduh", "Download")} {x}</a>' for x in mc)
+    return (f'<section class="rilis" id="v{versi}" data-rilis="{versi}"><div class="rilis-atas"><h2>{versi}</h2>'
+            f'<p>{T(tgl_id, tgl_en)}</p></div><div><h3>{T(*judul)}</h3>{daftar(*butir)}<p class="deret">{unduh}</p></div></section>')
+
+
+PERUBAHAN = f"""
+<div class="wadah sempit" id="changelog">
+<h1>Changelog</h1>
+<p class="besar">{T("Apa yang berubah di setiap versi, yang terbaru di atas.", "What changed in each version, newest first.")}</p>
+<div id="rilis-baru"></div>
+{"".join(rilis(*r) for r in RILIS)}
+</div>
+"""
