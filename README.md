@@ -32,7 +32,7 @@
 - **Auto-Detection & Completion:** Automatically records the `11×11` footprint when right-clicking an **Advanced Industrial Miner** (`7×7` for standard **Industrial Miner**) multiblock (`Blast Furnace + Chest + 2 upward Pistons + Diamond/Iron Blocks`) and switches status to **Done** upon Slimefun's completion chat message.
 - **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (right-click **Miner** in the planner), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
-### AutoMake with Fast Machines (press `V`, then the AutoMake tab)
+### AutoMake with Fast Machines (press `V`, then the AutoMake tab; before v1.36.0: press `J`)
 *Available from v1.26.0 on Minecraft 26.2 and 26.3.*
 
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
