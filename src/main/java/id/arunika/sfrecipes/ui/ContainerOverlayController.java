@@ -358,7 +358,7 @@ public final class ContainerOverlayController {
         int cTop = accessor.sfrecipes$getTopPos();
         int cW = accessor.sfrecipes$getImageWidth();
         if (AutoMakeController.isRunning()) {
-            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc: stop)", cW + 140);
+            String line = font.plainSubstrByWidth("AutoMake: " + AutoMakeController.statusText() + " (Esc or " + SlimefunRecipeViewerClient.OPEN_PLANNER_MENU_KEY.getTranslatedKeyMessage().getString() + ": stop)", cW + 140);
             int half = font.width(line) / 2 + 4;
             int mid = cLeft + cW / 2;
             int y = Math.max(2, cTop - 14);
@@ -576,10 +576,6 @@ public final class ContainerOverlayController {
             config.saveDefault();
             return false;
         }
-        if (SlimefunRecipeViewerClient.isFocusSearchKey(event) && config.overlayVisible) {
-            panels.setSearchFocused(true, screen);
-            return false;
-        }
 
         boolean wantRecipe = SlimefunRecipeViewerClient.isShowRecipesKey(event);
         boolean wantUses = SlimefunRecipeViewerClient.isShowUsesKey(event);
@@ -587,6 +583,11 @@ public final class ContainerOverlayController {
         boolean wantPlan = SlimefunRecipeViewerClient.isPlanKey(event) || SlimefunRecipeViewerClient.isOpenPlannerKey(event);
         if (!wantRecipe && !wantUses && !wantBookmark && !wantPlan) {
             return true;
+        }
+        if (wantPlan && AutoMakeController.isRunning()) {
+            // [automake-henti] sebelum memeriksa barang di bawah kursor, supaya target rencananya tidak terganti
+            SlimefunRecipeViewerClient.stopAutoMake(client);
+            return false;
         }
 
         String hoveredKey = resolveHoveredItemKey();

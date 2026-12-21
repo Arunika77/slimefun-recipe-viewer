@@ -17,7 +17,6 @@ import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.render.ColoredChestRenderer;
 import id.arunika.sfrecipes.render.MinerAreaRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
-import id.arunika.sfrecipes.ui.AutoMakeScreen;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.MinerAreasScreen;
@@ -35,6 +34,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
@@ -62,15 +62,14 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static KeyMapping PLAN_CRAFT_KEY;
     public static KeyMapping OPEN_PLANNER_MENU_KEY;
     public static KeyMapping TOGGLE_PLANNER_HUD_KEY;
-    public static KeyMapping PREV_STEP_KEY;
     public static KeyMapping NEXT_STEP_KEY;
-    public static KeyMapping PIN_RECIPE_KEY;
     public static KeyMapping TRACK_CHEST_KEY;
-    public static KeyMapping TOGGLE_MINER_OVERLAY_KEY;
     public static KeyMapping MARK_MINER_AREA_KEY;
-    public static KeyMapping AUTO_MAKE_KEY;
-    public static KeyMapping TOGGLE_OVERLAY_KEY;
-    public static KeyMapping FOCUS_SEARCH_KEY;
+
+    /** [automake-henti] Planner yang dibuka saat AutoMake dihentikan, dijaga sebentar dari menu yang telat terbuka. */
+    private static final int LATE_MENU_TICKS = 40;
+    private static Screen stoppedPlanner;
+    private static int lateMenuTicks;
 
     @Override
     public void onInitializeClient() {
@@ -110,20 +109,10 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_H,
                 KEY_CATEGORY
         ));
-        // [hud-resep] pindah langkah di kartu resep HUD, dan melepas resep yang disematkan
-        PREV_STEP_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.hud_prev_step",
-                InputConstants.KEY_LEFT,
-                KEY_CATEGORY
-        ));
+        // [hud-resep] langkah berikutnya di kartu resep HUD, Shift untuk langkah sebelumnya
         NEXT_STEP_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.hud_next_step",
                 InputConstants.KEY_RIGHT,
-                KEY_CATEGORY
-        ));
-        PIN_RECIPE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.pin_recipe",
-                InputConstants.KEY_Y,
                 KEY_CATEGORY
         ));
         TRACK_CHEST_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -131,35 +120,11 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_K,
                 KEY_CATEGORY
         ));
-        TOGGLE_MINER_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.toggle_miner_overlay",
-                InputConstants.KEY_G,
-                KEY_CATEGORY
-        ));
         MARK_MINER_AREA_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.slimefunrecipeviewer.mark_miner_area",
                 InputConstants.KEY_N,
                 KEY_CATEGORY
         ));
-        // [automake] buka layar AutoMake; saat AutoMake jalan, tombol ini menghentikannya
-        AUTO_MAKE_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.auto_make",
-                InputConstants.KEY_J,
-                KEY_CATEGORY
-        ));
-        // Unbound by default so Ctrl+O works out-of-the-box without colliding with vanilla keys
-        TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.toggle_overlay",
-                InputConstants.UNKNOWN.getValue(),
-                KEY_CATEGORY
-        ));
-        // Unbound by default so ChestSearch's Ctrl+F stays untouched
-        FOCUS_SEARCH_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.slimefunrecipeviewer.focus_search",
-                InputConstants.UNKNOWN.getValue(),
-                KEY_CATEGORY
-        ));
-
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof AbstractContainerScreen<?> containerScreen) {
                 ContainerOverlayController.attach(client, containerScreen, INDEX, STACK_FACTORY);
@@ -195,31 +160,25 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
             ContainerOverlayController.tickActiveTracked(client);
             AutoMakeController.tick(client, CONFIG, INDEX, STACK_FACTORY);
             ColoredChestRenderer.tickWorldSync(client);
+            closeLateMenu(client);
             if (client.gui.screen() != null) {
                 while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
                 }
                 while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 }
-                while (PREV_STEP_KEY.consumeClick() || NEXT_STEP_KEY.consumeClick() || PIN_RECIPE_KEY.consumeClick()) {
+                while (NEXT_STEP_KEY.consumeClick()) {
                 }
                 while (TRACK_CHEST_KEY.consumeClick()) {
                 }
-                while (TOGGLE_MINER_OVERLAY_KEY.consumeClick()) {
-                }
                 while (MARK_MINER_AREA_KEY.consumeClick()) {
-                }
-                while (AUTO_MAKE_KEY.consumeClick()) {
                 }
                 return;
             }
             while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
-                client.gui.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
-            }
-            while (AUTO_MAKE_KEY.consumeClick()) {
                 if (AutoMakeController.isRunning()) {
-                    AutoMakeController.stop(client, "Stopped by you");
+                    stopAutoMake(client);
                 } else {
-                    client.gui.setScreen(new AutoMakeScreen(null));
+                    client.gui.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
                 }
             }
             while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
@@ -239,24 +198,10 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
             }
             boolean stepCard = CONFIG.plannerHudVisible && CONFIG.plannerHudMode == PlannerHudMode.RECIPE
                     && CONFIG.pinnedRecipeId == null;
-            while (PREV_STEP_KEY.consumeClick()) {
-                if (stepCard) {
-                    RecipeCard.moveStep(PlannerState.liveSteps(), -1);
-                }
-            }
             while (NEXT_STEP_KEY.consumeClick()) {
                 if (stepCard) {
-                    RecipeCard.moveStep(PlannerState.liveSteps(), 1);
+                    RecipeCard.moveStep(PlannerState.liveSteps(), client.player.isShiftKeyDown() ? -1 : 1);
                 }
-            }
-            while (PIN_RECIPE_KEY.consumeClick()) {
-                boolean had = CONFIG.pinnedRecipeId != null;
-                if (had) {
-                    RecipeCard.unpin(CONFIG);
-                    CONFIG.saveDefault();
-                }
-                client.gui.hud.setOverlayMessage(
-                        Component.translatable(had ? "sfrecipes.hud.unpinned" : "sfrecipes.hud.pin_hint"), false);
             }
             while (TRACK_CHEST_KEY.consumeClick()) {
                 String serverId = TrackedChestState.resolveServerId(client);
@@ -296,21 +241,6 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                     );
                 } else {
                     client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.chest.aim_hint"), false);
-                }
-            }
-            while (TOGGLE_MINER_OVERLAY_KEY.consumeClick()) {
-                CONFIG.minerAreaOverlayEnabled = !CONFIG.minerAreaOverlayEnabled;
-                CONFIG.saveDefault();
-                if (!CONFIG.minerAreaOverlayEnabled) {
-                    client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.miner.overlay_off"), false);
-                } else {
-                    NextSuggestion best = MinerAreaState.bestNextCenter(CONFIG, client);
-                    Component msg = best != null
-                            ? Component.translatable("sfrecipes.miner.overlay_on_next",
-                                    best.coordsText(), best.directionLabel())
-                            : Component.translatable("sfrecipes.miner.overlay_on_empty",
-                                    MARK_MINER_AREA_KEY.getTranslatedKeyMessage());
-                    client.gui.hud.setOverlayMessage(msg, false);
                 }
             }
             while (MARK_MINER_AREA_KEY.consumeClick()) {
@@ -376,6 +306,37 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         });
     }
 
+    /**
+     * [automake-henti] Tombol planner saat AutoMake jalan: hentikan, tutup menu yang sedang dipakai, dan buka tab
+     * AutoMake supaya alasan berhenti dan tombol Continue langsung terlihat.
+     */
+    public static void stopAutoMake(Minecraft client) {
+        AutoMakeController.stop(client, "Stopped by you");
+        if (client.player != null && client.gui.screen() instanceof AbstractContainerScreen<?>) {
+            client.player.closeContainer();
+        }
+        stoppedPlanner = CraftPlannerScreen.openAutoMake(null, INDEX, STACK_FACTORY);
+        lateMenuTicks = LATE_MENU_TICKS;
+        client.gui.setScreen(stoppedPlanner);
+    }
+
+    /** Klik AutoMake yang terakhir bisa baru dijawab server sesudah dihentikan; menunya ditutup, planner tetap tampil. */
+    private static void closeLateMenu(Minecraft client) {
+        if (lateMenuTicks <= 0) {
+            return;
+        }
+        lateMenuTicks--;
+        if (client.gui.screen() instanceof AbstractContainerScreen<?>) {
+            client.player.closeContainer();
+            client.gui.setScreen(stoppedPlanner);
+        } else if (client.gui.screen() != stoppedPlanner) {
+            lateMenuTicks = 0;
+        }
+        if (lateMenuTicks == 0) {
+            stoppedPlanner = null;
+        }
+    }
+
     public static boolean isShowRecipesKey(KeyEvent event) {
         return SHOW_RECIPES_KEY != null && !SHOW_RECIPES_KEY.isUnbound() && SHOW_RECIPES_KEY.matches(event);
     }
@@ -392,6 +353,11 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         return PLAN_CRAFT_KEY != null && !PLAN_CRAFT_KEY.isUnbound() && PLAN_CRAFT_KEY.matches(event);
     }
 
+    /** Barang di bawah kursor: P dan V sama-sama memasukkannya ke planner. */
+    public static boolean isPlanItemKey(KeyEvent event) {
+        return isPlanKey(event) || isOpenPlannerKey(event);
+    }
+
     public static boolean isOpenPlannerKey(KeyEvent event) {
         return OPEN_PLANNER_MENU_KEY != null && !OPEN_PLANNER_MENU_KEY.isUnbound() && OPEN_PLANNER_MENU_KEY.matches(event);
     }
@@ -400,18 +366,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         return TOGGLE_PLANNER_HUD_KEY != null && !TOGGLE_PLANNER_HUD_KEY.isUnbound() && TOGGLE_PLANNER_HUD_KEY.matches(event);
     }
 
-    public static boolean isPinRecipeKey(KeyEvent event) {
-        return PIN_RECIPE_KEY != null && !PIN_RECIPE_KEY.isUnbound() && PIN_RECIPE_KEY.matches(event);
-    }
-
     public static boolean isToggleOverlayKey(KeyEvent event) {
-        if (event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_O) {
-            return true;
-        }
-        return TOGGLE_OVERLAY_KEY != null && !TOGGLE_OVERLAY_KEY.isUnbound() && TOGGLE_OVERLAY_KEY.matches(event);
-    }
-
-    public static boolean isFocusSearchKey(KeyEvent event) {
-        return FOCUS_SEARCH_KEY != null && !FOCUS_SEARCH_KEY.isUnbound() && FOCUS_SEARCH_KEY.matches(event);
+        return event.hasControlDownWithQuirk() && event.key() == InputConstants.KEY_O;
     }
 }

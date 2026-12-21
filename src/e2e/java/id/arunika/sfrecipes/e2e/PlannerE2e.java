@@ -128,7 +128,76 @@ final class PlannerE2e {
                 mc.gui.setScreen(new id.arunika.sfrecipes.ui.ViewerConfigScreen(null));
             }
             case 240 -> shot(mc, "planner_vanilla_setelan");
-            case 250 -> {
+            case 245 -> {
+                // [automake-panel] tab AutoMake: klik tab, gulir, atur jeda, tandai penyangga
+                cfg.trackedChests.clear();
+                String server = id.arunika.sfrecipes.data.TrackedChestState.resolveServerId(mc);
+                for (int i = 0; i < 14; i++) {
+                    var t = new id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry();
+                    t.serverId = server;
+                    t.dimension = mc.level.dimension().identifier().toString();
+                    t.x = i;
+                    t.label = "Chest";
+                    cfg.trackedChests.add(t);
+                }
+                PlannerState.setTarget(cfg, "REINFORCED_ALLOY_INGOT", 64, true);
+                open(mc, null);
+                clickTab(mc, "AUTOMAKE");
+            }
+            case 260 -> shot(mc, "planner_automake");
+            case 265 -> {
+                int walk = cfg.autoMakeWalkRange;
+                clickPanel(mc, "settingRect", 0, 0);
+                check(cfg.autoMakeWalkRange != walk, "klik kiri mengubah Walk: " + cfg.autoMakeWalkRange);
+                clickPanel(mc, "settingRect", 0, 1);
+                check(cfg.autoMakeWalkRange == walk, "klik kanan mengembalikan Walk: " + cfg.autoMakeWalkRange);
+                var list = panelRect(mc, "listRect", -1);
+                for (int i = 0; i < 30; i++) {
+                    mc.gui.screen().mouseScrolled(list.x() + 20, list.y() + 20, 0, -1);
+                }
+                click(mc, list.x() + list.w() - 30, list.y() + list.h() - 12);
+                check(cfg.trackedChests.get(13).buffer && cfg.trackedChests.stream().filter(t -> t.buffer).count() == 1,
+                        "gulir ke bawah lalu Buffer mengenai peti terakhir");
+                mc.gui.screen().charTyped(new CharacterEvent('9'));
+                check(PlannerState.getTargets(cfg).get("REINFORCED_ALLOY_INGOT") == 64, "angka di tab AutoMake tidak mengubah jumlah");
+            }
+            case 275 -> shot(mc, "planner_automake_gulir");
+            case 280 -> {
+                clickTab(mc, "PLAN");
+            }
+            case 290 -> shot(mc, "planner_baja");
+            case 292 -> clickTab(mc, "PROGRESS");
+            case 300 -> {
+                shot(mc, "planner_progress");
+                // [planner-kecil] skala GUI 3 = 427x240, dan tema Neo
+                mc.options.guiScale().set(3);
+                clickTab(mc, "PLAN");
+            }
+            case 315 -> {
+                check(mc.gui.screen().width < 430, "layar kecil " + mc.gui.screen().width + "x" + mc.gui.screen().height);
+                var qty = rect(mc, "minerBtnRect");
+                check(qty.w() > 0 && qty.x() > rect(mc, "qtyDisplayRect").x() + 110, "baris jumlah tidak bertumpuk di layar kecil");
+                shot(mc, "planner_kecil");
+            }
+            case 318 -> clickTab(mc, "AUTOMAKE");
+            case 330 -> shot(mc, "planner_kecil_automake");
+            case 332 -> {
+                mc.options.guiScale().set(2);
+                cfg.theme = id.arunika.sfrecipes.ui.ViewerTheme.NEO_BRUTAL_LIGHT;
+            }
+            case 345 -> shot(mc, "planner_neo_automake");
+            case 347 -> clickTab(mc, "PLAN");
+            case 360 -> {
+                shot(mc, "planner_neo");
+                cfg.theme = id.arunika.sfrecipes.ui.ViewerTheme.NEO_BRUTAL_DARK;
+            }
+            case 372 -> {
+                shot(mc, "planner_neo_gelap");
+                cfg.theme = id.arunika.sfrecipes.ui.ViewerTheme.VANILLA;
+                cfg.trackedChests.clear();
+                PlannerState.clearPlan(cfg, true);
+            }
+            case 380 -> {
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }
@@ -180,6 +249,37 @@ final class PlannerE2e {
         } catch (ReflectiveOperationException | RuntimeException e) {
             check(false, "tombol mesin: " + e);
         }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void clickTab(Minecraft mc, String view) {
+        try {
+            Class type = Class.forName(CraftPlannerScreen.class.getName() + "$View");
+            var m = CraftPlannerScreen.class.getDeclaredMethod("tabRect", type);
+            m.setAccessible(true);
+            var r = (id.arunika.sfrecipes.ui.OverlayLayout.Rect) m.invoke(mc.gui.screen(), Enum.valueOf(type, view));
+            click(mc, r.x() + r.w() / 2, r.y() + r.h() / 2);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(view, e);
+        }
+    }
+
+    private static id.arunika.sfrecipes.ui.OverlayLayout.Rect panelRect(Minecraft mc, String name, int arg) {
+        try {
+            var f = CraftPlannerScreen.class.getDeclaredField("autoMake");
+            f.setAccessible(true);
+            Object panel = f.get(mc.gui.screen());
+            var m = arg < 0 ? panel.getClass().getDeclaredMethod(name) : panel.getClass().getDeclaredMethod(name, int.class);
+            m.setAccessible(true);
+            return (id.arunika.sfrecipes.ui.OverlayLayout.Rect) (arg < 0 ? m.invoke(panel) : m.invoke(panel, arg));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(name, e);
+        }
+    }
+
+    private static void clickPanel(Minecraft mc, String name, int arg, int button) {
+        var r = panelRect(mc, name, arg);
+        mc.gui.screen().mouseClicked(new MouseButtonEvent(r.x() + r.w() / 2, r.y() + r.h() / 2, new MouseButtonInfo(button, 0)), false);
     }
 
     private static int qty(ViewerConfig cfg) {

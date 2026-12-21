@@ -351,8 +351,7 @@ public final class RecipeViewerScreen extends Screen {
         } else if (planBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.planner.open_btn")), mouseX, mouseY);
         } else if (pinBtnRect().contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.pin.tooltip",
-                    SlimefunRecipeViewerClient.PIN_RECIPE_KEY.getTranslatedKeyMessage())), mouseX, mouseY);
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.pin.tooltip")), mouseX, mouseY);
         } else if (pinQtyRect().contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.pin_qty.tooltip")), mouseX, mouseY);
         } else if (closeBtn.contains(mouseX, mouseY)) {
@@ -585,10 +584,6 @@ public final class RecipeViewerScreen extends Screen {
         }
         if (event.key() == InputConstants.KEY_BACKSPACE) {
             goBack();
-            return true;
-        }
-        if (SlimefunRecipeViewerClient.isPinRecipeKey(event) && activeRecipe() != null) {
-            togglePin();
             return true;
         }
         boolean wantPlan = SlimefunRecipeViewerClient.isPlanKey(event) || SlimefunRecipeViewerClient.isOpenPlannerKey(event);

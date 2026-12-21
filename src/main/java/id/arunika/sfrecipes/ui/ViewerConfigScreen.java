@@ -275,10 +275,11 @@ public final class ViewerConfigScreen extends Screen {
         stWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(stWikiBtn);
 
-        // [automake] jalan masuk selain tombol J
+        // [automake] jalan masuk selain tab AutoMake di planner
         Button autoMakeBtn = Button.builder(Component.translatable("sfrecipes.automake.title"), b -> {
                     if (this.minecraft != null) {
-                        this.minecraft.gui.setScreen(new AutoMakeScreen(this));
+                        this.minecraft.gui.setScreen(CraftPlannerScreen.openAutoMake(
+                                this, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
                     }
                 })
                 .bounds(leftX, y + ROW_STEP * 8, w3, BUTTON_H)

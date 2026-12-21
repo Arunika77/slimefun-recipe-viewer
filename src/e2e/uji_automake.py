@@ -4,6 +4,8 @@ Menyalin paper-slimefun-lokal (tanpa dunia) ke folder kerja sementara, menyalaka
 port 25599, menjalankan `gradlew runE2e`, lalu mematikan server. Server dan dunia asli tidak disentuh.
 
     py -3.14 -I src/e2e/uji_automake.py <folder kerja sementara>
+
+Dua mode bisa berjalan bersamaan kalau folder kerja, SFR_E2E_PORT, dan SFR_E2E_DIR-nya berbeda.
 """
 import hashlib
 import json
@@ -21,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT.parent / "paper-slimefun-lokal"
 JDK = Path(r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
 work = Path(sys.argv[1]).resolve() / "paper-uji"
-PORT = 25599
+PORT = int(os.environ.get("SFR_E2E_PORT", "25599"))
 
 if not work.exists():
     shutil.copytree(SRC, work, ignore=shutil.ignore_patterns("world*", "logs", "data-storage", "*.log"))
@@ -41,7 +43,7 @@ raw[8] = raw[8] & 0x3F | 0x80
 (work / "ops.json").write_text(json.dumps(
     [{"uuid": str(uuid.UUID(bytes=bytes(raw))), "name": "AutoTest", "level": 4, "bypassesPlayerLimit": True}]))
 
-run = ROOT / "run" / "e2e"
+run = ROOT / os.environ.get("SFR_E2E_DIR", "run/e2e")
 run.mkdir(parents=True, exist_ok=True)
 if not (run / "options.txt").exists():
     (run / "options.txt").write_text(

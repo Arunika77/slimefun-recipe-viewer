@@ -225,9 +225,8 @@ public final class MinerAreasScreen extends Screen {
             g.disableScissor();
         }
 
-        String gKey = keyName(SlimefunRecipeViewerClient.TOGGLE_MINER_OVERLAY_KEY, "G");
         String nKey = keyName(SlimefunRecipeViewerClient.MARK_MINER_AREA_KEY, "N");
-        String hint = Component.translatable("sfrecipes.miner.screen_hint", gKey, nKey).getString();
+        String hint = Component.translatable("sfrecipes.miner.screen_hint", nKey).getString();
         g.text(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
                 boxX + 7, boxY + boxH - 13, p.hintColor(), p.textShadow());
 

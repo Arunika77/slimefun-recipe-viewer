@@ -1,5 +1,6 @@
 package id.arunika.sfrecipes.e2e;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
@@ -8,13 +9,17 @@ import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor;
-import id.arunika.sfrecipes.ui.AutoMakeScreen;
+import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
@@ -49,6 +54,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private int ticks;
     private int stopAt;
     private int dustBefore;
+    private int lateMenus;
     private int pass;
     private int fail;
     private Minecraft mc;
@@ -346,7 +352,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
                     "mode jalan mati tetap di tempat: " + AutoMakeController.statusText());
             cfg.autoMakeWalkRange = 32;
         });
-        add("foto layar", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+        add("foto layar", () -> mc.gui.setScreen(autoMakeTab()), () -> {
             if (ticks == 20) {
                 shot("automake_layar");
             }
@@ -519,8 +525,12 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("clear");
             give("minecraft:dirt", 64 * 22);
         }, () -> {
-            if (AutoMakeController.totalCrafts() > 0 && AutoMakeController.isRunning()) {
-                AutoMakeController.stop(mc, "Stopped by you");
+            // [automake-henti] tombol V sungguhan di dalam menu mesin
+            if (AutoMakeController.totalCrafts() > 0 && AutoMakeController.isRunning()
+                    && mc.gui.screen() instanceof AbstractContainerScreen<?> menu) {
+                ScreenKeyboardEvents.allowKeyPress(menu).invoker().allowKeyPress(menu, new KeyEvent(InputConstants.KEY_V, 0, 0));
+                check(!AutoMakeController.isRunning() && mc.gui.screen() instanceof CraftPlannerScreen, "V di menu mesin menghentikan dan membuka planner");
+                check(PlannerState.getTargets(cfg).equals(Map.of("COPPER_INGOT", 1000)), "V tidak mengganti target");
             }
             return !AutoMakeController.isRunning();
         }, 20 * 120, () -> {
@@ -536,6 +546,31 @@ public final class AutoMakeE2e implements ClientModInitializer {
             int dust = net("COPPER_DUST") + count("COPPER_DUST") + chest("COPPER_DUST");
             check(dust == 600, "Copper Dust tersisa 600 (" + dust + ")");
         });
+
+        // [automake-henti] V di dunia, dan menu yang telat dibuka server sesudah dihentikan
+        run("henti dunia", "COPPER_INGOT", 1100, () -> { }, () -> {
+            if (AutoMakeController.isRunning() && mc.gui.screen() == null && ticks > 1) {
+                KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(InputConstants.KEY_V));
+            }
+            return !AutoMakeController.isRunning();
+        }, 20 * 20, () -> check(mc.gui.screen() instanceof CraftPlannerScreen, "V di dunia menghentikan dan membuka planner"));
+        run("menu telat", "COPPER_INGOT", 1100, () -> mc.gui.setScreen(null), () -> {
+            if (AutoMakeController.isRunning() && mc.gui.screen() == null && ticks > 1) {
+                // server lokal menjawab dalam satu tick, jadi klik terakhir ditiru sesudah dihentikan
+                SlimefunRecipeViewerClient.stopAutoMake(mc);
+                lateMenus = 0;
+                ScreenEvents.AFTER_INIT.register((c, s, w, h) -> lateMenus += s instanceof AbstractContainerScreen<?> ? 1 : 0);
+                BlockPos pos = new BlockPos(-2, Y + 1, 0);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, 0.5), Direction.SOUTH, pos, false));
+            }
+            return !AutoMakeController.isRunning() && ticks > 60;
+        }, 20 * 20, () -> {
+            check(lateMenus > 0, "server memang membuka menu sesudah dihentikan (" + lateMenus + ")");
+            check(mc.gui.screen() instanceof CraftPlannerScreen && mc.player.containerMenu == mc.player.inventoryMenu,
+                    "menu yang telat terbuka ditutup, planner tetap tampil");
+        });
+        add("tutup planner", () -> mc.gui.setScreen(null), () -> ticks > 5, 20);
 
         add("ambil tanah", () -> {
             cmd("clear");
@@ -557,7 +592,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             var room = preview().storage();
             check(room.needed() > room.free(), "perkiraan: " + room.text());
         });
-        add("layar kurang ruang", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+        add("layar kurang ruang", () -> mc.gui.setScreen(autoMakeTab()), () -> {
             if (ticks == 20) {
                 shot("lanjut_layar");
             }
@@ -872,7 +907,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cfg.autoMakeMoveDelay = new ViewerConfig().autoMakeMoveDelay;
             cmd("clear");
             cmd("time set noon");
-            mc.gui.setScreen(new AutoMakeScreen(null));
+            mc.gui.setScreen(autoMakeTab());
         }, () -> {
             if (ticks == 30) {
                 shot("foto_layar");
@@ -950,7 +985,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
             }
             return ticks > 30;
         });
-        add("layar J", () -> mc.gui.setScreen(new AutoMakeScreen(null)), () -> {
+        add("tab AutoMake", () -> mc.gui.setScreen(autoMakeTab()), () -> {
             if (ticks == 20) {
                 shot("buffer_layar_j");
             }
@@ -1039,6 +1074,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             return until.getAsBoolean();
         }, limit);
         add("hasil " + name, verify, () -> ticks > 10, 20);
+    }
+
+    private static CraftPlannerScreen autoMakeTab() {
+        return CraftPlannerScreen.openAutoMake(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY);
     }
 
     private void clickMark() {

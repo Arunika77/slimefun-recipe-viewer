@@ -140,11 +140,10 @@ public final class PlannerHudOverlay {
         String hide = "[" + keyName(SlimefunRecipeViewerClient.TOGGLE_PLANNER_HUD_KEY, "H") + "] Hide";
         String hint;
         if (card != null && card.pinned()) {
-            hint = "[" + keyName(SlimefunRecipeViewerClient.PIN_RECIPE_KEY, "Y") + "] Unpin  " + hide;
+            hint = "[" + keyName(SlimefunRecipeViewerClient.OPEN_PLANNER_MENU_KEY, "V") + "] Unpin in Planner  " + hide;
         } else {
-            // tanda panah dipakai kalau tombolnya masih bawaan, karena "Left Arrow" terlalu panjang untuk HUD
-            hint = "[" + keyName(SlimefunRecipeViewerClient.PREV_STEP_KEY, "<").replace("Left Arrow", "<")
-                    + "/" + keyName(SlimefunRecipeViewerClient.NEXT_STEP_KEY, ">").replace("Right Arrow", ">") + "] Step  ["
+            // tanda panah dipakai kalau tombolnya masih bawaan, karena "Right Arrow" terlalu panjang untuk HUD
+            hint = "[" + keyName(SlimefunRecipeViewerClient.NEXT_STEP_KEY, ">").replace("Right Arrow", ">") + "] Next  ["
                     + keyName(SlimefunRecipeViewerClient.OPEN_PLANNER_MENU_KEY, "V") + "] Plan  " + hide;
         }
         g.text(font, font.plainSubstrByWidth(hint, box.w() - 12), box.x() + 6, curY + 1, c.muted(), c.shadow());

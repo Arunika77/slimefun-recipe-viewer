@@ -75,7 +75,8 @@ public final class CraftPlannerScreen extends Screen {
     /** [planner-tab] The three views behind the tabs in the header. */
     private enum View {
         PLAN("sfrecipes.planner.tab_plan", "sfrecipes.planner.tab_plan_tip"),
-        PROGRESS("sfrecipes.planner.tab_progress", "sfrecipes.planner.prog_btn_tip");
+        PROGRESS("sfrecipes.planner.tab_progress", "sfrecipes.planner.prog_btn_tip"),
+        AUTOMAKE("sfrecipes.automake.title", "sfrecipes.planner.tab_automake_tip");
 
         private final String label;
         private final String tip;
@@ -104,6 +105,7 @@ public final class CraftPlannerScreen extends Screen {
     private int targetScroll = 0;
 
     private View view = View.PLAN;
+    private AutoMakePanel autoMake;
     private List<ResolvedTier> progTiers = List.of();
     private Map<String, List<RecipeDef>> stepAlternatives = Map.of();
     private String recipePickerKey = null;
@@ -168,8 +170,16 @@ public final class CraftPlannerScreen extends Screen {
         return screen;
     }
 
+    /** [automake-panel] The planner on its AutoMake tab. */
+    public static CraftPlannerScreen openAutoMake(Screen returnScreen, RecipeIndex index, SlimefunStackFactory stackFactory) {
+        CraftPlannerScreen screen = new CraftPlannerScreen(returnScreen, index, stackFactory, null, 1, false);
+        screen.view = View.AUTOMAKE;
+        return screen;
+    }
+
     @Override
     protected void init() {
+        this.autoMake = new AutoMakePanel(this.minecraft, this.font);
         this.panels = new ItemPanelsRenderer(this.minecraft, index, stackFactory, this.font);
         this.addWidget(this.panels.getSearchBox());
         layoutBox();
@@ -183,6 +193,7 @@ public final class CraftPlannerScreen extends Screen {
         this.boxY = box.y();
         this.boxW = box.w();
         this.boxH = box.h();
+        autoMake.layout(box);
     }
 
     private void ensureSelectedTargetValid() {
@@ -230,6 +241,9 @@ public final class CraftPlannerScreen extends Screen {
 
     private void recomputePlan() {
         ensureSelectedTargetValid();
+        if (view == View.AUTOMAKE) {
+            autoMake.refresh();
+        }
         this.progTiers = ProgressionTree.resolveTiers(index, PlannerState.automatedSet(config));
         if (!PlannerState.hasActivePlan(config)) {
             this.plan = null;
@@ -377,6 +391,8 @@ public final class CraftPlannerScreen extends Screen {
         String rawTitle;
         if (view == View.PROGRESS) {
             rawTitle = Component.translatable("sfrecipes.planner.prog_title").getString();
+        } else if (view == View.AUTOMAKE) {
+            rawTitle = Component.translatable("sfrecipes.automake.panel_title").getString();
         } else if (targets.size() > 1) {
             rawTitle = Component.translatable("sfrecipes.planner.multi_title", targets.size()).getString();
         } else if (activeKey != null) {
@@ -388,6 +404,12 @@ public final class CraftPlannerScreen extends Screen {
 
         if (view == View.PROGRESS) {
             renderProgressionView(g, p, mouseX, mouseY);
+            return;
+        }
+
+        if (view == View.AUTOMAKE) {
+            autoMake.render(g, p, mouseX, mouseY);
+            renderHeaderTooltips(g, mouseX, mouseY);
             return;
         }
 
@@ -921,6 +943,9 @@ public final class CraftPlannerScreen extends Screen {
             }
             return;
         }
+        if (view == View.AUTOMAKE) {
+            return;
+        }
         Rect chestBtn = chestBtnRect();
         Rect minerBtn = minerBtnRect();
         Rect autoCheckBtn = autoCheckBtnRect();
@@ -998,7 +1023,7 @@ public final class CraftPlannerScreen extends Screen {
                                 + " Center: " + best.coordsText() + " (" + best.directionLabel() + ")")
                         .withStyle(ChatFormatting.GREEN));
             }
-            lines.add(Component.literal("Left-Click: Open Miner Areas  |  Right-Click: Toggle Overlay [G]")
+            lines.add(Component.literal("Left-Click: Open Miner Areas  |  Right-Click: Toggle Overlay")
                     .withStyle(ChatFormatting.BLUE));
             g.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         } else if (autoCheckBtn.contains(mouseX, mouseY)) {
@@ -1915,6 +1940,10 @@ public final class CraftPlannerScreen extends Screen {
             return super.mouseClicked(event, isDoubleClick);
         }
 
+        if (view == View.AUTOMAKE) {
+            return autoMake.click(mx, my, btn) || super.mouseClicked(event, isDoubleClick);
+        }
+
         if (addModeBtnRect().contains(mx, my)) {
             addMode = !addMode;
             return true;
@@ -2158,6 +2187,9 @@ public final class CraftPlannerScreen extends Screen {
         }
         if (scrollY != 0) {
             int delta = scrollY > 0 ? -18 : 18;
+            if (view == View.AUTOMAKE) {
+                return autoMake.scroll(mx, my, scrollY);
+            }
             if (view == View.PROGRESS) {
                 if (progListRect().contains(mx, my)) {
                     progScroll += delta;
@@ -2354,8 +2386,9 @@ public final class CraftPlannerScreen extends Screen {
     private Rect tabRect(View v) {
         int right = boxX + boxW - 24;
         return switch (v) {
-            case PROGRESS -> new Rect(right - 54, boxY + 7, 54, 14);
-            case PLAN -> new Rect(right - 54 - 34, boxY + 7, 32, 14);
+            case AUTOMAKE -> new Rect(right - 56, boxY + 7, 56, 14);
+            case PROGRESS -> new Rect(right - 56 - 56, boxY + 7, 54, 14);
+            case PLAN -> new Rect(right - 56 - 56 - 34, boxY + 7, 32, 14);
         };
     }
 

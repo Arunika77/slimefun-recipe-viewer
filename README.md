@@ -26,27 +26,27 @@
 - **Progression Tree:** Mark items you already auto-produce as automated so the planner skips their sub-recipes automatically.
 - **Multi-Tracked Colored Chests (`16 Dye Colors`):** Link multiple Chests, Double Chests, Barrels, Ender Chests, and Shulker Boxes (`K` or `+ Track This Chest`), paint any tracked container with **16 Minecraft dye colors** in-world (with Better Block Entities / Sodium / Iris compatibility), and see compact colored swatch boxes directly in step tooltips instead of coordinate clutter.
 - **In-Game HUD Overlay:** Keep your current crafting checklist (`H`) and active Industrial Miner Next-Center status bar visible while playing (`V` to open Planner).
-- **Recipe Card on the HUD** (from v1.35.0): see the machine, the 3x3 or 6x6 grid and how much you have and need without opening a menu, for the current planner step or for one recipe you **Pin** (`Y`), no planner needed.
+- **Recipe Card on the HUD** (from v1.35.0): see the machine, the 3x3 or 6x6 grid and how much you have and need without opening a menu, for the current planner step or for one recipe you **Pin**, no planner needed.
 
 ### Industrial Miner Area Marker (`11×11` / `7×7`) & Next-Center Advisor
 - **Auto-Detection & Completion:** Automatically records the `11×11` footprint when right-clicking an **Advanced Industrial Miner** (`7×7` for standard **Industrial Miner**) multiblock (`Blast Furnace + Chest + 2 upward Pistons + Diamond/Iron Blocks`) and switches status to **Done** upon Slimefun's completion chat message.
-- **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (`G`), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
+- **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (right-click **Miner** in the planner), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
-### AutoMake with Fast Machines (press `J`)
+### AutoMake with Fast Machines (press `V`, then the AutoMake tab)
 *Available from v1.26.0 on Minecraft 26.2 and 26.3.*
 
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
 - **Network Grid** (from v1.28.0): mark one Network Grid or Advanced Grid and AutoMake takes every material from your network there, so you do not need to mark each storage. If a search filter is set on the grid, clear it first.
 - **Network stock in the planner** (from v1.29.0): the Craft Planner also counts what is in the marked Network Grid and Fluffy Barrels, as of the last time you opened them. Open the grid once (every page) to refresh it.
 - **Networks workbenches** (from v1.33.0): Fast Quantum Workbench, Fast Expansion Workbench and, from v1.34.0, Fast Storage Upgrade Table are supported. Quantum Storages, Cells and Cargo Storage Units that still hold items are never counted or used as materials, because the machines only accept empty ones.
-- **Check before you start** (from v1.29.0): the `J` screen shows whether all materials are available and about how many buffer slots the plan needs at its peak, compared with the free slots you have.
-- Set a target in the Craft Planner, press `J` and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
-- **Walk to Far Blocks** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
-- It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Close a menu or press `J` to stop.
+- **Check before you start** (from v1.29.0): the **AutoMake** tab shows whether all materials are available and about how many buffer slots the plan needs at its peak, compared with the free slots you have.
+- Set a target in the Craft Planner, open its **AutoMake** tab and choose **Start**. AutoMake takes the materials, loads each machine, picks the recipe and crafts up to 512 at a time.
+- **Walk** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
+- It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Press `V` or close a menu to stop.
 - **Continue** (from v1.29.0): after a stop, press **Continue** to carry on from what is already made. Storage read in the last 2 hours is not opened again unless a material turns out to be missing.
 - With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. When every buffer chest is full, AutoMake stops and tells you, instead of crafting one item at a time. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
 - **Inventory Profiles Next** (from v1.34.1): its Locked Slots no longer block AutoMake from taking or storing items in chest slots that share a number with a locked slot.
-- **Action Delay** and **Item Delay** can be raised for busy servers.
+- **Action** and **Item** set the delays and can be raised for busy servers. Left-click for the next value, right-click for the previous one.
 
 ### Built-In Addon Wikis
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
@@ -84,7 +84,7 @@ Pressing `U` (or right-clicking) displays every recipe where the selected item i
 ### 2. Multi-Item Batch Craft Planner & Live HUD
 
 #### Recursive Batch Craft Planner
-Pressing `P` on an item (such as `Reinforced Alloy Ingot x64`) breaks down every intermediate step recursively all the way down to base raw materials (`Coal`, dusts, ingots), consolidating shared sub-crafts with stack counts (`(1st)`, `(2st)`, `(8st)`), Progression (`Prog`), and live Tracked Chest (`Chest: 12`) integration.
+Pressing `P` on an item (such as `Reinforced Alloy Ingot x64`) breaks down every intermediate step recursively all the way down to base raw materials (`Coal`, dusts, ingots), consolidating shared sub-crafts with stack counts (`(1st)`, `(2st)`, `(8st)`), a **Progress** tab, an **AutoMake** tab, and live Tracked Chest (`Chests: 12`) integration. The planner sits on the left so the item browser keeps its full width.
 
 ![Craft Planner](docs/screenshots/05-craft-planner.png)
 
@@ -101,8 +101,8 @@ Toggle the transparent HUD overlay with `H` to track `Next Craft Steps` and `Mis
 #### Recipe Card on the HUD (from v1.35.0)
 See the recipe itself without opening the planner. The card shows the machine, the 3x3 (or 6x6) grid, and `have/need` for every ingredient of the whole step, counting your inventory and tracked storage: green is enough, yellow is short.
 
-- **Current planner step:** set the HUD view to `HUD:Recipe` in the planner or the settings. The first step you can craft is shown and the card moves on when it is done. `←` / `→` pick another step.
-- **One pinned recipe, no planner needed:** open any recipe, set the amount with `-` / `+` (`Shift` for steps of 64), and click **Pin** or press `Y`. The card stays after a restart until you unpin it with `Y`.
+- **Current planner step:** set the HUD view to `HUD:Recipe` in the planner or the settings. The first step you can craft is shown and the card moves on when it is done. `→` shows the next step and `Shift + →` the previous one.
+- **One pinned recipe, no planner needed:** open any recipe, set the amount with `-` / `+` (`Shift` for steps of 64), and click **Pin**. The card stays after a restart until you click **Unpin** there or **HUD:Unpin** in the planner.
 
 ![Recipe Card on the HUD](docs/screenshots/29-recipe-hud.png)
 
@@ -230,12 +230,12 @@ Open the block and click **+ Mark for AutoMake** below its menu. Click the butto
 ![Mark for AutoMake Button](docs/screenshots/26-automake-mark-button.png)
 
 #### Step 3: Check the List and Press Start
-Set a target in the Craft Planner (`P`), then press `J`. The screen lists every marked block and whether it is `In reach`, can be reached on foot (`Walk`) or is too far (`Far`). Set **Buffer: ON** for the chests that may receive finished items, then choose **Start**.
+Press `V`, choose an item as the target, then open the **AutoMake** tab. It lists every marked block and whether it is `In reach`, can be reached on foot (`Walk`) or is too far (`Far`). Set **Buffer: ON** for the chests that may receive finished items, then choose **Start**.
 
-![AutoMake Screen](docs/screenshots/27-automake-screen.png)
+![AutoMake Tab in the Craft Planner](docs/screenshots/27-automake-screen.png)
 
 #### Step 4: Let It Craft
-AutoMake collects the materials, loads the machine, picks the recipe and crafts every step of the plan. The text above the menu shows what it is doing. Close the menu with `Esc` or press `J` to stop.
+AutoMake collects the materials, loads the machine, picks the recipe and crafts every step of the plan. The text above the menu shows what it is doing. Press `V` to stop at any time: the planner opens on the AutoMake tab, where **Continue** picks up from what is already made. Closing the menu with `Esc` also stops it.
 
 ![AutoMake Crafting Bronze Ingots](docs/screenshots/28-automake-crafting.png)
 
@@ -273,20 +273,17 @@ AutoMake collects the materials, loads the machine, picks the recipe and crafts 
 
 | Action | Default Key |
 | :--- | :--- |
-| Show Recipes | `R` |
-| Show Uses | `U` |
-| Bookmark Item | `A` |
-| Add Item to Craft Planner | `P` |
-| Open Craft Planner Menu | `V` |
-| Close Craft Planner (from v1.31.0) | `E` (your inventory key), `V` or `Esc` |
+| Open Craft Planner; stop AutoMake while it runs | `V` |
 | Toggle Planner HUD | `H` |
-| HUD Recipe Card: Previous / Next Step | `←` / `→` |
-| Pin / Unpin Recipe on HUD | `Y` |
-| Track / Info Target Chest | `K` / `Shift + K` |
-| Open AutoMake / Stop AutoMake | `J` |
-| Toggle Industrial Miner 3D Overlay | `G` |
-| Mark/Toggle Miner Area (Shift = Manager) | `N` / `Shift + N` |
-| Toggle Overlay | `Ctrl + O` *(or custom keybind)* |
+| HUD Recipe Card: Next / Previous Step | `→` / `Shift + →` |
+| Track Aimed Chest / Chest List | `K` / `Shift + K` |
+| Mark Miner Area / Miner Area Manager | `N` / `Shift + N` |
+| *In menus, on the item under the cursor:* Show Recipes | `R` |
+| *In menus:* Show Uses | `U` |
+| *In menus:* Bookmark Item | `A` |
+| *In menus:* Plan Item (`Shift` = add to the current plan) | `P` or `V` |
+| *In menus:* Show / Hide the Item Browser (fixed) | `Ctrl + O` |
+| *In the planner:* Close | `V`, `Esc` or `E` (your inventory key) |
 
 All keybinds can be customized in **Options → Controls**, and visual/planner settings are accessible via **Mod Menu**.
 

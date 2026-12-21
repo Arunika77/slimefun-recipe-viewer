@@ -12,7 +12,6 @@ import id.arunika.sfrecipes.ui.RecipeViewerScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.world.level.GameType;
@@ -68,10 +67,12 @@ final class HudE2e {
             case 65 -> press(InputConstants.KEY_RIGHT);
             case 70 -> {
                 check(!first.equals(PlannerState.liveStepCard().itemKey()), "panah kanan pindah langkah");
-                press(InputConstants.KEY_LEFT);
+                mc.options.keyShift.setDown(true);
             }
+            case 73 -> press(InputConstants.KEY_RIGHT);
             case 75 -> {
-                check(first.equals(PlannerState.liveStepCard().itemKey()), "panah kiri kembali");
+                mc.options.keyShift.setDown(false);
+                check(first.equals(PlannerState.liveStepCard().itemKey()), "Shift + panah kanan kembali");
                 for (int i = 0; i < 50 && !"STEEL_INGOT".equals(PlannerState.liveStepCard().itemKey()); i++) {
                     RecipeCard.moveStep(PlannerState.liveSteps(), 1);
                 }
@@ -94,18 +95,20 @@ final class HudE2e {
                 check(live(mc, cfg) != null && live(mc, cfg).pinned(), "pin tampil tanpa rencana planner");
                 shot(mc, "hud_pin_saja");
             }
-            case 170 -> press(InputConstants.KEY_Y);
+            case 168 -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.CraftPlannerScreen(null, SlimefunRecipeViewerClient.INDEX,
+                    SlimefunRecipeViewerClient.STACK_FACTORY, null, 1));
+            case 172 -> PlannerE2e.clickRect(mc, "hudModeBtnRect", 0);
             case 175 -> {
-                check(cfg.pinnedRecipeId == null, "Y melepas pin");
+                check(cfg.pinnedRecipeId == null, "tombol HUD di planner melepas pin");
                 pinWhere(cfg, 36);
                 view(mc, cfg.pinnedRecipeItem);
             }
             case 190 -> shot(mc, "hud_layar_6x6");
             case 195 -> {
-                key(mc, InputConstants.KEY_Y);
-                check(cfg.pinnedRecipeId == null, "Y di layar resep melepas pin");
-                key(mc, InputConstants.KEY_Y);
-                check(cfg.pinnedRecipeId != null, "Y di layar resep menyematkan");
+                click(mc, "pinBtnRect", false);
+                check(cfg.pinnedRecipeId == null, "tombol Unpin di layar resep melepas pin");
+                click(mc, "pinBtnRect", false);
+                check(cfg.pinnedRecipeId != null, "tombol Pin di layar resep menyematkan");
                 mc.gui.setScreen(null);
             }
             case 210 -> shot(mc, "hud_6x6");
@@ -155,10 +158,6 @@ final class HudE2e {
 
     private static void press(int code) {
         KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(code)); // KEYSYM di 26.2, KEYBOARD di 26.3
-    }
-
-    private static void key(Minecraft mc, int code) {
-        mc.gui.screen().keyPressed(new KeyEvent(code, 0, 0));
     }
 
     private void click(Minecraft mc, String rect, boolean shift) {

@@ -1252,14 +1252,14 @@ public final class SlimeTinkerWikiScreen extends Screen {
             return true;
         }
         if (SlimefunRecipeViewerClient.isShowRecipesKey(event) || SlimefunRecipeViewerClient.isShowUsesKey(event)
-                || SlimefunRecipeViewerClient.isBookmarkKey(event) || SlimefunRecipeViewerClient.isPlanKey(event)) {
+                || SlimefunRecipeViewerClient.isBookmarkKey(event) || SlimefunRecipeViewerClient.isPlanItemKey(event)) {
             double mx = this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow());
             double my = this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow());
             String hov = panels.getHoveredKey(mx, my);
             if (hov != null) {
                 if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
                     config.toggleBookmark(hov);
-                } else if (SlimefunRecipeViewerClient.isPlanKey(event)) {
+                } else if (SlimefunRecipeViewerClient.isPlanItemKey(event)) {
                     this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
                 } else {
                     boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
