@@ -53,9 +53,7 @@ final class PlannerE2e {
                 check(mc.gui.screen() == null, "E menutup Planner");
                 open(mc, "MAGIC_LUMP_1");
                 check(mc.gui.screen() instanceof CraftPlannerScreen, "Planner terbuka lagi");
-                int x = (mc.gui.screen().width - Math.min(390, Math.max(290, mc.gui.screen().width - 24))) / 2 + 70;
-                int y = (mc.gui.screen().height - Math.min(272, Math.max(204, mc.gui.screen().height - 24))) / 2 + 54;
-                mc.gui.screen().mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)), false);
+                clickRect(mc, "qtyDisplayRect", 0);
                 key(mc, InputConstants.KEY_BACKSPACE);
                 check(mc.gui.screen() != null, "Backspace di kolom kosong tidak menutup Planner");
                 for (char c : "2501".toCharArray()) {
@@ -73,7 +71,25 @@ final class PlannerE2e {
                 open(mc, null);
                 check(PlannerState.hasActivePlan(cfg), "rencana yang dibuat pengguna tetap ada");
             }
-            case 120 -> shot(mc, "planner_lump");
+            case 112 -> {
+                // [planner-hud] satu tombol: tampilan berikutnya, mati sesudah yang terakhir, klik kanan nyala/mati
+                boolean on = cfg.plannerHudVisible;
+                var mode = cfg.plannerHudMode;
+                cfg.plannerHudVisible = true;
+                cfg.plannerHudMode = id.arunika.sfrecipes.ui.PlannerHudMode.RECIPE;
+                clickRect(mc, "hudModeBtnRect", 0);
+                check(!cfg.plannerHudVisible, "tombol HUD mati sesudah tampilan terakhir");
+                clickRect(mc, "hudModeBtnRect", 0);
+                check(cfg.plannerHudVisible && cfg.plannerHudMode == id.arunika.sfrecipes.ui.PlannerHudMode.BOTH, "tombol HUD menyala lagi");
+                cfg.plannerHudVisible = on;
+                cfg.plannerHudMode = mode;
+                cfg.toggleBookmark("STEEL_INGOT");
+            }
+            case 114 -> check(rect(mc, "stepListRect").x() < mc.gui.screen().width / 2, "Planner di kiri layar");
+            case 120 -> {
+                shot(mc, "planner_lump");
+                cfg.toggleBookmark("STEEL_INGOT");
+            }
             case 130 -> {
                 // [vanilla-tab]
                 PlannerState.setPreferredRecipe(cfg, "MAGIC_LUMP_1", null, true);
@@ -98,9 +114,9 @@ final class PlannerE2e {
             }
             case 180 -> shot(mc, "planner_vanilla_pilih");
             case 190 -> {
-                int px = mc.gui.screen().width / 2;
-                for (int py = boxY(mc) + 40; py < boxY(mc) + 200 && cfg.preferredRecipes.size() < 2; py += 8) {
-                    click(mc, px, py);
+                var pick = rect(mc, "pickerRect");
+                for (int py = pick.y() + 28; py < pick.y() + pick.h() && cfg.preferredRecipes.size() < 2; py += 8) {
+                    click(mc, pick.x() + pick.w() / 2, py);
                 }
                 check(cfg.preferredRecipes.containsKey("minecraft:gravel"), "pilihan mesin tersimpan: " + cfg.preferredRecipes);
             }
@@ -121,12 +137,20 @@ final class PlannerE2e {
         }
     }
 
-    private static int boxW(Minecraft mc) {
-        return Math.min(390, Math.max(290, mc.gui.screen().width - 24));
+    /** Kotak tombol planner lewat nama metodenya, supaya uji ikut kalau letaknya berubah. */
+    static id.arunika.sfrecipes.ui.OverlayLayout.Rect rect(Minecraft mc, String name) {
+        try {
+            var m = CraftPlannerScreen.class.getDeclaredMethod(name);
+            m.setAccessible(true);
+            return (id.arunika.sfrecipes.ui.OverlayLayout.Rect) m.invoke(mc.gui.screen());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(name, e);
+        }
     }
 
-    private static int boxY(Minecraft mc) {
-        return (mc.gui.screen().height - Math.min(272, Math.max(204, mc.gui.screen().height - 24))) / 2;
+    static void clickRect(Minecraft mc, String name, int button) {
+        var r = rect(mc, name);
+        mc.gui.screen().mouseClicked(new MouseButtonEvent(r.x() + r.w() / 2, r.y() + r.h() / 2, new MouseButtonInfo(button, 0)), false);
     }
 
     private static void click(Minecraft mc, int x, int y) {

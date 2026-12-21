@@ -51,8 +51,10 @@ loom {
 			client()
 			name = "AutoMake E2E"
 			source sourceSets.e2e
-			programArgs "--username", "AutoTest", "--quickPlayMultiplayer", "127.0.0.1:25599", "--width", "1280", "--height", "720"
-			runDir "run/e2e"
+			// folder dan port per mode, supaya dua mode bisa diuji bersamaan
+			programArgs "--username", "AutoTest", "--quickPlayMultiplayer", "127.0.0.1:" + (System.getenv("SFR_E2E_PORT") ?: "25599"), "--width", "1280", "--height", "720"
+			runDir System.getenv("SFR_E2E_DIR") ?: "run/e2e"
+			vmArg "-Xmx2G"
 		}
 	}
 }

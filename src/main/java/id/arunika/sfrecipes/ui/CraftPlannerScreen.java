@@ -15,6 +15,7 @@ import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.PlannerState.OrderedStep;
 import id.arunika.sfrecipes.data.ProgressionTree;
 import id.arunika.sfrecipes.data.ProgressionTree.ResolvedTier;
+import id.arunika.sfrecipes.data.RecipeCard;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestItemContribution;
@@ -71,6 +72,20 @@ public final class CraftPlannerScreen extends Screen {
     ) {
     }
 
+    /** [planner-tab] The three views behind the tabs in the header. */
+    private enum View {
+        PLAN("sfrecipes.planner.tab_plan", "sfrecipes.planner.tab_plan_tip"),
+        PROGRESS("sfrecipes.planner.tab_progress", "sfrecipes.planner.prog_btn_tip");
+
+        private final String label;
+        private final String tip;
+
+        View(String label, String tip) {
+            this.label = label;
+            this.tip = tip;
+        }
+    }
+
     private final Screen returnScreen;
     private final RecipeIndex index;
     private final SlimefunStackFactory stackFactory;
@@ -88,7 +103,7 @@ public final class CraftPlannerScreen extends Screen {
     private String selectedTargetKey = null;
     private int targetScroll = 0;
 
-    private boolean progressionMode = false;
+    private View view = View.PLAN;
     private List<ResolvedTier> progTiers = List.of();
     private Map<String, List<RecipeDef>> stepAlternatives = Map.of();
     private String recipePickerKey = null;
@@ -157,11 +172,17 @@ public final class CraftPlannerScreen extends Screen {
     protected void init() {
         this.panels = new ItemPanelsRenderer(this.minecraft, index, stackFactory, this.font);
         this.addWidget(this.panels.getSearchBox());
-        this.boxW = Math.min(390, Math.max(290, this.width - 24));
-        this.boxH = Math.min(272, Math.max(204, this.height - 24));
-        this.boxX = (this.width - this.boxW) / 2;
-        this.boxY = (this.height - this.boxH) / 2;
+        layoutBox();
         recomputePlan();
+    }
+
+    /** [planner-kiri] Also run every frame: the browser and the first bookmark can appear while the planner is open. */
+    private void layoutBox() {
+        Rect box = OverlayLayout.computePlannerBox(this.width, this.height, config.maxColumns, config.bookmarks.size(), config.overlayVisible);
+        this.boxX = box.x();
+        this.boxY = box.y();
+        this.boxW = box.w();
+        this.boxH = box.h();
     }
 
     private void ensureSelectedTargetValid() {
@@ -317,6 +338,7 @@ public final class CraftPlannerScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
         super.extractRenderState(g, mouseX, mouseY, tickDelta);
         Palette p = panels.resolvePalette();
+        layoutBox();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x55000000 : 0x88000000);
         panels.render(g, this.font, this.width, this.height, boxX, boxX + boxW, mouseX, mouseY, tickDelta);
@@ -325,30 +347,18 @@ public final class CraftPlannerScreen extends Screen {
         Rect hdr = new Rect(boxX + 4, boxY + 4, boxW - 8, 22);
         ItemPanelsRenderer.drawPanelBox(g, p, mainBox, hdr);
 
-        // Header: Back, Target Icon + Name, Prog Toggle, HUD Toggle, Inv Toggle, Reset Checkmarks, Close
+        // [planner-tab] Header: back, target icon + name, one tab per view, close
         Rect backBtn = backBtnRect();
-        Rect closeBtn = closeBtnRect();
-        Rect resetBtn = resetBtnRect();
-        Rect invBtn = invBtnRect();
-        Rect hudBtn = hudBtnRect();
-        Rect progBtn = progBtnRect();
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, backBtn, "<-", mouseX, mouseY);
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtn, "x", mouseX, mouseY);
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, resetBtn, "0", mouseX, mouseY);
-        drawColoredButton(g, p, invBtn,
-                Component.translatable(config.plannerSubtractInventory ? "sfrecipes.planner.inv_on" : "sfrecipes.planner.inv_off").getString(),
-                config.plannerSubtractInventory ? p.okColor() : p.textMuted(), mouseX, mouseY);
-        drawColoredButton(g, p, hudBtn,
-                Component.translatable(config.plannerHudVisible ? "sfrecipes.planner.hud_on" : "sfrecipes.planner.hud_off").getString(),
-                config.plannerHudVisible ? p.okColor() : p.textMuted(), mouseX, mouseY);
-
-        int autoTotal = config.automatedItems != null ? config.automatedItems.size() : 0;
-        String progLabel = progressionMode
-                ? Component.translatable("sfrecipes.planner.prog_back").getString()
-                : (autoTotal > 0 ? Component.translatable("sfrecipes.planner.prog_btn").getString() + ":" + autoTotal
-                        : Component.translatable("sfrecipes.planner.prog_btn").getString());
-        drawColoredButton(g, p, progBtn, progLabel,
-                (progressionMode || autoTotal > 0) ? p.infoText() : p.textPrimary(), mouseX, mouseY);
+        ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtnRect(), "x", mouseX, mouseY);
+        for (View v : View.values()) {
+            Rect tab = tabRect(v);
+            boolean active = v == view;
+            boolean hov = tab.contains(mouseX, mouseY);
+            MinecraftGuiDraw.drawPill(g, this.font, p, tab, Component.translatable(v.label).getString(), active, hov,
+                    active ? p.selectedBg() : hov ? p.buttonHoverBg() : p.buttonBg(),
+                    active ? p.selectedBorder() : p.panelBorder(), active ? p.accentText() : p.textPrimary());
+        }
 
         boolean hasPlan = plan != null && PlannerState.hasActivePlan(config);
         Map<String, Integer> targets = PlannerState.getTargets(config);
@@ -357,15 +367,15 @@ public final class CraftPlannerScreen extends Screen {
         int activeQty = activeKey != null ? targets.getOrDefault(activeKey, 1) : 0;
 
         int titleStart = backBtn.x() + backBtn.w() + 4;
-        if (!progressionMode && activeKey != null) {
+        if (view == View.PLAN && activeKey != null) {
             ItemStack targetIcon = iconForKey(activeKey);
             g.fakeItem(targetIcon, titleStart, boxY + 6);
             titleStart += 20;
         }
 
-        int titleMaxW = Math.max(36, progBtn.x() - titleStart - 4);
+        int titleMaxW = Math.max(36, tabRect(View.PLAN).x() - titleStart - 4);
         String rawTitle;
-        if (progressionMode) {
+        if (view == View.PROGRESS) {
             rawTitle = Component.translatable("sfrecipes.planner.prog_title").getString();
         } else if (targets.size() > 1) {
             rawTitle = Component.translatable("sfrecipes.planner.multi_title", targets.size()).getString();
@@ -376,8 +386,8 @@ public final class CraftPlannerScreen extends Screen {
         }
         g.text(this.font, this.font.plainSubstrByWidth(rawTitle, titleMaxW), titleStart, boxY + 10, p.textPrimary(), p.textShadow());
 
-        if (progressionMode) {
-            renderProgressionView(g, p, hudBtn, invBtn, resetBtn, progBtn, mouseX, mouseY);
+        if (view == View.PROGRESS) {
+            renderProgressionView(g, p, mouseX, mouseY);
             return;
         }
 
@@ -432,7 +442,7 @@ public final class CraftPlannerScreen extends Screen {
         }
 
         // Row 3: Quantity bar for selectedTargetKey
-        int qtyBarY = boxY + 48;
+        int qtyBarY = qtyDisplayRect().y();
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(0), "-16", mouseX, mouseY);
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(1), "-1", mouseX, mouseY);
         Rect qtyDisp = qtyDisplayRect();
@@ -446,24 +456,25 @@ public final class CraftPlannerScreen extends Screen {
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(3), "+16", mouseX, mouseY);
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, qtyBtnRect(4), "+64", mouseX, mouseY);
 
+        // [planner-rapi] row 2 ends with Clear; row 3 holds what the plan counts and what the HUD shows
         Rect hudModeBtn = hudModeBtnRect();
-        Rect clearBtn = clearBtnRect();
-        PlannerHudMode curMode = config.plannerHudMode != null ? config.plannerHudMode : PlannerHudMode.BOTH;
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, hudModeBtn, curMode.shortLabel(), mouseX, mouseY);
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, clearBtn, Component.translatable("sfrecipes.planner.clear").getString(), mouseX, mouseY);
+        ItemPanelsRenderer.drawSmallButton(g, this.font, p, clearBtnRect(), Component.translatable("sfrecipes.planner.clear").getString(), mouseX, mouseY);
+        drawColoredButton(g, p, hudModeBtn, hudLabel(), config.plannerHudVisible ? p.okColor() : p.textMuted(), mouseX, mouseY);
+        drawColoredButton(g, p, invBtnRect(),
+                Component.translatable(config.plannerSubtractInventory ? "sfrecipes.planner.inv_on" : "sfrecipes.planner.inv_off").getString(),
+                config.plannerSubtractInventory ? p.okColor() : p.textMuted(), mouseX, mouseY);
 
         Rect summaryRect = null;
         if (hasPlan && activeKey != null) {
             int summaryX = qtyBtnRect(4).x() + qtyBtnRect(4).w() + 6;
-            int summaryMaxW = hudModeBtn.x() - summaryX - 4;
+            int summaryMaxW = minerBtnRect().x() - summaryX - 4;
             if (summaryMaxW >= 42) {
                 summaryRect = new Rect(summaryX, qtyBarY, summaryMaxW, 14);
-                String selName = index.getDisplayName(activeKey);
-                String stackSummary = targets.size() > 1
-                        ? selName + ": " + CraftPlanner.formatStacks(activeQty)
-                        : "Target: " + CraftPlanner.formatStacks(activeQty);
-                g.text(this.font, this.font.plainSubstrByWidth(stackSummary, summaryMaxW),
-                        summaryX, qtyBarY + 3, p.textMuted(), p.textShadow());
+                // jumlahnya sudah tertulis di kotak di sebelah kiri, jadi di sini cukup bentuk stack-nya
+                String stacks = CraftPlanner.formatStackSuffix(activeQty);
+                if (!stacks.isEmpty() && this.font.width("= " + stacks) <= summaryMaxW) {
+                    g.text(this.font, "= " + stacks, summaryX, qtyBarY + 3, p.textMuted(), p.textShadow());
+                }
             }
         }
 
@@ -495,6 +506,9 @@ public final class CraftPlannerScreen extends Screen {
         String autoCheckLabel = config.plannerAutoChecklist ? "Auto" : "Manual";
         int autoCheckCol = config.plannerAutoChecklist ? p.okColor() : p.accentText();
         drawColoredButton(g, p, autoCheckBtn, autoCheckLabel, autoCheckCol, mouseX, mouseY);
+        Rect resetBtn = resetBtnRect();
+        drawColoredButton(g, p, resetBtn, Component.translatable("sfrecipes.planner.reset").getString(),
+                doneStepCount > 0 ? p.textPrimary() : p.textMuted(), mouseX, mouseY);
 
         int rawCount = hasPlan ? plan.rawMaterials().size() : 0;
         int stepCount = hasPlan ? plan.steps().size() : 0;
@@ -504,7 +518,7 @@ public final class CraftPlannerScreen extends Screen {
         Component stepHeader = doneStepCount > 0
                 ? Component.translatable("sfrecipes.planner.steps_progress", doneStepCount, stepCount)
                 : Component.translatable("sfrecipes.planner.steps", stepCount);
-        g.text(this.font, this.font.plainSubstrByWidth(stepHeader.getString(), Math.max(24, minerBtn.x() - stepArea.x() - 4)),
+        g.text(this.font, this.font.plainSubstrByWidth(stepHeader.getString(), Math.max(24, resetBtn.x() - stepArea.x() - 4)),
                 stepArea.x(), stepArea.y() - 11, p.textPrimary(), p.textShadow());
 
         // Draw column containers
@@ -520,7 +534,7 @@ public final class CraftPlannerScreen extends Screen {
                 renderChestManagerPopup(g, p, mouseX, mouseY);
                 return;
             }
-            renderHeaderTooltips(g, progBtn, hudBtn, hudModeBtn, clearBtn, invBtn, resetBtn, chestBtn, minerBtn, autoCheckBtn, mouseX, mouseY);
+            renderHeaderTooltips(g, mouseX, mouseY);
             return;
         }
 
@@ -750,17 +764,13 @@ public final class CraftPlannerScreen extends Screen {
                     Component.literal("Type digits or use -16/-1/+1/+16/+64").withStyle(ChatFormatting.GRAY)
             ), mouseX, mouseY);
         } else {
-            renderHeaderTooltips(g, progBtn, hudBtn, hudModeBtn, clearBtn, invBtn, resetBtn, chestBtn, minerBtn, autoCheckBtn, mouseX, mouseY);
+            renderHeaderTooltips(g, mouseX, mouseY);
         }
     }
 
     private void renderProgressionView(
             GuiGraphicsExtractor g,
             Palette p,
-            Rect hudBtn,
-            Rect invBtn,
-            Rect resetBtn,
-            Rect progBtn,
             int mouseX,
             int mouseY
     ) {
@@ -881,7 +891,7 @@ public final class CraftPlannerScreen extends Screen {
                             : "Reset all items in " + hoveredTier.title() + " to Manual Craft")
             ), mouseX, mouseY);
         } else {
-            renderHeaderTooltips(g, progBtn, hudBtn, null, clearAllBtn, invBtn, resetBtn, null, null, null, mouseX, mouseY);
+            renderHeaderTooltips(g, mouseX, mouseY);
         }
     }
 
@@ -896,33 +906,37 @@ public final class CraftPlannerScreen extends Screen {
 
     private void renderHeaderTooltips(
             GuiGraphicsExtractor g,
-            Rect progBtn,
-            Rect hudBtn,
-            Rect hudModeBtn,
-            Rect clearBtn,
-            Rect invBtn,
-            Rect resetBtn,
-            Rect chestBtn,
-            Rect minerBtn,
-            Rect autoCheckBtn,
             int mouseX,
             int mouseY
     ) {
-        if (progBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.planner.prog_btn_tip")), mouseX, mouseY);
-        } else if (hudBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.config.planner_hud.tooltip")), mouseX, mouseY);
-        } else if (hudModeBtn != null && hudModeBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.config.hud_mode.tooltip")), mouseX, mouseY);
-        } else if (clearBtn != null && clearBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(
-                    progressionMode ? "Clear all Auto-Produced Progression items" : "Clear active plan & hide HUD checklist"
-            )), mouseX, mouseY);
-        } else if (resetBtn.contains(mouseX, mouseY)) {
+        for (View v : View.values()) {
+            if (tabRect(v).contains(mouseX, mouseY)) {
+                g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable(v.tip)), mouseX, mouseY);
+                return;
+            }
+        }
+        if (view == View.PROGRESS) {
+            if (progClearBtnRect().contains(mouseX, mouseY)) {
+                g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal("Clear all Auto-Produced Progression items")), mouseX, mouseY);
+            }
+            return;
+        }
+        Rect chestBtn = chestBtnRect();
+        Rect minerBtn = minerBtnRect();
+        Rect autoCheckBtn = autoCheckBtnRect();
+        if (hudModeBtnRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(
+                    Component.translatable("sfrecipes.config.hud_mode.tooltip"),
+                    Component.translatable(config.pinnedRecipeId != null && config.plannerHudVisible
+                            ? "sfrecipes.planner.hud_unpin_tip" : "sfrecipes.planner.hud_btn_tip").withStyle(ChatFormatting.BLUE)
+            ), mouseX, mouseY);
+        } else if (clearBtnRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal("Clear active plan & hide HUD checklist")), mouseX, mouseY);
+        } else if (resetBtnRect().contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal("Reset completed step checkmarks")), mouseX, mouseY);
-        } else if (invBtn.contains(mouseX, mouseY)) {
+        } else if (invBtnRect().contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.config.planner_inv.tooltip")), mouseX, mouseY);
-        } else if (chestBtn != null && chestBtn.contains(mouseX, mouseY)) {
+        } else if (chestBtn.contains(mouseX, mouseY)) {
             String serverId = TrackedChestState.resolveServerId(this.minecraft);
             List<TrackedChestEntry> entries = TrackedChestState.entriesForServer(config, serverId);
             int activeCount = TrackedChestState.activeChestCount(config, serverId);
@@ -970,7 +984,7 @@ public final class CraftPlannerScreen extends Screen {
                         .withStyle(ChatFormatting.BLUE)));
                 ChestColorUi.showTooltip(g, this.font, lines, mouseX, mouseY);
             }
-        } else if (minerBtn != null && minerBtn.contains(mouseX, mouseY)) {
+        } else if (minerBtn.contains(mouseX, mouseY)) {
             String srv = TrackedChestState.resolveServerId(this.minecraft);
             int total = MinerAreaState.entriesForServer(config, srv).size();
             NextSuggestion best = MinerAreaState.bestNextCenter(config, this.minecraft);
@@ -987,7 +1001,7 @@ public final class CraftPlannerScreen extends Screen {
             lines.add(Component.literal("Left-Click: Open Miner Areas  |  Right-Click: Toggle Overlay [G]")
                     .withStyle(ChatFormatting.BLUE));
             g.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
-        } else if (autoCheckBtn != null && autoCheckBtn.contains(mouseX, mouseY)) {
+        } else if (autoCheckBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(
                     Component.literal("Step Checklist: " + (config.plannerAutoChecklist ? "Auto" : "Manual"))
                             .withStyle(config.plannerAutoChecklist ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
@@ -1190,7 +1204,9 @@ public final class CraftPlannerScreen extends Screen {
 
         String compactBadge = CraftPlanner.formatStepBadge(step, isDone, false);
         String fullBadge = CraftPlanner.formatStepBadge(step, isDone, true);
-        String rightBadge = (!isDone && rowRect.w() - 57 - reservedRight - this.font.width(fullBadge) >= 54)
+        // [planner-rapi] rincian stack hanya kalau nama langkahnya tetap utuh; rinciannya selalu ada di tooltip
+        int titleW = this.font.width(ord.originalNumber() + ". " + step.displayName());
+        String rightBadge = (!isDone && rowRect.w() - 57 - reservedRight - this.font.width(fullBadge) >= titleW)
                 ? fullBadge
                 : compactBadge;
         int badgeW = this.font.width(rightBadge);
@@ -1845,7 +1861,7 @@ public final class CraftPlannerScreen extends Screen {
                 (key, uses) -> {
                     if (uses) {
                         this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, true)));
-                    } else if (progressionMode) {
+                    } else if (view == View.PROGRESS) {
                         // Progression is for Slimefun items only
                         if (!CraftPlanner.isVanilla(key)) {
                             PlannerState.toggleAutomated(config, key, true);
@@ -1869,8 +1885,8 @@ public final class CraftPlannerScreen extends Screen {
         int btn = event.button();
 
         if (backBtnRect().contains(mx, my)) {
-            if (progressionMode) {
-                progressionMode = false;
+            if (view != View.PLAN) {
+                show(View.PLAN);
                 return true;
             }
             onClose();
@@ -1880,31 +1896,14 @@ public final class CraftPlannerScreen extends Screen {
             onClose();
             return true;
         }
-        if (progBtnRect().contains(mx, my)) {
-            progressionMode = !progressionMode;
-            recomputePlan();
-            return true;
-        }
-        if (hudBtnRect().contains(mx, my)) {
-            config.plannerHudVisible = !config.plannerHudVisible;
-            config.saveDefault();
-            PlannerState.markDirty();
-            return true;
-        }
-        if (invBtnRect().contains(mx, my)) {
-            config.plannerSubtractInventory = !config.plannerSubtractInventory;
-            config.saveDefault();
-            PlannerState.markDirty();
-            recomputePlan();
-            return true;
-        }
-        if (resetBtnRect().contains(mx, my)) {
-            PlannerState.clearCompleted(config, true);
-            recomputePlan();
-            return true;
+        for (View v : View.values()) {
+            if (tabRect(v).contains(mx, my)) {
+                show(v);
+                return true;
+            }
         }
 
-        if (progressionMode) {
+        if (view == View.PROGRESS) {
             if (progClearBtnRect().contains(mx, my)) {
                 PlannerState.clearAutomated(config, true);
                 recomputePlan();
@@ -1947,9 +1946,19 @@ public final class CraftPlannerScreen extends Screen {
         }
 
         if (hudModeBtnRect().contains(mx, my)) {
-            PlannerHudMode cur = config.plannerHudMode != null ? config.plannerHudMode : PlannerHudMode.BOTH;
-            config.plannerHudMode = cur.next();
+            cycleHud(btn == 1 || btn == 2);
+            return true;
+        }
+        if (invBtnRect().contains(mx, my)) {
+            config.plannerSubtractInventory = !config.plannerSubtractInventory;
             config.saveDefault();
+            PlannerState.markDirty();
+            recomputePlan();
+            return true;
+        }
+        if (resetBtnRect().contains(mx, my)) {
+            PlannerState.clearCompleted(config, true);
+            recomputePlan();
             return true;
         }
         if (clearBtnRect().contains(mx, my)) {
@@ -2107,7 +2116,7 @@ public final class CraftPlannerScreen extends Screen {
                 if (cell.contains(mx, my)) {
                     if (btn == 1) {
                         setTarget(key, 1);
-                        progressionMode = false;
+                        view = View.PLAN;
                     } else {
                         PlannerState.toggleAutomated(config, key, true);
                         recomputePlan();
@@ -2149,7 +2158,7 @@ public final class CraftPlannerScreen extends Screen {
         }
         if (scrollY != 0) {
             int delta = scrollY > 0 ? -18 : 18;
-            if (progressionMode) {
+            if (view == View.PROGRESS) {
                 if (progListRect().contains(mx, my)) {
                     progScroll += delta;
                     clampScrolls();
@@ -2282,6 +2291,39 @@ public final class CraftPlannerScreen extends Screen {
         return super.keyPressed(event);
     }
 
+    private void show(View v) {
+        view = v;
+        qtyEditing = false;
+        qtyInputBuf = "";
+        recomputePlan();
+    }
+
+    /**
+     * [planner-hud] One button for the whole HUD: a pinned recipe is unpinned first, then each click shows the next
+     * view and turns the HUD off after the last one. Right-click only turns it on or off.
+     */
+    private void cycleHud(boolean toggleOnly) {
+        PlannerHudMode cur = config.plannerHudMode != null ? config.plannerHudMode : PlannerHudMode.BOTH;
+        if (toggleOnly || !config.plannerHudVisible) {
+            config.plannerHudVisible = !config.plannerHudVisible;
+        } else if (config.pinnedRecipeId != null) {
+            RecipeCard.unpin(config);
+        } else {
+            config.plannerHudMode = cur.next();
+            config.plannerHudVisible = config.plannerHudMode != PlannerHudMode.BOTH;
+        }
+        config.saveDefault();
+        PlannerState.markDirty();
+    }
+
+    private String hudLabel() {
+        if (!config.plannerHudVisible) {
+            return "HUD:OFF";
+        }
+        return config.pinnedRecipeId != null ? Component.translatable("sfrecipes.planner.hud_unpin").getString()
+                : (config.plannerHudMode != null ? config.plannerHudMode : PlannerHudMode.BOTH).shortLabel();
+    }
+
     private boolean isInventoryKey(KeyEvent event) {
         return this.minecraft.options.keyInventory.matches(event);
     }
@@ -2292,7 +2334,7 @@ public final class CraftPlannerScreen extends Screen {
             return true;
         }
         int cp = event.codepoint();
-        if (!panels.isSearchFocused() && cp >= '0' && cp <= '9') {
+        if (view == View.PLAN && !panels.isSearchFocused() && cp >= '0' && cp <= '9') {
             if (qtyInputBuf.length() >= 4) {
                 if (qtyEditing) {
                     return true;
@@ -2309,34 +2351,46 @@ public final class CraftPlannerScreen extends Screen {
 
     private Rect backBtnRect() { return new Rect(boxX + 6, boxY + 7, 16, 14); }
     private Rect closeBtnRect() { return new Rect(boxX + boxW - 20, boxY + 7, 14, 14); }
-    private Rect resetBtnRect() { return new Rect(boxX + boxW - 36, boxY + 7, 14, 14); }
-    private Rect invBtnRect() { return new Rect(boxX + boxW - 80, boxY + 7, 42, 14); }
-    private Rect hudBtnRect() { return new Rect(boxX + boxW - 126, boxY + 7, 44, 14); }
-    private Rect progBtnRect() { return new Rect(boxX + boxW - 178, boxY + 7, 50, 14); }
+    private Rect tabRect(View v) {
+        int right = boxX + boxW - 24;
+        return switch (v) {
+            case PROGRESS -> new Rect(right - 54, boxY + 7, 54, 14);
+            case PLAN -> new Rect(right - 54 - 34, boxY + 7, 32, 14);
+        };
+    }
 
-    private Rect addModeBtnRect() { return new Rect(boxX + 6, boxY + 28, 36, 16); }
-    private Rect targetStripRect() { return new Rect(boxX + 44, boxY + 27, boxW - 50, 18); }
+    // row 2: which targets
+    private Rect addModeBtnRect() { return new Rect(boxX + 6, boxY + 29, 36, 16); }
+    private Rect targetStripRect() { return new Rect(boxX + 44, boxY + 28, boxW - 90, 18); }
+    private Rect clearBtnRect() { return new Rect(boxX + boxW - 44, boxY + 29, 38, 16); }
+
+    // row 3: how many, and what is counted and shown
+    private Rect hudModeBtnRect() { return new Rect(boxX + boxW - 66, boxY + 50, 60, 14); }
+    private Rect invBtnRect() { return new Rect(boxX + boxW - 110, boxY + 50, 42, 14); }
+
+    /** Left out on a very narrow screen, where it would cover the amount buttons; the settings open it too. */
+    private Rect minerBtnRect() {
+        return boxW < OverlayLayout.PLANNER_MIN_W ? new Rect(0, 0, 0, 0) : new Rect(boxX + boxW - 156, boxY + 50, 44, 14);
+    }
 
     private Rect progClearBtnRect() { return new Rect(boxX + boxW - 42, boxY + 28, 36, 14); }
-    private Rect clearBtnRect() { return new Rect(boxX + boxW - 42, boxY + 48, 36, 14); }
-    private Rect hudModeBtnRect() { return new Rect(boxX + boxW - 102, boxY + 48, 58, 14); }
 
     private Rect progListRect() {
         return new Rect(boxX + 6, boxY + 46, boxW - 12, boxH - 64);
     }
 
     private Rect qtyBtnRect(int idx) {
-        int y = boxY + 48;
+        int y = boxY + 50;
         return switch (idx) {
-            case 0 -> new Rect(boxX + 8, y, 24, 14);       // -16
-            case 1 -> new Rect(boxX + 34, y, 18, 14);      // -1
-            case 2 -> new Rect(boxX + 94, y, 18, 14);      // +1
-            case 3 -> new Rect(boxX + 114, y, 24, 14);     // +16
-            default -> new Rect(boxX + 140, y, 24, 14);    // +64
+            case 0 -> new Rect(boxX + 6, y, 24, 14);       // -16
+            case 1 -> new Rect(boxX + 32, y, 18, 14);      // -1
+            case 2 -> new Rect(boxX + 92, y, 18, 14);      // +1
+            case 3 -> new Rect(boxX + 112, y, 24, 14);     // +16
+            default -> new Rect(boxX + 138, y, 24, 14);    // +64
         };
     }
 
-    private Rect qtyDisplayRect() { return new Rect(boxX + 54, boxY + 48, 38, 14); }
+    private Rect qtyDisplayRect() { return new Rect(boxX + 52, boxY + 50, 38, 14); }
 
     private Rect chestBtnRect() {
         Rect raw = rawListRect();
@@ -2348,14 +2402,14 @@ public final class CraftPlannerScreen extends Screen {
         return new Rect(step.x() + step.w() - 44, step.y() - 13, 44, 12);
     }
 
-    private Rect minerBtnRect() {
+    private Rect resetBtnRect() {
         Rect auto = autoCheckBtnRect();
-        return new Rect(auto.x() - 46, auto.y(), 44, 12);
+        return new Rect(auto.x() - 38, auto.y(), 36, 12);
     }
 
     private Rect rawListRect() {
-        int top = boxY + 76;
-        int h = boxH - 76 - 20;
+        int top = boxY + 82;
+        int h = boxH - 82 - 18;
         int w = (int) ((boxW - 18) * 0.42);
         return new Rect(boxX + 6, top, w, h);
     }

@@ -17,6 +17,7 @@ public final class OverlayLayout {
     public static final int MIN_TAB_W = 16;
     public static final int FOOTER_H = 20;
     public static final int MIN_PANEL_W = PADDING * 2 + SLOT_SIZE * 2; // 46px
+    public static final int PLANNER_MIN_W = 326; // the planner's third row needs this much
 
     private OverlayLayout() {
     }
@@ -218,6 +219,31 @@ public final class OverlayLayout {
         Rect zero = new Rect(0, 0, 0, 0);
 
         return new PanelLayout(true, panel, header, prevBtn, nextBtn, zero, zero, zero, gridArea, zero, zero, cols, rows, cols * rows);
+    }
+
+    /**
+     * [planner-kiri] Planner window: on the left while the item browser is shown, so the browser keeps its columns.
+     * The window narrows down to {@link #PLANNER_MIN_W} before the browser loses any. Bookmarks keep a two-column
+     * strip on the far left when that still leaves the browser at least five columns.
+     */
+    public static Rect computePlannerBox(int screenW, int screenH, int maxColumns, int bookmarkCount, boolean browserVisible) {
+        int h = Math.min(320, Math.max(204, screenH - 24));
+        int y = (screenH - h) / 2;
+        int widest = Math.min(390, Math.max(290, screenW - 24));
+        if (browserVisible) {
+            int browserW = Math.max(2, maxColumns) * SLOT_SIZE + PADDING * 2 + MARGIN * 2;
+            int fiveCols = 5 * SLOT_SIZE + PADDING * 2 + MARGIN * 2;
+            int left = MARGIN;
+            int bookmarkLeft = MIN_PANEL_W + MARGIN * 2;
+            if (bookmarkCount > 0 && screenW - bookmarkLeft - PLANNER_MIN_W >= Math.min(browserW, fiveCols)) {
+                left = bookmarkLeft;
+            }
+            int w = Math.min(widest, Math.max(PLANNER_MIN_W, screenW - left - browserW));
+            if (screenW - left - w >= MIN_PANEL_W + MARGIN * 2) {
+                return new Rect(left, y, w, h);
+            }
+        }
+        return new Rect((screenW - widest) / 2, y, widest, h);
     }
 
     public static Rect computePlannerHudRect(

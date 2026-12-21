@@ -31,6 +31,28 @@ class OverlayLayoutTest {
     }
 
     @Test
+    void plannerSitsLeftAndLeavesTheBrowserItsColumns() {
+        int[][] screens = {{960, 540}, {640, 360}, {624, 360}, {480, 270}, {427, 240}, {320, 240}};
+        for (int[] s : screens) {
+            for (int bookmarks : new int[]{0, 5}) {
+                Rect box = OverlayLayout.computePlannerBox(s[0], s[1], 9, bookmarks, true);
+                PanelLayout right = OverlayLayout.computeRightPanel(s[0], s[1], box.x() + box.w(), 9, 12);
+                String at = s[0] + "x" + s[1] + " bookmarks=" + bookmarks + " " + box;
+                assertTrue(box.x() >= 0 && box.x() + box.w() <= s[0], at);
+                assertTrue(box.y() >= 0 && box.y() + box.h() <= s[1], at);
+                if (s[0] >= 624) {
+                    assertEquals(9, right.cols(), at);
+                    assertEquals(bookmarks > 0, OverlayLayout.computeLeftBookmarks(s[0], s[1], box.x(), 9, bookmarks).visible(), at);
+                } else if (s[0] >= 427) {
+                    assertTrue(right.cols() >= 3, at + " cols=" + right.cols());
+                }
+            }
+        }
+        Rect hidden = OverlayLayout.computePlannerBox(640, 360, 9, 5, false);
+        assertEquals((640 - hidden.w()) / 2, hidden.x(), "Without the browser the planner stays centered");
+    }
+
+    @Test
     void hidesGracefullyWhenScreenTooNarrowOrNoBookmarks() {
         PanelLayout narrow = OverlayLayout.computeRightPanel(220, 200, 198, 9);
         assertFalse(narrow.visible());
