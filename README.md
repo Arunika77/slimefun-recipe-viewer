@@ -26,6 +26,7 @@
 - **Progression Tree:** Mark items you already auto-produce as automated so the planner skips their sub-recipes automatically.
 - **Multi-Tracked Colored Chests (`16 Dye Colors`):** Link multiple Chests, Double Chests, Barrels, Ender Chests, and Shulker Boxes (`K` or `+ Track This Chest`), paint any tracked container with **16 Minecraft dye colors** in-world (with Better Block Entities / Sodium / Iris compatibility), and see compact colored swatch boxes directly in step tooltips instead of coordinate clutter.
 - **In-Game HUD Overlay:** Keep your current crafting checklist (`H`) and active Industrial Miner Next-Center status bar visible while playing (`V` to open Planner).
+- **Recipe Card on the HUD** (from v1.35.0): see the machine, the 3x3 or 6x6 grid and how much you have and need without opening a menu, for the current planner step or for one recipe you **Pin** (`Y`), no planner needed.
 
 ### Industrial Miner Area Marker (`11×11` / `7×7`) & Next-Center Advisor
 - **Auto-Detection & Completion:** Automatically records the `11×11` footprint when right-clicking an **Advanced Industrial Miner** (`7×7` for standard **Industrial Miner**) multiblock (`Blast Furnace + Chest + 2 upward Pistons + Diamond/Iron Blocks`) and switches status to **Done** upon Slimefun's completion chat message.

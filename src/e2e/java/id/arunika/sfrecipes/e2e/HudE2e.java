@@ -154,7 +154,7 @@ final class HudE2e {
     }
 
     private static void press(int code) {
-        KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(code));
+        KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(code)); // KEYSYM di 26.2, KEYBOARD di 26.3
     }
 
     private static void key(Minecraft mc, int code) {
