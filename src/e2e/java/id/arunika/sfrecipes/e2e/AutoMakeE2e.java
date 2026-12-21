@@ -146,6 +146,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             slotLockScript();
             return;
         }
+        if ("pinggir".equals(System.getenv("SFR_E2E"))) {
+            edgeScript();
+            return;
+        }
         if ("network".equals(System.getenv("SFR_E2E"))) {
             networkScript();
             return;
@@ -718,6 +722,46 @@ public final class AutoMakeE2e implements ClientModInitializer {
             return ticks > 40;
         });
         crowdedScript(25, 50);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    /** [e2e-pinggir] Mode singkat (SFR_E2E=pinggir): mesin terjangkau dari tengah blok, tetapi tidak dari pinggir tempat berdiri. */
+    private void edgeScript() {
+        place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 3, 0);
+        openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+        BlockPos machine = new BlockPos(-2, Y, 0);
+        double[] reach = {0};
+        add("berdiri di pinggir", () -> {
+            cmd("clear");
+            cmd("fill -5 " + (Y - 3) + " 5 1 " + (Y - 1) + " 8 air");
+            cmd("tp AutoTest -1.5 " + Y + " 5.25 180 0");
+        }, () -> ticks > 20, 40);
+        add("atur jangkauan", () -> {
+            try {
+                var m = AutoMakeStations.class.getDeclaredMethod("visibleHit", net.minecraft.client.Minecraft.class,
+                        Vec3.class, double.class, BlockPos.class);
+                m.setAccessible(true);
+                Vec3 center = new Vec3(-1.5, Y + 1.62, 4.5);
+                for (double r = 2; r < 7 && reach[0] == 0; r += 0.02) {
+                    if (m.invoke(null, mc, center, r, machine) != null) {
+                        reach[0] = r + 0.54;
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                check(false, "visibleHit: " + e);
+            }
+            cmd("attribute AutoTest minecraft:block_interaction_range base set " + reach[0]);
+        }, () -> ticks > 10, 20);
+        run("pinggir", "NTW_OPTIC_CABLE", 16, () -> {
+            cmd("sf give AutoTest NTW_SYNTHETIC_EMERALD_SHARD 1");
+            cmd("sf give AutoTest COPPER_WIRE 2");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 6");
+            check(mc.player.onGround() && mc.player.getZ() > 5.2 && AutoMakeStations.visibleHit(mc, machine) == null,
+                    "mesin tidak terjangkau dari pinggir (jangkauan " + reach[0] + ")");
+        }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> check(AutoMakeController.lastRunSucceeded()
+                && count("NTW_OPTIC_CABLE") == 16, "bergeser ke tengah blok lalu jadi: " + AutoMakeController.statusText()));
         add("selesai", this::finish, () -> true, 5);
     }
 

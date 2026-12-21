@@ -13,6 +13,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * [automake-jalan] Menggerakkan pemain menyusuri jalur dari {@link AutoMakePath} dengan menekan tombol maju dan
@@ -34,8 +35,17 @@ final class AutoMakeWalker {
     private AutoMakeWalker() {
     }
 
-    /** Jalur ke tempat terdekat yang bisa melihat dan menjangkau salah satu blok, null kalau tidak ada. */
     static List<Node> find(Minecraft client, List<BlockPos> targets) {
+        return find(client, targets, Set.of());
+    }
+
+    /**
+     * Jalur ke tempat terdekat yang bisa melihat dan menjangkau salah satu blok, null kalau tidak ada. Tidak pernah kosong:
+     * kalau blok tempat berdiri sudah cocok, jalurnya ke tengah blok itu, karena jangkauan dinilai dari tengah [automake-pinggir].
+     *
+     * @param tried tempat yang sudah didatangi tetapi ternyata tidak menjangkau
+     */
+    static List<Node> find(Minecraft client, List<BlockPos> targets, Set<BlockPos> tried) {
         LocalPlayer p = client.player;
         BlockPos t = targets.get(0);
         if (!client.level.isLoaded(t)) {
@@ -48,7 +58,10 @@ final class AutoMakeWalker {
         }
         // sedikit lebih dekat dari batas jangkauan, karena pemain tidak berhenti tepat di tengah blok
         double range = p.blockInteractionRange() - 0.5;
-        return AutoMakePath.find(grid, start, t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5, n -> {
+        List<Node> nodes = AutoMakePath.find(grid, start, t.getX() + 0.5, t.getY() + 0.5, t.getZ() + 0.5, n -> {
+            if (tried.contains(new BlockPos(n.x(), n.y(), n.z()))) {
+                return false;
+            }
             Vec3 eye = new Vec3(n.centerX(), n.feet() + EYE, n.centerZ());
             for (BlockPos pos : targets) {
                 if (eye.distanceTo(Vec3.atCenterOf(pos)) < range + 0.9
@@ -58,6 +71,7 @@ final class AutoMakeWalker {
             }
             return false;
         }, MAX_NODES);
+        return nodes != null && nodes.isEmpty() ? List.of(start) : nodes;
     }
 
     private static Node startNode(WorldGrid grid, LocalPlayer p) {

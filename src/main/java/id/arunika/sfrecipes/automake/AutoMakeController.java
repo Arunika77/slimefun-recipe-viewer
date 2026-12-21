@@ -148,6 +148,9 @@ public final class AutoMakeController {
     private static Vec3 origin;
     private static final Set<Place> blocked = new LinkedHashSet<>();
     private static int walkTries;
+    /** [automake-pinggir] Tempat berdiri yang sudah didatangi untuk {@link #op} tetapi ternyata tidak menjangkaunya. */
+    private static final Set<BlockPos> triedStands = new HashSet<>();
+    private static BlockPos walkGoal;
     private static int walks;
     private static int scanned;
     private static String status = "Idle";
@@ -608,8 +611,11 @@ public final class AutoMakeController {
             if (!client.player.onGround()) {
                 return; // tunggu mendarat, jalur dihitung dari lantai
             }
+            if (walkTries == 0) {
+                triedStands.clear();
+            }
             List<AutoMakePath.Node> path = ++walkTries > 5 ? null
-                    : AutoMakeWalker.find(client, op.place().positions());
+                    : AutoMakeWalker.find(client, op.place().positions(), triedStands);
             if (path == null) {
                 noPath(client);
                 return;
@@ -619,6 +625,8 @@ public final class AutoMakeController {
                 walks++;
             }
             LOG.info("[automake] jalur {} langkah, percobaan {}", path.size(), walkTries);
+            AutoMakePath.Node goal = path.get(path.size() - 1);
+            walkGoal = new BlockPos(goal.x(), goal.y(), goal.z());
             AutoMakeWalker.follow(path);
             phase = Phase.WALK;
             return;
@@ -640,6 +648,8 @@ public final class AutoMakeController {
         if (r != AutoMakeWalker.Result.WALKING) {
             if (r == AutoMakeWalker.Result.STUCK) {
                 LOG.info("[automake] tersangkut di {}, cari jalur lagi", client.player.blockPosition().toShortString());
+            } else {
+                triedStands.add(walkGoal); // hanya terpakai kalau dari sini bloknya tetap tidak terjangkau
             }
             phase = Phase.AIM;
             wait = 4; // biarkan berhenti penuh dan posisinya sampai ke server
