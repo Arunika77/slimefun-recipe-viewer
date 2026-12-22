@@ -177,6 +177,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             colorScript();
             return;
         }
+        if ("sisa".equals(System.getenv("SFR_E2E"))) {
+            leftoverScript();
+            return;
+        }
         if ("penuh".equals(System.getenv("SFR_E2E"))) { // mode singkat, hanya skenario Optic Cable
             place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
             place("ENERGY_REGULATOR", 0, 0);
@@ -341,6 +345,9 @@ public final class AutoMakeE2e implements ClientModInitializer {
         // --- barrel terkurung kaca: ditolak, bukan menabrak-nabrak
         run("buntu", "BRASS_INGOT", 1, () -> {
             cmd("clear");
+            // [e2e-sisa] sisa Zinc Dust sudah dikembalikan ke penyangga, jadi kosongkan supaya benar-benar buntu
+            cmd("setblock -3 " + (Y + 1) + " 0 air");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
             cmd("tp AutoTest 0.5 " + Y + " 2.6 180 0");
             cmd("fill 17 " + (Y - 1) + " -2 23 " + (Y + 3) + " 5 glass outline");
         }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> check(AutoMakeController.statusText().contains("no path to Fluffy Barrel")
@@ -866,6 +873,60 @@ public final class AutoMakeE2e implements ClientModInitializer {
             check(count("NTW_EXPANSION_CARGO_STORAGE_UNIT_2") == 1, "drawer yang terikat data tidak terpakai");
         });
         add("selesai", this::finish, () -> true, 5);
+    }
+
+    /** [e2e-sisa] Mode singkat (SFR_E2E=sisa): inventori sesak oleh sisa bahan, putaran harus tetap besar. */
+    private void leftoverScript() {
+        place("FM_FAST_EXPANSION_WORKBENCH", -1, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 3, 0);
+        openAt(-1, 0, "tandai expansion", this::clickMark, () -> ticks > 5);
+        // sisa langkah yang sudah selesai: tidak ada lagi di rencana
+        leftoverRun("langkah lama", () -> {
+            cmd("sf give AutoTest COPPER_WIRE 768");
+            cmd("sf give AutoTest NTW_SYNTHETIC_EMERALD_SHARD 512");
+        }, 160);
+        // kelebihan bahan langkah yang sedang dikerjakan
+        leftoverRun("bahan sendiri", () -> cmd("sf give AutoTest NTW_OPTIC_GLASS 1280"), 1280 + 160);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    private void leftoverRun(String name, Runnable junk, int glass) {
+        add("isi untuk " + name, () -> {
+            cmd("clear");
+            cmd("setblock -3 " + (Y + 1) + " 0 air");
+            cmd("setblock 2 " + (Y + 1) + " 0 air");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+            cmd("setblock 2 " + (Y + 1) + " 0 chest[facing=south]");
+            cmd("sf give AutoTest NTW_OPTIC_GLASS 160");
+            cmd("sf give AutoTest CRAFTER_SMART_PORT 64");
+            cmd("sf give AutoTest NTW_EXPANSION_ANCIENT_ALTAR_BLUEPRINT 128");
+            cmd("sf give AutoTest NTW_SIMPLE_NANOBOTS 64");
+            cmd("sf give AutoTest NTW_AUTO_CRAFTER 64");
+        }, () -> ticks > 40, 80);
+        openAt(2, 1, "simpan bahan " + name, () -> { }, this::moveAll);
+        add("catat peti " + name, () -> {
+            track(2, 1, false);
+            track(-3, 1, true);
+        }, () -> ticks > 5, 20);
+        run("sisa " + name, "NTW_EXPANSION_AUTO_ANCIENT_ALTAR", 40, () -> {
+            give("minecraft:dirt", 64 * 6);
+            junk.run();
+        }, () -> !AutoMakeController.isRunning(), 20 * 200, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 40,
+                    "sisa " + name + ": " + AutoMakeController.statusText());
+            check(AutoMakeController.rounds() <= 3, "selesai dalam " + AutoMakeController.rounds() + " putaran");
+            int made = count("NTW_EXPANSION_AUTO_ANCIENT_ALTAR") + chest("NTW_EXPANSION_AUTO_ANCIENT_ALTAR");
+            check(made == 40, "hasil tepat 40 (" + made + ")");
+            int left = count("NTW_OPTIC_GLASS") + chest("NTW_OPTIC_GLASS");
+            check(left == glass - 160, "Optic Glass utuh, sisa " + left);
+            int port = count("CRAFTER_SMART_PORT") + chest("CRAFTER_SMART_PORT");
+            check(port == 24 && count("CRAFTER_SMART_PORT") == 0, "Smart Port sisa " + port + " kembali ke peti, di inventori "
+                    + count("CRAFTER_SMART_PORT"));
+            int wire = count("COPPER_WIRE") + chest("COPPER_WIRE");
+            check(wire == (glass == 160 ? 768 : 0), "Copper Wire utuh (" + wire + ")");
+            check(count("minecraft:dirt") == 64 * 6, "barang pemain tidak ikut disimpan");
+        });
     }
 
     /** [e2e-foto] Mode singkat (SFR_E2E=foto): foto layar AutoMake untuk README, dari permainan sungguhan. */

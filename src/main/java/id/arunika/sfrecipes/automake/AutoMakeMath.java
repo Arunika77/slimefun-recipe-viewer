@@ -142,30 +142,35 @@ public final class AutoMakeMath {
             Map<String, Integer> held
     ) {
         int high = Math.min(Math.min(wanted, stockCrafts), MAX_CRAFTS_PER_CLICK);
-        int carry = Math.min(usableSlots, MACHINE_INPUT_SLOTS);
-        int low = 0;
-        while (low < high) {
-            int mid = (low + high + 1) >>> 1;
-            int in = ingredientStacks(mid, perCraft, maxStack) + perCraft.size();
-            int surplus = 0;
+        for (int n = high; n > 0; n--) {
+            int before = 0;
+            int left = 0;
             for (Map.Entry<String, Integer> e : perCraft.entrySet()) {
                 int stack = Math.max(1, maxStack.getOrDefault(e.getKey(), 64));
-                long extra = Math.max(0, held.getOrDefault(e.getKey(), 0) - (long) mid * e.getValue());
-                surplus += (int) ((extra + stack - 1) / stack);
+                long need = (long) n * e.getValue();
+                long have = held.getOrDefault(e.getKey(), 0);
+                // [automake-sisa-bahan] slot cadangan hanya untuk bahan yang masih harus diambil; yang sudah dibawa pas
+                int spare = have < need ? 1 : 0;
+                before += (int) ((Math.max(have, need) + stack - 1) / stack) + spare;
+                left += (int) ((Math.max(0, have - need) + stack - 1) / stack) + spare;
             }
-            long outItems = (long) mid * Math.max(1, outputPerCraft);
+            long outItems = (long) n * Math.max(1, outputPerCraft);
             long out = (outItems + Math.max(1, outputMaxStack) - 1) / Math.max(1, outputMaxStack);
-            if (in <= carry && in + surplus <= usableSlots && out + perCraft.size() + surplus <= usableSlots) {
-                low = mid;
-            } else {
-                high = mid - 1;
+            if (ingredientStacks(n, perCraft, maxStack) + perCraft.size() <= MACHINE_INPUT_SLOTS
+                    && before <= usableSlots && out + left <= usableSlots) {
+                return n;
             }
         }
-        if (low == 0 && high == 0 && Math.min(wanted, stockCrafts) > 0
-                && ingredientStacks(1, perCraft, maxStack) <= carry) {
-            return 1; // inventori hampir penuh: tetap jalan satu per satu tanpa slot cadangan
-        }
-        return low;
+        // inventori hampir penuh: tetap jalan satu per satu tanpa slot cadangan
+        return high > 0 && ingredientStacks(1, perCraft, maxStack) <= Math.min(usableSlots, MACHINE_INPUT_SLOTS) ? 1 : 0;
+    }
+
+    /**
+     * [automake-sisa-bahan] True kalau menyimpan semua sisa bahan dulu membuat putaran jauh lebih besar, jadi satu
+     * kunjungan ke peti penyangga sepadan. Selisih di bawah seperempat dibiarkan.
+     */
+    public static boolean worthEmptying(int craftsNow, int craftsWhenEmptied) {
+        return craftsWhenEmptied > craftsNow && (craftsWhenEmptied - craftsNow) * 4L >= craftsWhenEmptied;
     }
 
     /**

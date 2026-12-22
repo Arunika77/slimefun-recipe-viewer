@@ -74,6 +74,24 @@ class AutoMakeMathTest {
     }
 
     @Test
+    void heldIngredientsNeedNoSpareSlot() {
+        // [automake-sisa-bahan] kejadian nyata: bahan 12 craft sudah di tangan, 7 slot, tetapi dibuat satu per satu
+        Map<String, Integer> per = Map.of("GLASS", 4, "CABLE", 3, "NANOBOTS", 1, "CRAFTER", 1);
+        Map<String, Integer> held = Map.of("GLASS", 48, "CABLE", 36, "NANOBOTS", 12, "CRAFTER", 12);
+        assertEquals(12, AutoMakeMath.roundSize(12, 99, per, Map.of(), 1, 64, 7, held));
+        assertEquals(1, AutoMakeMath.roundSize(12, 99, per, Map.of(), 1, 64, 7, Map.of()));
+    }
+
+    @Test
+    void emptiesTheInventoryOnlyWhenItPaysOff() {
+        assertTrue(AutoMakeMath.worthEmptying(1, 32));
+        assertTrue(AutoMakeMath.worthEmptying(0, 1));
+        assertFalse(AutoMakeMath.worthEmptying(32, 32));
+        assertFalse(AutoMakeMath.worthEmptying(60, 64));
+        assertFalse(AutoMakeMath.worthEmptying(5, 0));
+    }
+
+    @Test
     void picksStacksWithoutExcessWhenPossible() {
         assertEquals(1, AutoMakeMath.pickStack(new int[]{64, 30, 10}, 40));
         assertEquals(0, AutoMakeMath.pickStack(new int[]{64, 30, 10}, 64));

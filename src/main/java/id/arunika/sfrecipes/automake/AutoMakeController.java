@@ -137,6 +137,15 @@ public final class AutoMakeController {
     private static boolean gridBlank;
     private static final Set<Place> fullBuffers = new HashSet<>();
     private static Set<String> planKeys = Set.of();
+    /** [automake-sisa-bahan] Seluruh pohon resep target, termasuk langkah yang sudah selesai dan hilang dari rencana. */
+    private static Set<String> treeKeys = Set.of();
+    /** [automake-sisa-bahan] Barang yang pernah diambil atau dibuat AutoMake selama game ini jalan. */
+    private static final Set<String> touched = new HashSet<>();
+    /** [automake-sisa-bahan] Isi inventori milik pemain saat mulai; jumlah ini tidak ikut dikembalikan di akhir. */
+    private static Map<String, Integer> carried;
+    private static boolean returning;
+    private static boolean returned;
+    private static int rounds;
     /**
      * [automake-target] Target berarti jumlah total yang ingin dimiliki, sama seperti di planner: stok lama dan yang
      * sudah jadi dihitung, dan yang terpakai sebagai bahan target lain otomatis masuk kebutuhan.
@@ -194,6 +203,10 @@ public final class AutoMakeController {
         }
         lastRunOk = false;
         totalCrafts = 0;
+        rounds = 0;
+        carried = null;
+        returning = false;
+        returned = false;
         if (!PlannerState.hasActivePlan(cfg)) {
             finish(client, false, "Set a target in the Crafting Planner first");
             return;
@@ -334,6 +347,10 @@ public final class AutoMakeController {
     // ------------------------------------------------------------------ rencana
 
     private static void plan(Minecraft client, ViewerConfig cfg, RecipeIndex index, SlimefunStackFactory stacks) {
+        if (carried == null) {
+            carried = inventoryCounts(client, stacks);
+            carried.keySet().removeAll(touched); // sisa putaran sebelumnya, bukan bawaan pemain
+        }
         if (!scanChosen) {
             scanChosen = true;
             chooseScans(client, cfg, index);
@@ -381,9 +398,24 @@ public final class AutoMakeController {
                 pending.add(s);
             }
         }
+        // [automake-sisa-bahan] langkah yang selesai hilang dari rencana, tetapi sisa bahannya masih di inventori. Alat yang
+        // tidak bisa ditumpuk hanya ikut kalau AutoMake sendiri yang mengambilnya, supaya beliung pemain tidak tersimpan
+        for (String k : treeKeys) {
+            if (touched.contains(k) || maxStackOf(k, stacks) > 1) {
+                related.add(k);
+            }
+        }
         planKeys = related;
 
         if (pending.isEmpty() && missing.isEmpty()) {
+            Place buffer = returned || totalCrafts == 0 ? null : bufferFor(client, cfg);
+            if (buffer != null && inv.keySet().stream().anyMatch(k -> returnable(k, inv, 1))) {
+                returned = true;
+                depositKeep = Set.copyOf(targets.keySet());
+                begin(new Operation(Kind.DEPOSIT, buffer, null, 0));
+                returning = true;
+                return;
+            }
             finish(client, true, totalCrafts == 0
                     ? "Nothing to craft: the targets are already in stock"
                     : "Done: all targets are ready (" + totalCrafts + " crafts)");
@@ -456,20 +488,31 @@ public final class AutoMakeController {
             }
             int usable = usableSlots(client, stacks, per.keySet()) - 1; // [automake-tangan] satu slot untuk tangan kosong
             // [automake-simpan] kosongkan inventori sesudah tiap putaran, supaya putaran berikutnya tetap besar
-            if (!depositTried && (totalCrafts > 0 || usable < 12)) {
-                depositTried = true;
-                Place buffer = bufferFor(client, cfg);
-                if (buffer != null && hasDepositable(client, stacks, per.keySet())) {
-                    job = null;
-                    begin(new Operation(Kind.DEPOSIT, buffer, null, 0));
-                    depositKeep = Set.copyOf(per.keySet());
-                    return;
-                }
-            }
             Map<String, Integer> maxStack = new LinkedHashMap<>();
             per.keySet().forEach(k -> maxStack.put(k, maxStackOf(k, stacks)));
-            int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack,
-                    Math.max(1, s.recipe().output().count()), maxStackOf(s.itemKey(), stacks), usable, inv);
+            int output = Math.max(1, s.recipe().output().count());
+            int outputStack = maxStackOf(s.itemKey(), stacks);
+            int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack, output, outputStack, usable, inv);
+            if (!depositTried) {
+                // [automake-sisa-bahan] kelebihan bahan langkah ini ikut disimpan kalau itu yang mengecilkan putaran
+                int emptied = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack, output, outputStack,
+                        usableSlots(client, stacks, planKeys) - 1, Map.of());
+                boolean all = AutoMakeMath.worthEmptying(crafts, emptied);
+                Set<String> keep = all ? Set.of() : Set.copyOf(per.keySet());
+                if (all || totalCrafts > 0 || usable < 12) {
+                    depositTried = true;
+                    Place buffer = bufferFor(client, cfg);
+                    if (buffer != null && hasDepositable(client, stacks, keep)) {
+                        if (all) {
+                            LOG.info("[automake] simpan sisa bahan dulu: {} craft per putaran jadi {}", crafts, emptied);
+                        }
+                        job = null;
+                        begin(new Operation(Kind.DEPOSIT, buffer, null, 0));
+                        depositKeep = keep;
+                        return;
+                    }
+                }
+            }
             if (crafts <= 0) {
                 finish(client, false, fullText(client, cfg, "Inventory is too full"));
                 return;
@@ -480,7 +523,8 @@ public final class AutoMakeController {
                 cramped = true;
                 continue;
             }
-            job = new Job(s.itemKey(), crafts, per, Math.max(1, s.recipe().output().count()), machine);
+            job = new Job(s.itemKey(), crafts, per, output, machine);
+            rounds++;
             LOG.info("[automake] pekerjaan {} x{} di {}", s.itemKey(), crafts, machine.type);
             gather(client, cfg, index, stacks);
             return;
@@ -516,6 +560,7 @@ public final class AutoMakeController {
         Set<String> used = new HashSet<>(targets.keySet());
         full.steps().forEach(s -> used.add(s.itemKey()));
         full.rawMaterials().forEach(r -> used.add(r.key()));
+        treeKeys = Set.copyOf(used);
         List<Place> all = sources(client, cfg);
         for (Place p : all) {
             if (fresh(p.station() != null ? p.station().lastSyncMs : p.chest().lastSyncMs)) {
@@ -567,6 +612,10 @@ public final class AutoMakeController {
 
     private static void begin(Operation next) {
         op = next;
+        returning = false;
+        if (next.key() != null) {
+            touched.add(next.key());
+        }
         barrelBefore = -1;
         gridStage = GridStage.REFRESH;
         gridSeen.clear();
@@ -1010,23 +1059,42 @@ public final class AutoMakeController {
             if (key == null || !planKeys.contains(key) || depositKeep.contains(key)) {
                 continue;
             }
+            if (returning && !returnable(key, inventoryCounts(client, stacks), menu.getSlot(i).getItem().getCount())) {
+                continue;
+            }
             if (quickMove(client, menu, i, cfg)) {
                 return;
             }
             fullBuffers.add(op.place());
             depositTried = false; // coba peti penyangga lain kalau ada
             storeAll = depositKeep.isEmpty();
+            returned = false;
             break;
         }
-        setStatus("Storing finished items");
+        setStatus(returning ? "Returning leftover materials" : "Storing finished items");
         sync(client, cfg, stacks, menu);
         phase = Phase.CLOSE;
+    }
+
+    /** [automake-sisa-bahan] Sisa yang dibawa AutoMake sendiri dan boleh disimpan tanpa mengurangi bawaan pemain. */
+    private static boolean returnable(String key, Map<String, Integer> inv, int amount) {
+        return touched.contains(key) && treeKeys.contains(key) && !targets.containsKey(key)
+                && inv.getOrDefault(key, 0) - amount >= carried.getOrDefault(key, 0);
+    }
+
+    /** Jumlah putaran mesin sejak mulai. */
+    public static int rounds() {
+        return rounds;
     }
 
     /** [automake-sisa] Pindahkan semua isi slot bahan mesin ke inventori. */
     private static void clear(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, AbstractContainerMenu menu) {
         for (int i = 0; i < INPUTS; i++) {
             if (menu.getSlot(i).hasItem()) {
+                String key = stacks.identifyIngredient(menu.getSlot(i).getItem());
+                if (key != null) {
+                    touched.add(key);
+                }
                 if (!quickMove(client, menu, i, cfg)) {
                     leaveInMachine(client, cfg, stacks);
                 }
