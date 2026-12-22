@@ -1,0 +1,182 @@
+package id.arunika.sfrecipes.e2e;
+
+import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.config.ViewerConfig;
+import id.arunika.sfrecipes.data.ChestColor;
+import id.arunika.sfrecipes.data.MinerAreaState;
+import id.arunika.sfrecipes.data.TrackedChestState;
+import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * [e2e-dunia] Mode SFR_E2E=dunia: yang digambar di dunia (peti berwarna, area miner) dan panel di dalam menu peti,
+ * tanpa server. Bagian ini paling sering berubah antar versi Minecraft, lihat uji_planner.py.
+ */
+final class DuniaE2e {
+    private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
+    private static final int Y = 100;
+    private boolean world;
+    private int ticks;
+    private int pass;
+    private int fail;
+
+    void tick(Minecraft mc) {
+        if (!world) {
+            if (mc.gui.overlay() == null && ++ticks == 60) {
+                mc.createWorldOpenFlows().createFreshLevel("uji-planner", new LevelSettings("uji-planner", GameType.CREATIVE,
+                        LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(1, false, false), WorldPresets::createTestWorldDimensions, null);
+            }
+            world = mc.player != null;
+            if (world) {
+                ticks = 0;
+            }
+            return;
+        }
+        ViewerConfig cfg = SlimefunRecipeViewerClient.CONFIG;
+        switch (++ticks) {
+            case 40 -> {
+                mc.gui.setScreen(null);
+                cfg.plannerHudVisible = false;
+                cfg.trackedChests.clear();
+                cfg.minerAreas.clear();
+                cmd(mc, "fill -16 " + (Y - 1) + " -16 16 " + (Y - 1) + " 16 smooth_stone");
+                cmd(mc, "tp @s 0.5 " + Y + " 4.6 180 15");
+                cmd(mc, "setblock -3 " + Y + " 0 chest[facing=south,type=right]");
+                cmd(mc, "setblock -2 " + Y + " 0 chest[facing=south,type=left]");
+                cmd(mc, "setblock -1 " + Y + " 0 ender_chest[facing=south]");
+                cmd(mc, "setblock 0 " + Y + " 0 chest[facing=south]");
+                cmd(mc, "setblock 1 " + Y + " 0 shulker_box");
+                cmd(mc, "setblock 2 " + Y + " 0 barrel[facing=up]");
+                cmd(mc, "setblock 3 " + Y + " 0 chest[facing=west]");
+                cmd(mc, "setblock 4 " + Y + " 0 chest[facing=south]"); // tetap polos sebagai pembanding
+                cmd(mc, "time set noon");
+            }
+            case 80 -> {
+                color(mc, cfg, -3, ChestColor.RED);
+                color(mc, cfg, -1, ChestColor.LIME);
+                color(mc, cfg, 0, ChestColor.BLUE);
+                color(mc, cfg, 1, ChestColor.YELLOW);
+                color(mc, cfg, 2, ChestColor.ORANGE);
+                color(mc, cfg, 3, ChestColor.PURPLE);
+                check(cfg.trackedChests.get(0).hasPair, "peti ganda terbaca sebagai pasangan");
+                check(cfg.trackedChests.size() == 6, "6 wadah berwarna tercatat");
+            }
+            case 110 -> shot(mc, "dunia_peti_warna");
+            case 115 -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                    new Vec3(0.5, Y + 0.5, 0.94), Direction.SOUTH, new BlockPos(0, Y, 0), false));
+            case 135 -> {
+                check(mc.gui.screen() instanceof AbstractContainerScreen<?>, "peti terbuka");
+                EditBox box = searchBox(mc);
+                check(box != null, "kotak cari ada di layar peti");
+                if (box != null) {
+                    mc.gui.screen().setFocused(box);
+                    box.setFocused(true);
+                    for (char c : "steel e".toCharArray()) {
+                        type(mc, c);
+                    }
+                    check("steel e".equals(box.getValue()), "ketikan masuk tepat sekali: '" + box.getValue() + "'");
+                    check(mc.gui.screen() instanceof AbstractContainerScreen<?>, "huruf e tidak menutup peti");
+                }
+            }
+            case 145 -> shot(mc, "dunia_panel_peti");
+            case 150 -> {
+                EditBox box = searchBox(mc);
+                if (box != null) {
+                    box.setValue("");
+                }
+                mc.player.closeContainer();
+                cmd(mc, "effect give @s speed 600 1");
+                cmd(mc, "effect give @s haste 600 1");
+                cmd(mc, "gamemode survival");
+            }
+            case 165 -> mc.gui.setScreen(new InventoryScreen(mc.player));
+            case 185 -> {
+                check(mc.gui.screen() instanceof InventoryScreen, "inventori terbuka dengan efek");
+                shot(mc, "dunia_efek");
+            }
+            case 190 -> {
+                mc.player.closeContainer();
+                cmd(mc, "gamemode creative");
+                cfg.trackedChests.clear();
+                TrackedChestState.invalidateColorCache();
+                String server = TrackedChestState.resolveServerId(mc);
+                String dim = mc.level.dimension().identifier().toString();
+                var done = MinerAreaState.recordActivation(cfg, server, dim, -6, Y, -6, 3, 1L, false);
+                MinerAreaState.toggleCompleted(cfg, done, false);
+                MinerAreaState.recordActivation(cfg, server, dim, 2, Y, -6, 3, 2L, false);
+                cmd(mc, "setblock 0 " + (Y + 6) + " 13 glass"); // tempat berdiri yang tinggi
+                cmd(mc, "tp @s 0.5 " + (Y + 7) + " 13.3 180 28");
+            }
+            case 220 -> {
+                check(MinerAreaState.bestNextCenter(cfg, mc) != null, "saran letak miner berikutnya ada");
+                shot(mc, "dunia_miner");
+            }
+            case 230 -> {
+                cfg.minerAreas.clear();
+                LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
+                mc.stop();
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void color(Minecraft mc, ViewerConfig cfg, int x, ChestColor color) {
+        var target = TrackedChestState.fromWorldBlock(mc, mc.level, new BlockPos(x, Y, 0));
+        TrackedChestState.setEntryColor(cfg, TrackedChestState.addOrUpdateTarget(cfg, target, false, false), color, false);
+    }
+
+    private static EditBox searchBox(Minecraft mc) {
+        if (mc.gui.screen() == null) {
+            return null;
+        }
+        return mc.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+                .findFirst().orElse(null);
+    }
+
+    /** Lewat pintu masuk yang sama dengan papan ketik asli, supaya penyaring ketikan mod ikut teruji. */
+    private void type(Minecraft mc, char c) {
+        try {
+            var m = KeyboardHandler.class.getDeclaredMethod("charTyped", long.class, CharacterEvent.class);
+            m.setAccessible(true);
+            m.invoke(mc.keyboardHandler, mc.getWindow().handle(), new CharacterEvent(c));
+        } catch (ReflectiveOperationException e) {
+            check(false, "charTyped: " + e);
+        }
+    }
+
+    private static void cmd(Minecraft mc, String command) {
+        mc.player.connection.sendCommand(command);
+    }
+
+    private static void shot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
+    }
+
+    private void check(boolean ok, String what) {
+        if (ok) {
+            pass++;
+        } else {
+            fail++;
+        }
+        LOG.info("[e2e] {} {}", ok ? "LULUS" : "GAGAL", what);
+    }
+}

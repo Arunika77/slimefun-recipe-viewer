@@ -1,8 +1,8 @@
 {
 	"required": true,
 	"package": "id.arunika.sfrecipes.mixin",
-	"compatibilityLevel": "JAVA_25",
-	"client": [
+	"compatibilityLevel": "JAVA_${java_ver}",
+	"client": [${extra_mixins}
 		"AbstractContainerScreenAccessor",
 		"ChestRendererMixin",
 		"EffectsInInventoryMixin",

@@ -1,7 +1,9 @@
-"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [hud] [versi mc]
+"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [hud|dunia] [versi mc]
 
-"hud" menguji kartu resep di HUD. Foto tersimpan di run/e2e-planner/screenshots atau run/e2e-hud/screenshots.
-Kedua mode dan uji_automake.py boleh berjalan bersamaan: foldernya terpisah dan port-nya tidak dipakai server.
+"hud" menguji kartu resep di HUD; "dunia" menguji peti berwarna, area miner, dan panel di menu peti.
+Foto tersimpan di run/e2e-<mode>/screenshots, pada versi selain bawaan di run/e2e-<mode>-<versi>/screenshots.
+Semua mode dan uji_automake.py boleh berjalan bersamaan: foldernya terpisah dan port-nya tidak dipakai server.
+Kecuali beda versi Minecraft: Loom menulis launch.cfg yang sama, jadi mulai versi kedua sesudah klien pertama tampil.
 """
 import os
 import re
@@ -13,9 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[1:]
-mode = "hud" if "hud" in args else "planner"
-args = [a for a in args if a != "hud"]
-run = ROOT / "run" / f"e2e-{mode}"
+PORTS = {"planner": "25598", "hud": "25597", "dunia": "25596"}
+mode = next((a for a in args if a in PORTS), "planner")
+args = [a for a in args if a not in PORTS]
+folder = "-".join(["e2e", mode, *args])
+run = ROOT / "run" / folder
 world = run / "saves" / "uji-planner"
 run.mkdir(parents=True, exist_ok=True)
 if not (run / "options.txt").exists():
@@ -25,7 +29,7 @@ if not (run / "options.txt").exists():
 for f in (run / "screenshots").glob(mode + "_*.png"):
     f.unlink()
 mc = [f"-Pmc={args[0]}"] if args else []
-env = dict(os.environ, SFR_E2E=mode, SFR_E2E_DIR=f"run/e2e-{mode}", SFR_E2E_PORT="25597" if mode == "hud" else "25598",
+env = dict(os.environ, SFR_E2E=mode, SFR_E2E_DIR=f"run/{folder}", SFR_E2E_PORT=PORTS[mode],
            JAVA_HOME=r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
 log = run / "uji-planner.log"
 shutil.rmtree(world, ignore_errors=True)

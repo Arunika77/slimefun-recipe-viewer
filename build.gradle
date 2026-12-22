@@ -1,14 +1,24 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	// 26.x tidak lagi di-obfuscate; 1.21.11 masih, jadi perlu varian loom yang memetakan ulang
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 }
 
 def mcTarget = providers.gradleProperty("mc").getOrElse(project.minecraft_version.toString())
 def isMc263 = (mcTarget == "26.3")
-def mcVersion = isMc263 ? "26.3" : project.minecraft_version.toString()
-def mcDep = isMc263 ? "~26.3" : project.minecraft_dep.toString()
-def faVersion = isMc263 ? project.property("fabric_api_version_26_3").toString() : project.fabric_api_version.toString()
-def mmVersion = isMc263 ? project.property("modmenu_version_26_3").toString() : project.modmenu_version.toString()
-def modVersion = isMc263 ? "${project.version}+26.3" : project.version.toString()
+def isMc12111 = (mcTarget == "1.21.11")
+def suffix = isMc263 ? "_26_3" : isMc12111 ? "_1_21_11" : ""
+def mcVersion = isMc263 || isMc12111 ? mcTarget : project.minecraft_version.toString()
+def mcDep = isMc263 ? "~26.3" : isMc12111 ? "1.21.11" : project.minecraft_dep.toString()
+def faVersion = project.property("fabric_api_version" + suffix).toString()
+def mmVersion = project.property("modmenu_version" + suffix).toString()
+def modVersion = suffix ? "${project.version}+${mcTarget}" : project.version.toString()
+def javaVer = isMc12111 ? 21 : 25
+
+apply plugin: isMc12111 ? "net.fabricmc.fabric-loom-remap" : "net.fabricmc.fabric-loom"
+if (isMc12111) {
+	layout.buildDirectory = file("build/mc1.21.11") // supaya kelas 26.x tidak tertimpa
+}
 
 version = modVersion
 group = project.group
@@ -28,8 +38,37 @@ repositories {
 	mavenCentral()
 }
 
+// [mc-1.21.11] sumber 26.x disalin dengan nama API lama; berkas di src/mc1.21.11 menggantikan yang jalurnya sama
+if (isMc12111) {
+	def names = new Properties()
+	file("src/mc1.21.11/nama.properties").withReader("UTF-8") { names.load(it) }
+	Map<String, String> rules = new TreeMap<>()
+	names.each { k, v -> rules.put(k.toString(), v.toString()) }
+	// yang terpanjang dulu, dan sekali jalan supaya hasil penggantian tidak diganti lagi
+	def search = java.util.regex.Pattern.compile(rules.keySet().sort { a, b -> b.length() <=> a.length() ?: a <=> b }
+			.collect { java.util.regex.Pattern.quote(it) }.join("|"))
+	["main", "e2e", "test"].each { set ->
+		def own = file("src/mc1.21.11/${set}")
+		def replaced = own.exists() ? fileTree(own).files.collect { own.toPath().relativize(it.toPath()).toString().replace(File.separator, "/") } : []
+		def copy = tasks.register("terjemahkan${set.capitalize()}", Sync) {
+			inputs.property "rules", rules.toString()
+			from("src/${set}/java") {
+				exclude replaced
+				filter { String line ->
+					search.matcher(line).replaceAll { java.util.regex.Matcher.quoteReplacement(rules.get(it.group())) }
+				}
+			}
+			from(own)
+			filteringCharset = "UTF-8"
+			into layout.buildDirectory.dir("sumber/${set}")
+		}
+		sourceSets.maybeCreate(set).java.srcDirs = [copy]
+	}
+}
+
 // [automake-e2e] kode uji di game sungguhan, tidak ikut ke jar
 sourceSets {
+	maybeCreate("e2e")
 	e2e {
 		compileClasspath += main.compileClasspath + main.output
 		runtimeClasspath += main.runtimeClasspath + main.output
@@ -61,11 +100,15 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${mcVersion}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${faVersion}"
+	if (isMc12111) {
+		mappings loom.officialMojangMappings()
+	}
+	def mod = isMc12111 ? "modImplementation" : "implementation"
+	add mod, "net.fabricmc:fabric-loader:${project.loader_version}"
+	add mod, "net.fabricmc.fabric-api:fabric-api:${faVersion}"
 
 	// Strictly optional compile-time integration for Mod Menu
-	compileOnly "maven.modrinth:modmenu:${mmVersion}"
+	add isMc12111 ? "modCompileOnly" : "compileOnly", "maven.modrinth:modmenu:${mmVersion}"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -78,20 +121,24 @@ test {
 processResources {
 	inputs.property "version", modVersion
 	inputs.property "minecraft_dep", mcDep
+	inputs.property "java_ver", javaVer
+	def extraMixins = isMc12111 ? '"KeyboardHandlerMixin", "ScreenForegroundMixin",' : ""
+	inputs.property "extra_mixins", extraMixins
 
-	filesMatching("fabric.mod.json") {
-		expand "version": modVersion, "minecraft_dep": mcDep
+	filesMatching(["fabric.mod.json", "*.mixins.json"]) {
+		expand "version": modVersion, "minecraft_dep": mcDep, "java_ver": javaVer, "extra_mixins": extraMixins
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = javaVer
+	it.options.compilerArgs += ['-Xmaxerrs', '2000']
 	it.options.encoding = "UTF-8"
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.toVersion(javaVer)
+	targetCompatibility = JavaVersion.toVersion(javaVer)
 }
 
 jar {
