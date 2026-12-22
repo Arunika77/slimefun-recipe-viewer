@@ -134,58 +134,60 @@ Click the `x` button next to the Tracked Chest indicator (`Stop tracking this ch
 
 ### 4. Genetic Chickengineering (GCE) Wiki
 
-#### Mendelian Genetics Guide Tab
-Explains the 6 base recessive alleles (`b`, `c`, `d`, `f`, `s`, `w`), homozygous vs carrier genotypes (`BB` / `Bb` / `bb`), mutation mechanics, and tier-by-tier breeding workflow.
+#### Guide
+Explains what the genes mean (`bb` on, `Bb` hidden, `BB` off), the six basic genes, how to breed from a wild chicken up to Tier 6 step by step, and how fast each chamber works.
 
-![GCE Genetics Guide](docs/screenshots/12-gce-wiki-guide.png)
+![GCE Wiki Guide](docs/screenshots/12-gce-wiki-guide.png)
 
-#### Chicken Family Tree (`Tree (64)`)
-Inspect any resource chicken across Tiers `T0–T6` (such as `Netherite Chicken`), complete with its target DNA string (`bbccddffssww`), production speed, optimal parent pairings, F1/F2 odds, and one-click `Set P1` / `Set P2` actions.
+#### Chickens
+Pick any of the 64 chickens to see what it makes, its genes, its speed and **How to get it**: every pair you can breed, and the chance to get a pure chick. Click a pair to open it in the Breeding tab.
 
-![GCE Genetics Tree](docs/screenshots/13-gce-wiki-tree.png)
+![GCE Chickens](docs/screenshots/13-gce-wiki-tree.png)
 
-#### Interactive Punnett Square Calculator (`Punnett`)
-Select `P1` and `P2` parents or toggle individual gene pills (`BB` / `Bb` / `bb`), flip F1 self-breeds (`Breed F1 x F1`), and inspect exact offspring `Total %` and `Pure %` probabilities.
+#### Breeding
+Choose two parents, click a gene to change it, and see every possible chick with its chance. **Breed the chicks** moves on to the next generation.
 
-![GCE Punnett Calculator](docs/screenshots/14-gce-wiki-punnett.png)
-
----
-
-### 5. Cultivation Breeding Wiki
-
-#### Primal Starter Plants & Cross-Breeding Guide
-Documents where every Tier 0 Primal Starter Plant drops (`Air`, `Darkness`, `Earth`, `Fire`, `Light`, `Power`, `Water`) alongside exact Crop Sticks cross-breeding and spread probabilities.
-
-![Cultivation Breeding Guide](docs/screenshots/15-cultivation-wiki-guide.png)
-
-#### Breeding Tree & Full T0→Target Step Chain (`Tree (89)`)
-Browse all `89` Cultivation plants across `T0–T8` to inspect growth rate, Cloche yield, direct parents (e.g., `Lapis + Wealth` for `Diamond`), and the complete multi-step `Chain T0->Target`.
-
-![Cultivation Breeding Tree](docs/screenshots/16-cultivation-wiki-tree.png)
-
-#### Interactive Cross & Propagation Simulator (`Breeder`)
-Test any `P1 × P2` pair while adjusting `Lv`, `Spd`, and `Str` (`1–10`) to simulate Crop Stick `Child %` vs `Spread %`, Cloche/Propagator `Prop %` odds, and failure rates.
-
-![Cultivation Breeder Simulator](docs/screenshots/17-cultivation-wiki-breeder.png)
+![GCE Breeding Calculator](docs/screenshots/14-gce-wiki-punnett.png)
 
 ---
 
-### 6. SlimeTinker Trait Builder & Wiki
+### 5. Cultivation Wiki
 
-#### Interactive Tool & Armor Trait Builder
-Mix and match `Head`, `Binder`, and `Rod` (or armor plates/gambesons/links) materials to preview combined SlimeTinker traits, smelting/crafting notes, and queue every required alloy/ingot directly into Multi Planner with **Plan All**.
+#### Guide
+Shows where to find the 7 starter plants, how to breed with Crop Sticks or machines, and what Level, Speed and Strength do.
 
-![SlimeTinker Trait Builder](docs/screenshots/18-slimetinker-builder.png)
+![Cultivation Wiki Guide](docs/screenshots/15-cultivation-wiki-guide.png)
 
-#### Searchable Effects Index (`Effects (145)`)
-Filter all `145` part effects by slot (`Head`, `Bind`, `Rod`, `Plate`, `Gamb`, `Link`) and search keywords (`smelt`, `3x3`, `haste`, `fortune`, `heal`, `exp`), then load any material directly into the builder or jump to its recipe.
+#### Plants
+Pick any of the 89 plants to see what it gives, its parents (for example `Lapis + Wealth` for `Diamond`), every breeding step from the starter plants, and what you can breed with it.
 
-![SlimeTinker Effects Browser](docs/screenshots/19-slimetinker-effects.png)
+![Cultivation Plants](docs/screenshots/16-cultivation-wiki-tree.png)
 
-#### Materials Reference (`Materials (57)`)
-Browse all `57` Core, DynaTech, Networks, and Modifier materials to inspect alloy formulas, smelt units (`nugget (1u)`, `ingot (9u)`, `block (81u)`), and every part's unlocked trait.
+#### Breeding
+Choose two parents, set their stats with `-` and `+`, and compare the chances for Crop Sticks and the Propagation machine.
 
-![SlimeTinker Materials Browser](docs/screenshots/20-slimetinker-materials.png)
+![Cultivation Breeding Calculator](docs/screenshots/17-cultivation-wiki-breeder.png)
+
+---
+
+### 6. SlimeTinker Wiki
+
+The **Guide** tab explains how to build Tinker's gear step by step and what each part costs.
+
+#### Builder
+Pick a part, pick the effect you want, and see what your tool or armor will do and how to get each material. **Send materials to Planner** adds them to the Craft Planner.
+
+![SlimeTinker Builder](docs/screenshots/18-slimetinker-builder.png)
+
+#### Effects
+Search all 145 effects by what they do (`smelt`, `3x3`, `haste`, `heal`, `exp`) or by part, then press **Use in Builder**.
+
+![SlimeTinker Effects](docs/screenshots/19-slimetinker-effects.png)
+
+#### Materials
+See how to get each of the 57 materials and what it does in every part. The **Modifiers** button lists all modifiers and their cost.
+
+![SlimeTinker Materials](docs/screenshots/20-slimetinker-materials.png)
 
 ---
 

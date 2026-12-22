@@ -25,9 +25,9 @@ DAFTAR = {
     "automake-tandai": (S + "26-automake-mark-button.png", None),
     "automake-tab": (S + "27-automake-screen.png", None),
     "automake-jalan": (S + "28-automake-crafting.png", None),
-    "ayam": (S + "13-gce-wiki-tree.png", (350, 160, 1492, 940)),
-    "tanaman": (S + "16-cultivation-wiki-tree.png", (350, 160, 1492, 940)),
-    "tinker": (S + "18-slimetinker-builder.png", (300, 150, 1542, 945)),
+    "ayam": (S + "13-gce-wiki-tree.png", (456, 186, 1416, 894)),
+    "tanaman": (S + "16-cultivation-wiki-tree.png", (456, 186, 1416, 894)),
+    "tinker": (S + "18-slimetinker-builder.png", (456, 186, 1416, 894)),
 }
 KE.mkdir(exist_ok=True)
 
