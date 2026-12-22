@@ -1,7 +1,5 @@
 package id.arunika.sfrecipes.ui;
 
-import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
-import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.CultivationBreeding;
 import id.arunika.sfrecipes.data.CultivationBreeding.BreedingChain;
 import id.arunika.sfrecipes.data.CultivationBreeding.BreedingRule;
@@ -13,1156 +11,488 @@ import id.arunika.sfrecipes.data.CultivationBreeding.PlantEntry;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
-import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
-import id.arunika.sfrecipes.ui.ViewerTheme.Palette;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
-import com.mojang.blaze3d.platform.InputConstants;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
-/**
- * Interactive Cultivation Breeding Wiki, 89-plant Genealogy Tree, and Crop Sticks / Propagation Simulator.
- */
-public final class CultivationBreedingWikiScreen extends Screen {
-    public enum WikiTab {
-        GUIDE("Guide"),
-        TREE("Tree (89)"),
-        BREEDER("Breeder");
+/** [wiki-cultivation] Wiki Cultivation: panduan, daftar tanaman beserta jalur dari tanaman awal, dan penghitung peluang. */
+public final class CultivationBreedingWikiScreen extends WikiScreen {
+    private static final int GUIDE = 0;
+    private static final int PLANTS = 1;
+    private static final int BREEDING = 2;
+    private static final int ROW = 20;
+    private static final int TALL_ROW = 26;
+    private static final String[] STATS = {"Level", "Speed", "Strength"};
+    private static final String[] STAT_HELP = {
+            "Grows faster. Drops double from level 5 and triple at level 10.",
+            "Grows faster when planted in the world.",
+            "Copies gain stats more often, and the Propagation machine works faster."
+    };
 
-        final String label;
-
-        WikiTab(String label) {
-            this.label = label;
-        }
-    }
-
-    private static final int STARTER_CARD_H = 22;
-    private static final int TREE_ROW_H = 19;
-    private static final int LINEAGE_ROW_H = 24;
-    private static final int LINEAGE_HDR_H = 13;
-    private static final int OUTCOME_ROW_H = 19;
-
-    private final Screen returnScreen;
-    private final RecipeIndex index;
-    private final SlimefunStackFactory stackFactory;
-    private final ViewerConfig config;
     private final CultivationBreeding breeding;
+    private int tierFilter = -1; // -1 = semua
+    private String selected = "CLT_PLANT_DIAMOND";
+    private String p1 = "CLT_PLANT_COAL";
+    private String p2 = "CLT_PLANT_EARTH";
+    private FloraStats s1 = new FloraStats(1, 1, 1);
+    private FloraStats s2 = new FloraStats(1, 1, 1);
+    private CrossResult cross;
+    private boolean reveal;
 
-    private ItemPanelsRenderer panels;
-    private WikiTab activeTab = WikiTab.GUIDE;
-    private int tierFilter = -1; // -1 = All, 0..maxTier
-    private String selectedPlantKey = "CLT_PLANT_DIAMOND";
-    private String p1Key = "CLT_PLANT_COAL";
-    private String p2Key = "CLT_PLANT_EARTH";
-    private FloraStats p1Stats = new FloraStats(1, 1, 1);
-    private FloraStats p2Stats = new FloraStats(1, 1, 1);
-    private CrossResult crossResult;
+    private final Scroll guide = new Scroll();
+    private final Scroll list = new Scroll();
+    private final Scroll detail = new Scroll();
+    private final Scroll result = new Scroll();
 
-    private int boxX;
-    private int boxY;
-    private int boxW;
-    private int boxH;
-    private int guideScroll = 0;
-    private int treeScroll = 0;
-    private int lineageScroll = 0;
-    private int breederScroll = 0;
-
-    public CultivationBreedingWikiScreen(
-            Screen returnScreen,
-            RecipeIndex index,
-            SlimefunStackFactory stackFactory,
-            String initialItemKey
-    ) {
-        super(Component.literal("Cultivation Breeding Wiki"));
-        this.returnScreen = returnScreen;
-        this.index = index;
-        this.stackFactory = stackFactory;
-        this.config = SlimefunRecipeViewerClient.CONFIG;
+    public CultivationBreedingWikiScreen(Screen returnScreen, RecipeIndex index, SlimefunStackFactory stackFactory, String initialItemKey) {
+        super("Cultivation Wiki", returnScreen, index, stackFactory);
         this.breeding = CultivationBreeding.fromIndex(index);
-
         PlantEntry initial = breeding.byKey(initialItemKey);
         if (initial != null) {
-            this.activeTab = WikiTab.TREE;
-            this.selectedPlantKey = initial.itemKey();
-            List<BreedingRule> incoming = breeding.rulesForChild(initial.itemKey());
-            if (!incoming.isEmpty()) {
-                this.p1Key = incoming.get(0).parent1Key();
-                this.p2Key = incoming.get(0).parent2Key();
-            } else {
-                this.p1Key = initial.itemKey();
-                this.p2Key = initial.itemKey();
-            }
-        } else if (breeding.byKey(this.selectedPlantKey) == null && !breeding.allPlants().isEmpty()) {
-            this.selectedPlantKey = breeding.allPlants().get(0).itemKey();
+            tab = PLANTS;
+            select(initial.itemKey());
+            List<BreedingRule> from = breeding.rulesForChild(initial.itemKey());
+            p1 = from.isEmpty() ? initial.itemKey() : from.get(0).parent1Key();
+            p2 = from.isEmpty() ? initial.itemKey() : from.get(0).parent2Key();
+        } else if (breeding.byKey(selected) == null && !breeding.allPlants().isEmpty()) {
+            selected = breeding.allPlants().get(0).itemKey();
         }
-        recomputeCross();
+        cross();
     }
 
     @Override
-    protected void init() {
-        this.panels = new ItemPanelsRenderer(this.minecraft, index, stackFactory, this.font);
-        this.addWidget(this.panels.getSearchBox());
-        this.boxW = Math.min(390, Math.max(296, this.width - 24));
-        this.boxH = Math.min(258, Math.max(198, this.height - 24));
-        this.boxX = (this.width - this.boxW) / 2;
-        this.boxY = (this.height - this.boxH) / 2;
-        clampScrolls();
-    }
-
-    private void recomputeCross() {
-        this.crossResult = breeding.simulateCross(p1Key, p2Key, p1Stats, p2Stats);
-        this.breederScroll = 0;
-    }
-
-    private int starterRows() {
-        int count = breeding.plantsByTier(0).size();
-        return Math.max(1, (count + 1) / 2);
-    }
-
-    private int computeGuideContentHeight() {
-        Rect body = bodyRect();
-        int w = body.w() - 12;
-        int y = 4;
-        y += 14 + starterRows() * STARTER_CARD_H + 8;
-        y += 14 + countWrappedLines(List.of(
-                "Place 2 mature plants with 1 air block between them, and double Crop Sticks.",
-                "Roll per pair: 5% Child plant (Lv 1/1/1) | 5% Spread Mother | 90% Nothing.",
-                "Shared-parent combos (e.g. Coal + Earth) shuffle evenly (~4.75% per child).",
-                "Identical plants ALWAYS spread a copy (95% or 100%) and roll stat mutations!"
-        ), w) + 6;
-        y += 14 + countWrappedLines(List.of(
-                "Propagation (750 J/t, 1 Genetic Nectar): 25% Child / 75% Parent copy (averages stats).",
-                "Propagation speed scales by avg Strength: 180s at Str 1 down to 30s at Str 10.",
-                "Note: Propagation does not unlock Plant Codex entries (use Crop Sticks or Record).",
-                "Genetic Recombinator (500 J/t, 15s): mutates 1-3 random stats by +1..+3 up to 10."
-        ), w) + 6;
-        y += 14 + countWrappedLines(List.of(
-                "Level (1-10): multiplies growth rate (base * Lv) & drop count (2x Lv5+, 3x Lv10).",
-                "Strength (1-10): Crop Sticks mutation chance = 10% + avgStr * 10% (100% at Str 9+).",
-                "Garden Cloche (100 J/harvest) & Compressed Cloches (x8-x64): auto-harvest at Lv rate."
-        ), w) + 6;
-        return y;
-    }
-
-    private int countWrappedLines(List<String> lines, int maxWidth) {
-        int h = 0;
-        int w = Math.max(80, maxWidth);
-        for (String line : lines) {
-            List<FormattedCharSequence> wrapped = this.font.split(Component.literal(line), w);
-            h += Math.max(1, wrapped.size()) * 11 + 2;
-        }
-        return h;
-    }
-
-    private int computeLineageContentHeight(PlantEntry sel) {
-        if (sel == null) {
-            return 0;
-        }
-        int y = 4;
-        List<BreedingRule> parents = breeding.rulesForChild(sel.itemKey());
-        y += LINEAGE_HDR_H;
-        y += parents.isEmpty() ? LINEAGE_ROW_H + 6 : parents.size() * LINEAGE_ROW_H + 4;
-
-        BreedingChain chain = breeding.breedingChainFor(sel.itemKey());
-        if (chain != null && !chain.steps().isEmpty()) {
-            y += LINEAGE_HDR_H + chain.steps().size() * LINEAGE_ROW_H + 4;
-        }
-
-        List<BreedingRule> children = breeding.rulesUsingParent(sel.itemKey());
-        if (!children.isEmpty()) {
-            y += LINEAGE_HDR_H + children.size() * LINEAGE_ROW_H + 4;
-        }
-        return y;
-    }
-
-    private void clampScrolls() {
-        Rect body = bodyRect();
-        int maxGuide = Math.max(0, computeGuideContentHeight() - body.h());
-        guideScroll = Math.max(0, Math.min(guideScroll, maxGuide));
-
-        Rect treeList = treeListRect();
-        int treeTotal = breeding.plantsByTier(tierFilter).size() * TREE_ROW_H + 4;
-        treeScroll = Math.max(0, Math.min(treeScroll, Math.max(0, treeTotal - treeList.h())));
-
-        Rect linArea = treeLineageRect();
-        int linTotal = computeLineageContentHeight(breeding.byKey(selectedPlantKey));
-        lineageScroll = Math.max(0, Math.min(lineageScroll, Math.max(0, linTotal - linArea.h())));
-
-        Rect resList = breederResultListRect();
-        int resCount = crossResult != null ? crossResult.outcomes().size() : 0;
-        int resTotal = resCount * OUTCOME_ROW_H + 20;
-        breederScroll = Math.max(0, Math.min(breederScroll, Math.max(0, resTotal - resList.h())));
+    protected String iconKey() {
+        return "CLT_PLANT_DARKNESS";
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tickDelta) {
-        super.extractRenderState(g, mouseX, mouseY, tickDelta);
-        Palette p = panels.resolvePalette();
+    protected String[] tabs() {
+        return new String[]{"Guide", "Plants", "Breeding"};
+    }
 
-        g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
-        panels.render(g, this.font, this.width, this.height, boxX, boxX + boxW, mouseX, mouseY, tickDelta);
-
-        Rect box = new Rect(boxX, boxY, boxW, boxH);
-        Rect hdr = new Rect(boxX + 4, boxY + 4, boxW - 8, 19);
-        ItemPanelsRenderer.drawPanelBox(g, p, box, hdr);
-
-        Rect backBtn = backBtnRect();
-        Rect closeBtn = closeBtnRect();
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, backBtn, "<-", mouseX, mouseY);
-        ItemPanelsRenderer.drawSmallButton(g, this.font, p, closeBtn, "x", mouseX, mouseY);
-
-        ItemStack cltIcon = stackFactory.getStackForSlimefun("CLT_PLANT_DARKNESS", 1);
-        g.fakeItem(cltIcon, boxX + 25, boxY + 5);
-        g.text(this.font, "Cultivation Breeding Wiki", boxX + 44, boxY + 9, p.accentText(), p.textShadow());
-
-        WikiTab[] tabVals = WikiTab.values();
-        for (int i = 0; i < tabVals.length; i++) {
-            WikiTab wt = tabVals[i];
-            Rect tr = modeTabRect(i);
-            boolean active = activeTab == wt;
-            boolean hov = tr.contains(mouseX, mouseY);
-            MinecraftGuiDraw.drawModeTab(g, this.font, p, tr, wt.label, active, hov);
-        }
-
-        switch (activeTab) {
-            case GUIDE -> renderGuideTab(g, p, mouseX, mouseY);
-            case TREE -> renderTreeTab(g, p, mouseX, mouseY);
-            case BREEDER -> renderBreederTab(g, p, mouseX, mouseY);
-        }
-
-        String hint = switch (activeTab) {
-            case GUIDE -> "Scroll: Read Wiki  |  Click any Tier 0 Primal Plant to view its Tree";
-            case TREE -> "Click Plant: Inspect  |  Click Direct Parents -> Load into Breeder";
-            case BREEDER -> "Stats L/R Click: +1/-1  |  Right JEI Plant: L=P1, R=P2";
+    @Override
+    protected String hint() {
+        return switch (tab) {
+            case GUIDE -> "Scroll to read. Click any item to see its recipe.";
+            case PLANTS -> "Pick a plant on the left to see how to get it.";
+            default -> "Use - and + to set the stats. The side list picks a parent.";
         };
-        g.text(this.font, this.font.plainSubstrByWidth(hint, boxW - 14),
-                boxX + 7, boxY + boxH - 12, p.hintColor(), p.textShadow());
+    }
 
-        String panelHov = panels.getHoveredKey(mouseX, mouseY);
-        if (panelHov != null) {
-            ItemStack st = panelHov.startsWith("minecraft:")
-                    ? stackFactory.getStackForVanilla(panelHov, 1)
-                    : stackFactory.getStackForSlimefun(panelHov, 1);
-            panels.renderItemTooltip(g, this.font, st, panelHov, mouseX, mouseY);
-        } else if (backBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.back")), mouseX, mouseY);
-        } else if (closeBtn.contains(mouseX, mouseY)) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.viewer.close")), mouseX, mouseY);
+    @Override
+    protected void drawTab() {
+        switch (tab) {
+            case GUIDE -> drawGuide();
+            case PLANTS -> drawPlants();
+            default -> drawBreeding();
         }
     }
 
-    private void renderGuideTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
-        Rect body = bodyRect();
-        MinecraftGuiDraw.drawInsetPanel(g, p, body, p.headerBg(), p.panelBorder());
-
-        g.enableScissor(body.x() + 1, body.y() + 1, body.x() + body.w() - 1, body.y() + body.h() - 1);
-        int curY = body.y() + 5 - guideScroll;
-        int innerX = body.x() + 6;
-        int innerW = body.w() - 12;
-
-        g.text(this.font, "1. Primal Starter Plants (Tier 0 World Drops)", innerX, curY, p.accentText(), p.textShadow());
-        curY += 14;
-
-        List<PlantEntry> starters = breeding.plantsByTier(0);
-        PlantEntry hoveredStarter = null;
-        int cardW = (innerW - 6) / 2;
-        for (int i = 0; i < starters.size(); i++) {
-            int col = i % 2;
-            int row = i / 2;
-            Rect cr = new Rect(innerX + col * (cardW + 6), curY + row * STARTER_CARD_H, cardW, STARTER_CARD_H - 2);
-            PlantEntry pe = starters.get(i);
-            boolean hov = body.contains(mouseX, mouseY) && cr.contains(mouseX, mouseY);
-            if (hov) {
-                hoveredStarter = pe;
-            }
-            MinecraftGuiDraw.drawCard(g, p, cr, hov ? p.slotHoverBg() : p.slotBg(),
-                    hov ? p.selectedBorder() : p.slotBorder(), hov);
-            g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), cr.x() + 2, cr.y() + 2);
-            String lbl = pe.shortName() + " - " + (pe.obtainSummary().isEmpty() ? "World" : pe.obtainSummary());
-            g.text(this.font, this.font.plainSubstrByWidth(lbl, cr.w() - 24),
-                    cr.x() + 21, cr.y() + 6, p.accentText(), p.textShadow());
-        }
-        curY += starterRows() * STARTER_CARD_H + 8;
-
-        g.text(this.font, "2. In-World Cross-Breeding (Crop Sticks)", innerX, curY, p.accentText(), p.textShadow());
-        curY += 14;
-        curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
-                "Place 2 mature plants with 1 air block between them, and double Crop Sticks.",
-                "Roll per pair: 5% Child plant (Lv 1/1/1) | 5% Spread Mother | 90% Nothing.",
-                "Shared-parent combos (e.g. Coal + Earth) shuffle evenly (~4.75% per child).",
-                "Identical plants ALWAYS spread a copy (95% or 100%) and roll stat mutations!"
-        ), p);
-        curY += 6;
-
-        g.text(this.font, "3. Machines: Propagation & Genetic Recombinator", innerX, curY, p.accentText(), p.textShadow());
-        curY += 14;
-        curY = drawWrappedBullets(g, innerX, curY, innerW, List.of(
-                "Propagation (750 J/t, 1 Genetic Nectar): 25% Child / 75% Parent copy (averages stats).",
-                "Propagation speed scales by avg Strength: 180s at Str 1 down to 30s at Str 10.",
-                "Note: Propagation does not unlock Plant Codex entries (use Crop Sticks or Record).",
-                "Genetic Recombinator (500 J/t, 15s): mutates 1-3 random stats by +1..+3 up to 10."
-        ), p);
-        curY += 6;
-
-        g.text(this.font, "4. Plant Stats (1-10) & Garden Cloches", innerX, curY, p.accentText(), p.textShadow());
-        curY += 14;
-        drawWrappedBullets(g, innerX, curY, innerW, List.of(
-                "Level (1-10): multiplies growth rate (base * Lv) & drop count (2x Lv5+, 3x Lv10).",
-                "Strength (1-10): Crop Sticks mutation chance = 10% + avgStr * 10% (100% at Str 9+).",
-                "Garden Cloche (100 J/harvest) & Compressed Cloches (x8-x64): auto-harvest at Lv rate."
-        ), p);
-
-        g.disableScissor();
-
-        if (hoveredStarter != null) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(hoveredStarter.displayName()).withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Obtain: " + hoveredStarter.obtainSummary()).withStyle(ChatFormatting.GREEN),
-                    Component.literal("Click to open in Tree (89)").withStyle(ChatFormatting.BLUE)
-            ), mouseX, mouseY);
-        }
+    @Override
+    protected void filterChanged() {
+        list.pos = 0;
     }
 
-    private int drawWrappedBullets(GuiGraphicsExtractor g, int x, int startY, int maxW, List<String> lines, Palette p) {
-        int y = startY;
-        for (String line : lines) {
-            List<FormattedCharSequence> wrapped = this.font.split(Component.literal(line), Math.max(80, maxW));
-            for (FormattedCharSequence seq : wrapped) {
-                g.text(this.font, seq, x, y, p.textPrimary(), p.textShadow());
-                y += 11;
-            }
-            y += 2;
-        }
-        return y;
-    }
-
-    private void renderTreeTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
-        int pillCount = 2 + breeding.maxTier(); // All + T0..Tmax
-        for (int idx = 0; idx < pillCount; idx++) {
-            int filterVal = idx == 0 ? -1 : idx - 1;
-            Rect pr = tierFilterRect(idx, pillCount);
-            boolean active = tierFilter == filterVal;
-            boolean hov = pr.contains(mouseX, mouseY);
-            String lbl = filterVal < 0 ? "All" : "T" + filterVal;
-            MinecraftGuiDraw.drawPill(g, this.font, p, pr, lbl, active, hov,
-                    active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()),
-                    active ? p.selectedBorder() : p.panelBorder(),
-                    active ? p.accentText() : p.textPrimary());
-        }
-
-        // Left: Plant list
-        Rect listArea = treeListRect();
-        MinecraftGuiDraw.drawInsetPanel(g, p, listArea, p.headerBg(), p.panelBorder());
-
-        List<PlantEntry> list = breeding.plantsByTier(tierFilter);
-        PlantEntry hoveredEntry = null;
-        g.enableScissor(listArea.x() + 1, listArea.y() + 1, listArea.x() + listArea.w() - 1, listArea.y() + listArea.h() - 1);
-        for (int i = 0; i < list.size(); i++) {
-            int ry = listArea.y() + 2 + i * TREE_ROW_H - treeScroll;
-            if (ry + TREE_ROW_H < listArea.y() || ry > listArea.y() + listArea.h()) {
-                continue;
-            }
-            PlantEntry pe = list.get(i);
-            Rect rowRect = new Rect(listArea.x() + 2, ry, listArea.w() - 4, TREE_ROW_H - 1);
-            boolean sel = pe.itemKey().equals(selectedPlantKey);
-            boolean hov = listArea.contains(mouseX, mouseY) && rowRect.contains(mouseX, mouseY);
-            if (hov) {
-                hoveredEntry = pe;
-            }
-            MinecraftGuiDraw.drawCard(g, p, rowRect,
-                    sel ? p.selectedBg() : (hov ? p.slotHoverBg() : p.slotBg()),
-                    sel ? p.selectedBorder() : p.slotHoverBorder(), sel || hov);
-
-            g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), rowRect.x() + 2, rowRect.y() + 1);
-            String badge = "T" + pe.tier();
-            int badgeW = this.font.width(badge);
-            g.text(this.font, badge, rowRect.x() + rowRect.w() - badgeW - 3, rowRect.y() + 5,
-                    pe.tier() >= 7 ? p.accentText() : p.textMuted(), p.textShadow());
-
-            int maxNameW = Math.max(24, rowRect.w() - badgeW - 26);
-            g.text(this.font, this.font.plainSubstrByWidth(pe.shortName(), maxNameW),
-                    rowRect.x() + 20, rowRect.y() + 5, sel ? p.accentText() : p.textPrimary(), p.textShadow());
-        }
-        g.disableScissor();
-
-        // Right top: Selected Plant Inspector
-        Rect insp = treeInspectorRect();
-        MinecraftGuiDraw.drawInsetPanel(g, p, insp, p.headerBg(), p.panelBorder());
-
-        PlantEntry sel = breeding.byKey(selectedPlantKey);
-        if (sel != null) {
-            g.fakeItem(stackFactory.getStackForSlimefun(sel.itemKey(), 1), insp.x() + 4, insp.y() + 4);
-            String title = sel.shortName() + " (Tier " + sel.tier() + ")";
-            g.text(this.font, this.font.plainSubstrByWidth(title, insp.w() - 26),
-                    insp.x() + 23, insp.y() + 5, p.accentText(), p.textShadow());
-            String rateLine = "Growth: " + CultivationBreeding.formatPercent(sel.growthRate())
-                    + (sel.tier() == 0 ? " | Primal Starter" : (sel.primal() ? " | Breeding Only" : ""));
-            g.text(this.font, this.font.plainSubstrByWidth(rateLine, insp.w() - 26),
-                    insp.x() + 23, insp.y() + 15, p.infoText(), p.textShadow());
-            String harvLine = "Harvests: " + sel.harvestSummary();
-            g.text(this.font, this.font.plainSubstrByWidth(harvLine, insp.w() - 10),
-                    insp.x() + 5, insp.y() + 27, p.textPrimary(), p.textShadow());
-            if (!sel.drops().isEmpty()) {
-                int lv10 = CultivationBreeding.dropAmount(10, sel.drops().get(0).defaultCount());
-                String clocheInfo = "Lv10: x" + lv10 + " (" + CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(sel.growthRate(), 10)) + "/t Cloche)";
-                g.text(this.font, this.font.plainSubstrByWidth(clocheInfo, insp.w() - 10),
-                        insp.x() + 5, insp.y() + 37, p.textMuted(), p.textShadow());
-            } else if (!sel.obtainSummary().isEmpty()) {
-                g.text(this.font, this.font.plainSubstrByWidth("Drop: " + sel.obtainSummary(), insp.w() - 10),
-                        insp.x() + 5, insp.y() + 37, p.okColor(), p.textShadow());
-            }
-
-            drawBtn(g, p, treeRecipesBtnRect(), "Recipes", mouseX, mouseY, p.textPrimary());
-            drawBtn(g, p, treeSetP1BtnRect(), "Set P1", mouseX, mouseY, p.infoText());
-            drawBtn(g, p, treeSetP2BtnRect(), "Set P2", mouseX, mouseY, p.accentText());
-        }
-
-        // Right bottom: Lineage & Breeding Chain
-        Rect linArea = treeLineageRect();
-        MinecraftGuiDraw.drawInsetPanel(g, p, linArea, p.panelBg(), p.panelBorder());
-
-        BreedingRule hoveredRule = null;
-        PlantEntry hoveredStepPlant = null;
-        String hoveredHint = null;
-        if (sel != null) {
-            g.enableScissor(linArea.x() + 1, linArea.y() + 1, linArea.x() + linArea.w() - 1, linArea.y() + linArea.h() - 1);
-            int curY = linArea.y() + 4 - lineageScroll;
-            int innerX = linArea.x() + 4;
-            int innerW = linArea.w() - 8;
-
-            List<BreedingRule> parents = breeding.rulesForChild(sel.itemKey());
-            g.text(this.font, parents.isEmpty() ? "Primal Source:" : "Direct Parents (Click -> Breeder):",
-                    innerX, curY, p.infoText(), p.textShadow());
-            curY += LINEAGE_HDR_H;
-
-            if (parents.isEmpty()) {
-                Rect r = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
-                MinecraftGuiDraw.drawCard(g, p, r, p.slotBg(), p.slotBorder(), false);
-                g.text(this.font, this.font.plainSubstrByWidth(sel.obtainSummary(), r.w() - 8),
-                        r.x() + 4, r.y() + 7, p.okColor(), p.textShadow());
-                curY += LINEAGE_ROW_H + 4;
-            } else {
-                for (BreedingRule bp : parents) {
-                    Rect pr = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
-                    if (pr.y() + pr.h() >= linArea.y() && pr.y() <= linArea.y() + linArea.h()) {
-                        boolean hov = linArea.contains(mouseX, mouseY) && pr.contains(mouseX, mouseY);
-                        if (hov) {
-                            hoveredRule = bp;
-                            hoveredHint = "Click to load parents into Breeder";
-                        }
-                        MinecraftGuiDraw.drawCard(g, p, pr, hov ? p.slotHoverBg() : p.slotBg(),
-                                hov ? p.selectedBorder() : p.slotBorder(), hov);
-                        g.fakeItem(stackFactory.getStackForSlimefun(bp.parent1Key(), 1), pr.x() + 2, pr.y() + 3);
-                        g.text(this.font, "+", pr.x() + 19, pr.y() + 7, p.textMuted(), p.textShadow());
-                        g.fakeItem(stackFactory.getStackForSlimefun(bp.parent2Key(), 1), pr.x() + 26, pr.y() + 3);
-                        PlantEntry ep1 = breeding.byKey(bp.parent1Key());
-                        PlantEntry ep2 = breeding.byKey(bp.parent2Key());
-                        String label = (ep1 != null ? ep1.shortName() : bp.parent1Key()) + " + "
-                                + (ep2 != null ? ep2.shortName() : bp.parent2Key());
-                        g.text(this.font, this.font.plainSubstrByWidth(label, Math.max(24, pr.w() - 48)),
-                                pr.x() + 45, pr.y() + 7, p.accentText(), p.textShadow());
-                    }
-                    curY += LINEAGE_ROW_H;
-                }
-                curY += 4;
-            }
-
-            BreedingChain chain = breeding.breedingChainFor(sel.itemKey());
-            if (chain != null && !chain.steps().isEmpty()) {
-                g.text(this.font, "Chain T0->Target (" + chain.requiredStarters().size() + " starters, "
-                        + chain.steps().size() + " steps):", innerX, curY, p.infoText(), p.textShadow());
-                curY += LINEAGE_HDR_H;
-                for (int i = 0; i < chain.steps().size(); i++) {
-                    ChainStep cs = chain.steps().get(i);
-                    Rect sr = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
-                    if (sr.y() + sr.h() >= linArea.y() && sr.y() <= linArea.y() + linArea.h()) {
-                        boolean hov = linArea.contains(mouseX, mouseY) && sr.contains(mouseX, mouseY);
-                        if (hov) {
-                            hoveredRule = cs.rule();
-                            hoveredStepPlant = cs.child();
-                            hoveredHint = "Left-Click: Select plant | Right-Click: Cross in Breeder";
-                        }
-                        MinecraftGuiDraw.drawCard(g, p, sr, hov ? p.slotHoverBg() : p.slotBg(),
-                                hov ? p.selectedBorder() : p.slotBorder(), hov);
-                        g.fakeItem(stackFactory.getStackForSlimefun(cs.child().itemKey(), 1), sr.x() + 2, sr.y() + 3);
-                        String txt = (i + 1) + ". " + cs.parent1().shortName() + " + " + cs.parent2().shortName() + " -> " + cs.child().shortName();
-                        g.text(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, sr.w() - 24)),
-                                sr.x() + 21, sr.y() + 7, p.textPrimary(), p.textShadow());
-                    }
-                    curY += LINEAGE_ROW_H;
-                }
-                curY += 4;
-            }
-
-            List<BreedingRule> children = breeding.rulesUsingParent(sel.itemKey());
-            if (!children.isEmpty()) {
-                g.text(this.font, "Used To Breed (" + children.size() + " children):", innerX, curY, p.infoText(), p.textShadow());
-                curY += LINEAGE_HDR_H;
-                for (BreedingRule cr : children) {
-                    Rect rr = new Rect(innerX, curY, innerW, LINEAGE_ROW_H - 2);
-                    PlantEntry child = breeding.byKey(cr.childKey());
-                    PlantEntry mate = breeding.byKey(cr.otherParent(sel.itemKey()));
-                    if (rr.y() + rr.h() >= linArea.y() && rr.y() <= linArea.y() + linArea.h() && child != null) {
-                        boolean hov = linArea.contains(mouseX, mouseY) && rr.contains(mouseX, mouseY);
-                        if (hov) {
-                            hoveredRule = cr;
-                            hoveredStepPlant = child;
-                            hoveredHint = "Left-Click: Inspect " + child.shortName() + " | Right-Click: Cross in Breeder";
-                        }
-                        MinecraftGuiDraw.drawCard(g, p, rr, hov ? p.slotHoverBg() : p.slotBg(),
-                                hov ? p.selectedBorder() : p.slotBorder(), hov);
-                        g.fakeItem(stackFactory.getStackForSlimefun(child.itemKey(), 1), rr.x() + 2, rr.y() + 3);
-                        String txt = "+ " + (mate != null ? mate.shortName() : cr.otherParent(sel.itemKey()))
-                                + " -> " + child.shortName() + " (T" + child.tier() + ")";
-                        g.text(this.font, this.font.plainSubstrByWidth(txt, Math.max(24, rr.w() - 24)),
-                                rr.x() + 21, rr.y() + 7, p.okColor(), p.textShadow());
-                    }
-                    curY += LINEAGE_ROW_H;
-                }
-            }
-            g.disableScissor();
-        }
-
-        if (hoveredEntry != null) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(hoveredEntry.displayName()).withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Tier " + hoveredEntry.tier() + " | Growth " + CultivationBreeding.formatPercent(hoveredEntry.growthRate())).withStyle(ChatFormatting.AQUA),
-                    Component.literal((hoveredEntry.tier() == 0 && !hoveredEntry.obtainSummary().isEmpty())
-                            ? ("Obtain: " + hoveredEntry.obtainSummary())
-                            : ("Harvests: " + hoveredEntry.harvestSummary())).withStyle(ChatFormatting.WHITE)
-            ), mouseX, mouseY);
-        } else if (hoveredRule != null) {
-            PlantEntry ep1 = breeding.byKey(hoveredRule.parent1Key());
-            PlantEntry ep2 = breeding.byKey(hoveredRule.parent2Key());
-            PlantEntry ec = hoveredStepPlant != null ? hoveredStepPlant : breeding.byKey(hoveredRule.childKey());
-            String title = (ep1 != null ? ep1.shortName() : hoveredRule.parent1Key()) + " + "
-                    + (ep2 != null ? ep2.shortName() : hoveredRule.parent2Key()) + " -> "
-                    + (ec != null ? ec.shortName() : hoveredRule.childKey());
-            g.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(title).withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Crop Sticks: " + CultivationBreeding.formatPercent(hoveredRule.breedChance())
-                            + " | Propagation: 25%").withStyle(ChatFormatting.GREEN),
-                    Component.literal(hoveredHint != null ? hoveredHint : "").withStyle(ChatFormatting.BLUE)
-            ), mouseX, mouseY);
-        }
-    }
-
-    private void renderBreederTab(GuiGraphicsExtractor g, Palette p, int mouseX, int mouseY) {
-        int hoveredStatRow = -1;
-        int hoveredStatCol = -1;
-        for (int row = 0; row < 2; row++) {
-            Rect pr = parentBoxRect(row);
-            String pk = row == 0 ? p1Key : p2Key;
-            FloraStats st = row == 0 ? p1Stats : p2Stats;
-            PlantEntry pe = breeding.byKey(pk);
-
-            MinecraftGuiDraw.drawInsetPanel(g, p, pr, p.headerBg(), p.panelBorder());
-
-            g.text(this.font, row == 0 ? "P1:" : "P2:", pr.x() + 5, pr.y() + 5, row == 0 ? p.infoText() : p.accentText(), p.textShadow());
-            if (pe != null) {
-                g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), pr.x() + 22, pr.y() + 1);
-                String lbl = pe.shortName() + " (T" + pe.tier() + ")";
-                g.text(this.font, this.font.plainSubstrByWidth(lbl, pr.w() - 95),
-                        pr.x() + 41, pr.y() + 5, p.textPrimary(), p.textShadow());
-            }
-            drawBtn(g, p, parentResetStatsBtnRect(row), "1/1", mouseX, mouseY, p.textMuted());
-            drawBtn(g, p, parentMaxStatsBtnRect(row), "10", mouseX, mouseY, p.accentText());
-
-            String[] statNames = {"Lv ", "Spd ", "Str "};
-            int[] vals = {st.level(), st.speed(), st.strength()};
-            for (int si = 0; si < 3; si++) {
-                Rect pill = statPillRect(row, si);
-                boolean hov = pill.contains(mouseX, mouseY);
-                if (hov) {
-                    hoveredStatRow = row;
-                    hoveredStatCol = si;
-                }
-                boolean maxed = vals[si] >= 10;
-                int fg = maxed ? p.accentText() : (vals[si] >= 5 ? p.okColor() : p.infoText());
-                MinecraftGuiDraw.drawPill(g, this.font, p, pill, statNames[si] + vals[si] + "/10",
-                        maxed, hov, hov ? p.slotHoverBg() : (maxed ? p.selectedBg() : p.slotBg()),
-                        hov ? p.selectedBorder() : fg, fg);
-            }
-        }
-
-        drawBtn(g, p, swapBtnRect(), "Swap", mouseX, mouseY, p.textPrimary());
-        drawBtn(g, p, cloneBtnRect(), "Clone P1", mouseX, mouseY, p.okColor());
-        drawBtn(g, p, maxBothBtnRect(), "Max 10", mouseX, mouseY, p.accentText());
-
-        if (crossResult != null) {
-            String summary = "Avg " + crossResult.averagedStats().compact()
-                    + " | Mut " + CultivationBreeding.formatPercent(crossResult.cropSticksMutateChance())
-                    + " | Prop " + CultivationBreeding.formatSeconds(crossResult.propagationSeconds());
-            int sumX = maxBothBtnRect().x() + maxBothBtnRect().w() + 6;
-            g.text(this.font, this.font.plainSubstrByWidth(summary, Math.max(40, boxX + boxW - 8 - sumX)),
-                    sumX, swapBtnRect().y() + 4, p.infoText(), p.textShadow());
-        }
-
-        Rect resArea = breederResultListRect();
-        MinecraftGuiDraw.drawInsetPanel(g, p, resArea, p.headerBg(), p.panelBorder());
-
-        int hdrY = breederTableHdrY();
-        int outCount = crossResult != null ? crossResult.outcomes().size() : 0;
-        g.text(this.font, "Outcomes (" + outCount + ")", resArea.x() + 4, hdrY, p.accentText(), p.textShadow());
-        int propColX = resArea.x() + resArea.w() - 42;
-        int cropColX = propColX - 46;
-        g.text(this.font, "Crop %", cropColX, hdrY, p.textMuted(), p.textShadow());
-        g.text(this.font, "Prop %", propColX, hdrY, p.textMuted(), p.textShadow());
-
-        OffspringOutcome hoveredOutcome = null;
-        g.enableScissor(resArea.x() + 1, resArea.y() + 1, resArea.x() + resArea.w() - 1, resArea.y() + resArea.h() - 1);
-        if (crossResult == null || !crossResult.compatible()) {
-            drawWrappedBullets(g, resArea.x() + 6, resArea.y() + 8, resArea.w() - 12, List.of(
-                    "Incompatible parents! No breeding pair exists for these two plants.",
-                    "Click [Clone P1] to cross identical plants (100% spread + stat mutation),",
-                    "or pick a valid pair from the Tree (89) tab."
-            ), p);
+    @Override
+    protected void panelItemClicked(String key, boolean rightClick) {
+        PlantEntry pe = breeding.byKey(key);
+        if (pe == null) {
+            openRecipe(key, rightClick);
+        } else if (tab == BREEDING) {
+            setParent(rightClick ? 2 : 1, pe.itemKey());
         } else {
-            List<OffspringOutcome> list = crossResult.outcomes();
-            for (int i = 0; i < list.size(); i++) {
-                int ry = resArea.y() + 2 + i * OUTCOME_ROW_H - breederScroll;
-                if (ry + OUTCOME_ROW_H < resArea.y() || ry > resArea.y() + resArea.h()) {
-                    continue;
-                }
-                OffspringOutcome oc = list.get(i);
-                Rect row = new Rect(resArea.x() + 2, ry, resArea.w() - 4, OUTCOME_ROW_H - 1);
-                boolean hov = resArea.contains(mouseX, mouseY) && row.contains(mouseX, mouseY);
-                if (hov) {
-                    hoveredOutcome = oc;
-                }
-                MinecraftGuiDraw.drawCard(g, p, row, hov ? p.slotHoverBg() : p.slotBg(), p.slotHoverBorder(), hov);
-                PlantEntry pe = oc.plant();
-                g.fakeItem(stackFactory.getStackForSlimefun(pe.itemKey(), 1), row.x() + 2, row.y() + 1);
-                String role = oc.isChild() ? "CHILD " : (oc.mutatesStats() ? "SPREAD " : "COPY ");
-                String nameStr = role + pe.shortName() + " (T" + pe.tier() + ")";
-                int maxNameW = Math.max(30, cropColX - (row.x() + 22));
-                g.text(this.font, this.font.plainSubstrByWidth(nameStr, maxNameW),
-                        row.x() + 21, row.y() + 5, oc.isChild() ? p.accentText() : p.textPrimary(), p.textShadow());
-
-                String cropStr = oc.cropSticksChance() > 1e-12 ? CultivationBreeding.formatPercent(oc.cropSticksChance()) : "-";
-                String propStr = oc.propagationChance() > 1e-12 ? CultivationBreeding.formatPercent(oc.propagationChance()) : "-";
-                g.text(this.font, cropStr, cropColX, row.y() + 5,
-                        oc.cropSticksChance() > 1e-12 ? p.okColor() : p.textMuted(), p.textShadow());
-                g.text(this.font, propStr, propColX, row.y() + 5,
-                        oc.propagationChance() > 1e-12 ? p.infoText() : p.textMuted(), p.textShadow());
-            }
-            if (crossResult.cropSticksNoSpawnChance() > 1e-12) {
-                int fy = resArea.y() + 4 + list.size() * OUTCOME_ROW_H - breederScroll;
-                if (fy + 12 >= resArea.y() && fy <= resArea.y() + resArea.h()) {
-                    g.text(this.font, "Crop Sticks Fail / No Spawn: "
-                                    + CultivationBreeding.formatPercent(crossResult.cropSticksNoSpawnChance()),
-                            resArea.x() + 6, fy, p.dangerText(), p.textShadow());
-                }
-            }
-        }
-        g.disableScissor();
-
-        if (hoveredStatRow >= 0) {
-            String[] statDesc = {
-                    "Level: scales growth rate (base * Lv) & drop multiplier (2x Lv5+, 3x Lv10)",
-                    "Speed: affects in-world growth tick frequency",
-                    "Strength: scales Crop Sticks mutation rate (10% + avgStr*10%) & Propagation speed"
-            };
-            g.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(statDesc[hoveredStatCol]).withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Left-Click: +1  |  Right-Click: -1").withStyle(ChatFormatting.BLUE)
-            ), mouseX, mouseY);
-        } else if (hoveredOutcome != null && crossResult != null) {
-            PlantEntry pe = hoveredOutcome.plant();
-            String cropStatNote = hoveredOutcome.isChild()
-                    ? "Crop Sticks child stats: reset to 1/1/1 (Lv/Spd/Str)"
-                    : (hoveredOutcome.mutatesStats()
-                            ? "Crop Sticks spread stats: " + crossResult.averagedStats().compact()
-                                    + " (+" + CultivationBreeding.formatPercent(crossResult.cropSticksMutateChance()) + " +1 each)"
-                            : "Crop Sticks does not copy P2 when distinct");
-            String propStatNote = "Propagation stats (auto-analyzed): " + crossResult.averagedStats().compact()
-                    + " in " + CultivationBreeding.formatSeconds(crossResult.propagationSeconds()) + " (750 J/t)";
-            g.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(pe.displayName() + " (Tier " + pe.tier() + ")").withStyle(ChatFormatting.YELLOW),
-                    Component.literal("Crop Sticks: " + CultivationBreeding.formatPercent(hoveredOutcome.cropSticksChance())
-                            + " | Propagation: " + CultivationBreeding.formatPercent(hoveredOutcome.propagationChance())).withStyle(ChatFormatting.GREEN),
-                    Component.literal(cropStatNote).withStyle(ChatFormatting.GRAY),
-                    Component.literal(propStatNote).withStyle(ChatFormatting.AQUA),
-                    Component.literal("Left-Click: Recipes  |  Right-Click: Set as Parent 1").withStyle(ChatFormatting.BLUE)
-            ), mouseX, mouseY);
+            openPlant(pe.itemKey());
         }
     }
 
-    private void drawBtn(GuiGraphicsExtractor g, Palette p, Rect r, String label, int mx, int my, int textColor) {
-        MinecraftGuiDraw.drawButton(g, this.font, p, r, label, textColor, mx, my, false);
+    private void cross() {
+        cross = breeding.simulateCross(p1, p2, s1, s2);
+        result.pos = 0;
     }
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
-        if (panels.handleMouseClick(
-                event,
-                this,
-                (key, rightClick) -> {
-                    PlantEntry pe = breeding.byKey(key);
-                    if (pe != null) {
-                        if (activeTab == WikiTab.BREEDER) {
-                            if (rightClick) {
-                                p2Key = pe.itemKey();
-                            } else {
-                                p1Key = pe.itemKey();
-                            }
-                            recomputeCross();
-                        } else {
-                            selectedPlantKey = pe.itemKey();
-                            activeTab = WikiTab.TREE;
-                            lineageScroll = 0;
-                            clampScrolls();
-                        }
-                    } else {
-                        this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(key, rightClick)));
-                    }
-                },
-                () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
-                () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1))
-        )) {
-            return true;
+    private void setParent(int no, String key) {
+        if (no == 1) {
+            p1 = key;
+        } else {
+            p2 = key;
         }
-
-        double mx = event.x();
-        double my = event.y();
-        int btn = event.button();
-
-        if (backBtnRect().contains(mx, my) || closeBtnRect().contains(mx, my)) {
-            onClose();
-            return true;
-        }
-
-        WikiTab[] tabVals = WikiTab.values();
-        for (int i = 0; i < tabVals.length; i++) {
-            if (modeTabRect(i).contains(mx, my)) {
-                activeTab = tabVals[i];
-                clampScrolls();
-                return true;
-            }
-        }
-
-        if (activeTab == WikiTab.GUIDE) {
-            Rect body = bodyRect();
-            if (body.contains(mx, my)) {
-                int curY = body.y() + 5 - guideScroll + 14;
-                int innerX = body.x() + 6;
-                int innerW = body.w() - 12;
-                int cardW = (innerW - 6) / 2;
-                List<PlantEntry> starters = breeding.plantsByTier(0);
-                for (int i = 0; i < starters.size(); i++) {
-                    int col = i % 2;
-                    int row = i / 2;
-                    Rect cr = new Rect(innerX + col * (cardW + 6), curY + row * STARTER_CARD_H, cardW, STARTER_CARD_H - 2);
-                    if (cr.contains(mx, my)) {
-                        selectedPlantKey = starters.get(i).itemKey();
-                        tierFilter = -1;
-                        activeTab = WikiTab.TREE;
-                        lineageScroll = 0;
-                        clampScrolls();
-                        return true;
-                    }
-                }
-            }
-        } else if (activeTab == WikiTab.TREE) {
-            int pillCount = 2 + breeding.maxTier();
-            for (int idx = 0; idx < pillCount; idx++) {
-                if (tierFilterRect(idx, pillCount).contains(mx, my)) {
-                    tierFilter = idx == 0 ? -1 : idx - 1;
-                    treeScroll = 0;
-                    clampScrolls();
-                    return true;
-                }
-            }
-            Rect listArea = treeListRect();
-            if (listArea.contains(mx, my)) {
-                List<PlantEntry> list = breeding.plantsByTier(tierFilter);
-                for (int i = 0; i < list.size(); i++) {
-                    int ry = listArea.y() + 2 + i * TREE_ROW_H - treeScroll;
-                    if (my >= ry && my < ry + TREE_ROW_H) {
-                        selectedPlantKey = list.get(i).itemKey();
-                        lineageScroll = 0;
-                        clampScrolls();
-                        return true;
-                    }
-                }
-            }
-            PlantEntry sel = breeding.byKey(selectedPlantKey);
-            if (sel != null) {
-                if (treeRecipesBtnRect().contains(mx, my)) {
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(
-                            this, index, stackFactory, new ViewRequest(sel.itemKey(), btn == 1)));
-                    return true;
-                }
-                if (treeSetP1BtnRect().contains(mx, my)) {
-                    p1Key = sel.itemKey();
-                    recomputeCross();
-                    activeTab = WikiTab.BREEDER;
-                    clampScrolls();
-                    return true;
-                }
-                if (treeSetP2BtnRect().contains(mx, my)) {
-                    p2Key = sel.itemKey();
-                    recomputeCross();
-                    activeTab = WikiTab.BREEDER;
-                    clampScrolls();
-                    return true;
-                }
-                Rect linArea = treeLineageRect();
-                if (linArea.contains(mx, my)) {
-                    int curY = linArea.y() + 4 - lineageScroll + LINEAGE_HDR_H;
-                    List<BreedingRule> parents = breeding.rulesForChild(sel.itemKey());
-                    if (parents.isEmpty()) {
-                        curY += LINEAGE_ROW_H + 4;
-                    } else {
-                        for (BreedingRule bp : parents) {
-                            if (my >= curY && my < curY + LINEAGE_ROW_H) {
-                                p1Key = bp.parent1Key();
-                                p2Key = bp.parent2Key();
-                                recomputeCross();
-                                activeTab = WikiTab.BREEDER;
-                                clampScrolls();
-                                return true;
-                            }
-                            curY += LINEAGE_ROW_H;
-                        }
-                        curY += 4;
-                    }
-
-                    BreedingChain chain = breeding.breedingChainFor(sel.itemKey());
-                    if (chain != null && !chain.steps().isEmpty()) {
-                        curY += LINEAGE_HDR_H;
-                        for (ChainStep cs : chain.steps()) {
-                            if (my >= curY && my < curY + LINEAGE_ROW_H) {
-                                if (btn == 1) {
-                                    p1Key = cs.parent1().itemKey();
-                                    p2Key = cs.parent2().itemKey();
-                                    recomputeCross();
-                                    activeTab = WikiTab.BREEDER;
-                                } else {
-                                    selectedPlantKey = cs.child().itemKey();
-                                    lineageScroll = 0;
-                                }
-                                clampScrolls();
-                                return true;
-                            }
-                            curY += LINEAGE_ROW_H;
-                        }
-                        curY += 4;
-                    }
-
-                    List<BreedingRule> children = breeding.rulesUsingParent(sel.itemKey());
-                    if (!children.isEmpty()) {
-                        curY += LINEAGE_HDR_H;
-                        for (BreedingRule cr : children) {
-                            if (my >= curY && my < curY + LINEAGE_ROW_H) {
-                                if (btn == 1) {
-                                    p1Key = cr.parent1Key();
-                                    p2Key = cr.parent2Key();
-                                    recomputeCross();
-                                    activeTab = WikiTab.BREEDER;
-                                } else {
-                                    selectedPlantKey = cr.childKey();
-                                    lineageScroll = 0;
-                                }
-                                clampScrolls();
-                                return true;
-                            }
-                            curY += LINEAGE_ROW_H;
-                        }
-                    }
-                }
-            }
-        } else if (activeTab == WikiTab.BREEDER) {
-            for (int row = 0; row < 2; row++) {
-                FloraStats cur = row == 0 ? p1Stats : p2Stats;
-                if (parentResetStatsBtnRect(row).contains(mx, my)) {
-                    FloraStats next = new FloraStats(1, 1, 1);
-                    if (row == 0) {
-                        p1Stats = next;
-                    } else {
-                        p2Stats = next;
-                    }
-                    recomputeCross();
-                    return true;
-                }
-                if (parentMaxStatsBtnRect(row).contains(mx, my)) {
-                    FloraStats next = new FloraStats(10, 10, 10);
-                    if (row == 0) {
-                        p1Stats = next;
-                    } else {
-                        p2Stats = next;
-                    }
-                    recomputeCross();
-                    return true;
-                }
-                for (int si = 0; si < 3; si++) {
-                    if (statPillRect(row, si).contains(mx, my)) {
-                        int delta = btn == 1 ? -1 : 1;
-                        int lv = cur.level();
-                        int sp = cur.speed();
-                        int st = cur.strength();
-                        if (si == 0) {
-                            lv = CultivationBreeding.cycleStat(lv, delta);
-                        } else if (si == 1) {
-                            sp = CultivationBreeding.cycleStat(sp, delta);
-                        } else {
-                            st = CultivationBreeding.cycleStat(st, delta);
-                        }
-                        FloraStats updated = new FloraStats(lv, sp, st);
-                        if (row == 0) {
-                            p1Stats = updated;
-                        } else {
-                            p2Stats = updated;
-                        }
-                        recomputeCross();
-                        return true;
-                    }
-                }
-            }
-            if (swapBtnRect().contains(mx, my)) {
-                String tk = p1Key;
-                p1Key = p2Key;
-                p2Key = tk;
-                FloraStats ts = p1Stats;
-                p1Stats = p2Stats;
-                p2Stats = ts;
-                recomputeCross();
-                return true;
-            }
-            if (cloneBtnRect().contains(mx, my)) {
-                p2Key = p1Key;
-                p2Stats = p1Stats;
-                recomputeCross();
-                return true;
-            }
-            if (maxBothBtnRect().contains(mx, my)) {
-                p1Stats = new FloraStats(10, 10, 10);
-                p2Stats = new FloraStats(10, 10, 10);
-                recomputeCross();
-                return true;
-            }
-            Rect resArea = breederResultListRect();
-            if (crossResult != null && crossResult.compatible() && resArea.contains(mx, my)) {
-                List<OffspringOutcome> list = crossResult.outcomes();
-                for (int i = 0; i < list.size(); i++) {
-                    int ry = resArea.y() + 2 + i * OUTCOME_ROW_H - breederScroll;
-                    if (my >= ry && my < ry + OUTCOME_ROW_H) {
-                        PlantEntry pe = list.get(i).plant();
-                        if (btn == 1) {
-                            p1Key = pe.itemKey();
-                            recomputeCross();
-                        } else {
-                            this.minecraft.gui.setScreen(new RecipeViewerScreen(
-                                    this, index, stackFactory, new ViewRequest(pe.itemKey(), false)));
-                        }
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return super.mouseClicked(event, isDoubleClick);
+        cross();
     }
 
-    @Override
-    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        if (panels.handleMouseScroll(mx, my, scrollY)) {
-            return true;
+    private void setStats(int no, FloraStats stats) {
+        if (no == 1) {
+            s1 = stats;
+        } else {
+            s2 = stats;
         }
-        if (scrollY != 0) {
-            int delta = scrollY > 0 ? -18 : 18;
-            if (activeTab == WikiTab.GUIDE && bodyRect().contains(mx, my)) {
-                guideScroll += delta;
-                clampScrolls();
-                return true;
-            }
-            if (activeTab == WikiTab.TREE) {
-                if (treeListRect().contains(mx, my)) {
-                    treeScroll += delta;
-                    clampScrolls();
-                    return true;
-                }
-                if (treeLineageRect().contains(mx, my)) {
-                    lineageScroll += delta;
-                    clampScrolls();
-                    return true;
-                }
-            }
-            if (activeTab == WikiTab.BREEDER && breederResultListRect().contains(mx, my)) {
-                breederScroll += delta;
-                clampScrolls();
-                return true;
-            }
-        }
-        return super.mouseScrolled(mx, my, scrollX, scrollY);
+        cross();
     }
 
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (panels.handleKeyPressed(event, this)) {
-            return true;
+    private void select(String key) {
+        selected = key;
+        detail.pos = 0;
+        reveal = true;
+    }
+
+    private void openPlant(String key) {
+        openTab(PLANTS);
+        tierFilter = -1;
+        filterBox.setValue("");
+        select(key);
+    }
+
+    private void openPair(BreedingRule rule) {
+        p1 = rule.parent1Key();
+        p2 = rule.parent2Key();
+        cross();
+        openTab(BREEDING);
+    }
+
+    private String name(String key) {
+        PlantEntry pe = breeding.byKey(key);
+        return pe != null ? pe.shortName() : key;
+    }
+
+    // ---- panduan ----
+
+    private void drawGuide() {
+        Rect view = body();
+        int y = begin(guide, view);
+        int x = innerX(view);
+        int w = innerW(view);
+        List<PlantEntry> starters = breeding.plantsByTier(0);
+
+        y = section("How it works", x, y, w);
+        y = wrap("Plants grow items for you. You find the " + starters.size()
+                + " starter plants in the world, and get every other plant by breeding two plants.", x, y, w, p.textPrimary()) + 7;
+
+        y = section("Starter plants and where to find them", x, y, w);
+        int cw = (w - 4) / 2;
+        for (int i = 0; i < starters.size(); i++) {
+            PlantEntry pe = starters.get(i);
+            Rect r = new Rect(x + (i % 2) * (cw + 4), y + (i / 2) * 26, cw, 24);
+            if (card(r, pe.itemKey(), pe.shortName(), pe.obtainSummary().isEmpty() ? "World" : pe.obtainSummary(),
+                    b -> openPlant(pe.itemKey()))) {
+                tip(pe.displayName(), "From: " + pe.obtainSummary(), "Click: see what it breeds");
+            }
         }
-        if (event.key() == InputConstants.KEY_ESCAPE) {
-            onClose();
-            return true;
+        y += (starters.size() + 1) / 2 * 26 + 5;
+
+        y = section("Breed with Crop Sticks", x, y, w);
+        y = step(1, "CLT_PLANT_EARTH", "Grow two plants",
+                "Leave exactly 1 empty block between them. Both must be fully grown.", x, y, w);
+        y = step(2, "CLT_CROP_STICKS", "Fill the gap",
+                "Put Crop Sticks in the empty block, then add a second set on top of them.", x, y, w);
+        y = step(3, "CLT_CROP_STICKS", "Wait for a new plant",
+                "Each try gives: 5% a new plant, 5% a copy of a parent, 90% nothing. A new plant always starts at level 1.", x, y, w);
+        y = note("Two of the same plant always give a copy, and that copy can have better stats. This is how you level up a plant.", x, y, w);
+
+        y = section("Breed with machines", x, y, w);
+        y = step(0, "CLT_PROPAGATION", "Propagation",
+                "25% a new plant, 75% a copy of a parent. Each try uses 1 Genetic Nectar and takes 180 seconds, "
+                        + "or 30 seconds at Strength 10. Uses 750 J/t. It does not unlock the plant in your Plant Codex.", x, y, w);
+        y = step(0, "CLT_GENETIC_RECOMBINATOR", "Genetic Recombinator",
+                "Raises 1 to 3 random stats by 1 to 3 points, up to 10. Takes 15 seconds and 500 J/t.", x, y, w);
+        y = step(0, "CLT_GARDEN_CLOCHE", "Garden Cloche",
+                "Grows and harvests a plant for you, 100 J per harvest. Cloches marked (8) to (64) take a stack of plants.", x, y, w) + 2;
+
+        y = section("Plant stats (1 to 10)", x, y, w);
+        for (int i = 0; i < 3; i++) {
+            y = fact(STATS[i], STAT_HELP[i], 52, x, y, w) + 2;
         }
-        if (SlimefunRecipeViewerClient.isShowRecipesKey(event) || SlimefunRecipeViewerClient.isShowUsesKey(event)
-                || SlimefunRecipeViewerClient.isBookmarkKey(event) || SlimefunRecipeViewerClient.isPlanItemKey(event)) {
-            double mx = this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow());
-            double my = this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow());
-            String hov = panels.getHoveredKey(mx, my);
-            if (hov != null) {
-                if (SlimefunRecipeViewerClient.isBookmarkKey(event)) {
-                    config.toggleBookmark(hov);
-                } else if (SlimefunRecipeViewerClient.isPlanItemKey(event)) {
-                    this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, hov, 1, event.hasShiftDown()));
+        y = wrap("Chance for a copy to gain a point in each stat: 20% at Strength 1, up to 100% at Strength 9.",
+                x, y, w, p.textPrimary()) + 3;
+        end(guide, y);
+    }
+
+    // ---- daftar tanaman ----
+
+    private List<PlantEntry> shown() {
+        String q = query();
+        List<PlantEntry> all = breeding.plantsByTier(tierFilter);
+        return q.isEmpty() ? all : all.stream().filter(c -> (c.displayName() + " " + c.harvestSummary())
+                .toLowerCase(Locale.ROOT).contains(q)).toList();
+    }
+
+    private void drawPlants() {
+        Rect b = body();
+        String[] tiers = new String[breeding.maxTier() + 2];
+        tiers[0] = "All";
+        for (int i = 1; i < tiers.length; i++) {
+            tiers[i] = "T" + (i - 1);
+        }
+        choices(new Rect(b.x(), b.y(), b.w(), 15), tiers, tierFilter + 1, i -> {
+            tierFilter = i - 1;
+            list.pos = 0;
+        });
+        int lw = b.w() * 42 / 100;
+        filter(new Rect(b.x(), b.y() + 18, lw, 15), "Search " + breeding.allPlants().size() + " plants");
+
+        Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
+        List<PlantEntry> rows = shown();
+        if (reveal) {
+            reveal = false;
+            for (int i = 0; i < rows.size(); i++) {
+                if (rows.get(i).itemKey().equals(selected)) {
+                    list.pos = Math.max(0, i * ROW - view.h() / 2 + ROW);
+                }
+            }
+        }
+        int y = begin(list, view);
+        int x = innerX(view);
+        int w = innerW(view);
+        for (PlantEntry pe : rows) {
+            if (visible(y, ROW)) {
+                boolean sel = pe.itemKey().equals(selected);
+                row(new Rect(x, y, w, ROW - 2), pe.shortName(), sel, btn -> {
+                    selected = pe.itemKey();
+                    detail.pos = 0;
+                });
+                icon(pe.itemKey(), x + 2, y + 1);
+                sayFit(pe.shortName(), x + 22, y + 5, w - 40, sel ? p.accentText() : p.textPrimary());
+                say("T" + pe.tier(), x + w - 15, y + 5, p.textMuted());
+            }
+            y += ROW;
+        }
+        if (rows.isEmpty()) {
+            y = wrap("No plant found.", x, y, w, p.textMuted());
+        }
+        end(list, y);
+        drawDetail(new Rect(b.x() + lw + 4, b.y() + 18, b.w() - lw - 4, b.h() - 18));
+    }
+
+    private void drawDetail(Rect view) {
+        int y = begin(detail, view);
+        int x = innerX(view);
+        int w = innerW(view);
+        PlantEntry pe = breeding.byKey(selected);
+        if (pe == null) {
+            end(detail, y);
+            return;
+        }
+        recipeSlot(pe.itemKey(), x, y);
+        sayFit(pe.shortName(), x + 24, y, w - 24, p.accentText());
+        say("Tier " + pe.tier() + (pe.tier() == 0 ? ", starter plant" : ""), x + 24, y + 11, p.textMuted());
+        y += 24;
+        y = fact("Gives", pe.harvestSummary(), 40, x, y, w);
+        if (!pe.drops().isEmpty()) {
+            int base = pe.drops().get(0).defaultCount();
+            y = fact("Amount", CultivationBreeding.dropAmount(1, base) + " per harvest, "
+                    + CultivationBreeding.dropAmount(10, base) + " at level 10", 40, x, y, w);
+        }
+        y = fact("Growth", CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 1))
+                + " per tick, " + CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 10))
+                + " at level 10 (in a Cloche)", 40, x, y, w) + 4;
+
+        int bw = (w - 4) / 2;
+        button(new Rect(x, y, bw, 15), "Use as parent 1", p.infoText(), b -> {
+            setParent(1, pe.itemKey());
+            openTab(BREEDING);
+        }, "Open the Breeding tab with this plant as parent 1");
+        button(new Rect(x + bw + 4, y, bw, 15), "Use as parent 2", p.accentText(), b -> {
+            setParent(2, pe.itemKey());
+            openTab(BREEDING);
+        }, "Open the Breeding tab with this plant as parent 2");
+        y += 21;
+
+        y = section("How to get it", x, y, w);
+        List<BreedingRule> parents = breeding.rulesForChild(pe.itemKey());
+        if (parents.isEmpty()) {
+            y = wrap(pe.obtainSummary().isEmpty() ? "Found in the world." : "Found in the world: " + pe.obtainSummary(),
+                    x, y, w, p.textPrimary()) + 5;
+        } else {
+            y = wrap(parents.size() == 1 ? "Breed these two plants:" : "Breed one of these pairs:", x, y, w, p.textPrimary()) + 2;
+            for (BreedingRule rule : parents) {
+                String names = name(rule.parent1Key()) + " + " + name(rule.parent2Key());
+                if (visible(y, ROW)) {
+                    if (row(new Rect(x, y, w, ROW - 2), names, false, b -> openPair(rule))) {
+                        ruleTip(names, rule, "Click: open this pair in the Breeding tab");
+                    }
+                    icon(rule.parent1Key(), x + 2, y + 1);
+                    icon(rule.parent2Key(), x + 20, y + 1);
+                    say(fit(names, w - 42), x + 40, y + 5, p.accentText());
+                }
+                y += ROW;
+            }
+            y += 4;
+        }
+
+        BreedingChain chain = breeding.breedingChainFor(pe.itemKey());
+        if (chain != null && chain.steps().size() > 1) {
+            y = section("From starters: " + chain.steps().size() + " steps", x, y, w);
+            y = wrap("Collect first: " + chain.requiredStarters().stream().map(PlantEntry::shortName)
+                    .collect(Collectors.joining(", ")) + ".", x, y, w, p.textPrimary()) + 3;
+            int no = 1;
+            for (ChainStep cs : chain.steps()) {
+                y = plantRow(no++ + ". " + cs.child().shortName(), cs.parent1().shortName() + " + " + cs.parent2().shortName(),
+                        cs.child(), cs.rule(), x, y, w);
+            }
+            y += 4;
+        }
+
+        List<BreedingRule> children = breeding.rulesUsingParent(pe.itemKey());
+        if (!children.isEmpty()) {
+            y = section("Use it to breed", x, y, w);
+            for (BreedingRule rule : children) {
+                PlantEntry child = breeding.byKey(rule.childKey());
+                if (child != null) {
+                    y = plantRow(child.shortName(), "with " + name(rule.otherParent(pe.itemKey())), child, rule, x, y, w);
+                }
+            }
+        }
+        end(detail, y + 1);
+    }
+
+    private int plantRow(String top, String sub, PlantEntry plant, BreedingRule rule, int x, int y, int w) {
+        if (visible(y, TALL_ROW)) {
+            if (row(new Rect(x, y, w, TALL_ROW - 2), top, false, b -> {
+                if (b == 1) {
+                    openPair(rule);
                 } else {
-                    boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
-                    this.minecraft.gui.setScreen(new RecipeViewerScreen(this, index, stackFactory, new ViewRequest(hov, uses)));
+                    openPlant(plant.itemKey());
                 }
-                return true;
+            })) {
+                ruleTip(name(rule.parent1Key()) + " + " + name(rule.parent2Key()) + " = " + plant.shortName(), rule,
+                        "Click: open " + plant.shortName(), "Right-click: open this pair in the Breeding tab");
+            }
+            icon(plant.itemKey(), x + 2, y + 4);
+            say(fit(top, w - 40), x + 22, y + 3, p.accentText());
+            say(fit(sub, w - 24), x + 22, y + 13, p.textPrimary());
+            say("T" + plant.tier(), x + w - 15, y + 3, p.textMuted());
+        }
+        return y + TALL_ROW;
+    }
+
+    private void ruleTip(String title, BreedingRule rule, String... clicks) {
+        String[] more = new String[clicks.length + 1];
+        more[0] = "Crop Sticks: " + CultivationBreeding.formatPercent(rule.breedChance()) + ". Propagation: "
+                + CultivationBreeding.formatPercent(CultivationBreeding.PROPAGATION_CHILD_CHANCE) + ".";
+        System.arraycopy(clicks, 0, more, 1, clicks.length);
+        tip(title, more);
+    }
+
+    // ---- penghitung ----
+
+    private void drawBreeding() {
+        Rect b = body();
+        parent(1, p1, s1, new Rect(b.x(), b.y(), b.w(), 35));
+        parent(2, p2, s2, new Rect(b.x(), b.y() + 37, b.w(), 35));
+        int y = b.y() + 75;
+        button(new Rect(b.x(), y, 40, 15), "Swap", p.textPrimary(), btn -> {
+            String t = p1;
+            p1 = p2;
+            p2 = t;
+            FloraStats ts = s1;
+            s1 = s2;
+            s2 = ts;
+            cross();
+        }, "Swap the two parents");
+        button(new Rect(b.x() + 43, y, 96, 15), "Copy parent 1", p.okColor(), btn -> {
+            p2 = p1;
+            s2 = s1;
+            cross();
+        }, "Use the same plant twice", "This is how you level up a plant.");
+        button(new Rect(b.x() + 142, y, 60, 15), "Max stats", p.accentText(), btn -> {
+            s1 = new FloraStats(10, 10, 10);
+            s2 = s1;
+            cross();
+        }, "Set every stat of both parents to 10");
+
+        String avg = cross.averagedStats().level() + "/" + cross.averagedStats().speed() + "/" + cross.averagedStats().strength();
+        String time = CultivationBreeding.formatSeconds(cross.propagationSeconds());
+        String gain = CultivationBreeding.formatPercent(cross.cropSticksMutateChance());
+        Rect info = new Rect(b.x() + 208, y, b.w() - 208, 15);
+        sayFit("Propagation time: " + time, info.x(), y + 4, info.w(), p.infoText());
+        y += 20;
+        if (roomy()) {
+            sayFit("A copy starts at " + avg + " (level/speed/strength), with a " + gain + " chance of +1 for each.",
+                    b.x() + 3, y, b.w() - 6, p.textPrimary());
+            y += 13;
+        }
+
+        int propX = b.x() + b.w() - 72;
+        int cropX = propX - 72;
+        say("Results", b.x() + 3, y, p.accentText());
+        say("Crop Sticks", cropX, y, p.textMuted());
+        say("Propagation", propX, y, p.textMuted());
+        y += 11;
+
+        Rect view = new Rect(b.x(), y, b.w(), b.y() + b.h() - y);
+        int cy = begin(result, view);
+        int x = innerX(view);
+        int w = innerW(view);
+        if (!cross.compatible()) {
+            cy = note("These two plants cannot breed. Pick a pair from the Plants tab, or press Copy parent 1.", x, cy, w);
+        } else {
+            for (OffspringOutcome oc : cross.outcomes()) {
+                if (visible(cy, ROW)) {
+                    PlantEntry pe = oc.plant();
+                    if (row(new Rect(x, cy, w, ROW - 2), pe.shortName(), false, btn -> {
+                        if (btn == 1) {
+                            setParent(1, pe.itemKey());
+                        } else {
+                            openPlant(pe.itemKey());
+                        }
+                    })) {
+                        tip(pe.displayName(), oc.isChild() ? "A new plant. From Crop Sticks it starts at 1/1/1."
+                                        : (oc.mutatesStats() ? "A copy with stats " + avg + ", and a " + gain + " chance of +1 for each."
+                                        : "Crop Sticks never copy parent 2."),
+                                "Propagation gives stats " + avg + " in " + time + ".", "Click: open this plant", "Right-click: use as parent 1");
+                    }
+                    icon(pe.itemKey(), x + 2, cy + 1);
+                    sayFit((oc.isChild() ? "New: " : "Copy: ") + pe.shortName() + "  (T" + pe.tier() + ")", x + 22, cy + 5,
+                            cropX - x - 26, oc.isChild() ? p.accentText() : p.textPrimary());
+                    chance(oc.cropSticksChance(), cropX, cy + 5, p.okColor());
+                    chance(oc.propagationChance(), propX, cy + 5, p.infoText());
+                }
+                cy += ROW;
+            }
+            if (cross.cropSticksNoSpawnChance() > 1e-12) {
+                say("Nothing happens", x + 22, cy + 3, p.textMuted());
+                chance(cross.cropSticksNoSpawnChance(), cropX, cy + 3, p.dangerText());
+                chance(0, propX, cy + 3, p.textMuted());
+                cy += 14;
             }
         }
-        return super.keyPressed(event);
+        end(result, cy);
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent event) {
-        if (panels.handleCharTyped(event, this)) {
-            return true;
+    private void chance(double value, int x, int y, int color) {
+        boolean any = value > 1e-12;
+        say(any ? CultivationBreeding.formatPercent(value) : "-", x, y, any ? color : p.textMuted());
+    }
+
+    private void parent(int no, String key, FloraStats stats, Rect r) {
+        MinecraftGuiDraw.drawInsetPanel(g, p, r, p.headerBg(), p.panelBorder());
+        PlantEntry pe = breeding.byKey(key);
+        say("Parent " + no, r.x() + 5, r.y() + 6, no == 1 ? p.infoText() : p.accentText());
+        if (pe != null) {
+            icon(pe.itemKey(), r.x() + 52, r.y() + 1);
+            sayFit(pe.shortName() + "  (Tier " + pe.tier() + ")", r.x() + 71, r.y() + 6, r.w() - 150, p.textPrimary());
         }
-        return super.charTyped(event);
-    }
-
-    @Override
-    public void onClose() {
-        if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.returnScreen);
+        button(new Rect(r.x() + r.w() - 73, r.y() + 3, 34, 13), "Min", p.textPrimary(), b -> setStats(no, new FloraStats(1, 1, 1)), "Set all stats to 1");
+        button(new Rect(r.x() + r.w() - 37, r.y() + 3, 34, 13), "Max", p.accentText(), b -> setStats(no, new FloraStats(10, 10, 10)), "Set all stats to 10");
+        int[] v = {stats.level(), stats.speed(), stats.strength()};
+        int sw = (r.w() - 8) / 3;
+        for (int i = 0; i < 3; i++) {
+            int stat = i;
+            Rect area = new Rect(r.x() + 4 + i * sw, r.y() + 19, sw - (i < 2 ? 12 : 0), 13);
+            button(new Rect(area.x(), area.y(), 13, 13), "-", p.textPrimary(), b -> setStats(no, change(stats, stat, -1)), STATS[i], STAT_HELP[i]);
+            button(new Rect(area.x() + area.w() - 13, area.y(), 13, 13), "+", p.textPrimary(), b -> setStats(no, change(stats, stat, 1)), STATS[i], STAT_HELP[i]);
+            ItemPanelsRenderer.drawCenteredLabel(g, this.font, STATS[i] + " " + v[i], area.x() + area.w() / 2, area.y() + 3,
+                    v[i] >= 10 ? p.accentText() : p.textPrimary(), p.textShadow());
+            if (over(area)) {
+                tip(STATS[i], STAT_HELP[i]);
+            }
         }
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    private Rect backBtnRect() { return new Rect(boxX + 6, boxY + 6, 16, 14); }
-    private Rect closeBtnRect() { return new Rect(boxX + boxW - 21, boxY + 6, 14, 14); }
-
-    private Rect modeTabRect(int idx) {
-        int innerW = boxW - 12;
-        int gap = 4;
-        int w = (innerW - gap * 2) / 3;
-        return new Rect(boxX + 6 + idx * (w + gap), boxY + 26, w, 16);
-    }
-
-    private Rect bodyRect() {
-        return new Rect(boxX + 6, boxY + 46, boxW - 12, Math.max(80, boxH - 60));
-    }
-
-    private Rect tierFilterRect(int idx, int count) {
-        Rect body = bodyRect();
-        int gap = 2;
-        int w = (body.w() - gap * (count - 1)) / count;
-        int x = body.x() + idx * (w + gap);
-        int lastW = idx == count - 1 ? (body.x() + body.w() - x) : w;
-        return new Rect(x, body.y(), lastW, 16);
-    }
-
-    private Rect treeListRect() {
-        Rect body = bodyRect();
-        int leftW = (body.w() * 44) / 100;
-        return new Rect(body.x(), body.y() + 19, leftW, body.h() - 19);
-    }
-
-    private Rect treeInspectorRect() {
-        Rect body = bodyRect();
-        Rect list = treeListRect();
-        int rx = list.x() + list.w() + 5;
-        return new Rect(rx, body.y() + 19, body.x() + body.w() - rx, 66);
-    }
-
-    private Rect treeRecipesBtnRect() {
-        Rect insp = treeInspectorRect();
-        int w = (insp.w() - 16) / 3;
-        return new Rect(insp.x() + 4, insp.y() + 49, w, 14);
-    }
-
-    private Rect treeSetP1BtnRect() {
-        Rect r0 = treeRecipesBtnRect();
-        return new Rect(r0.x() + r0.w() + 4, r0.y(), r0.w(), 14);
-    }
-
-    private Rect treeSetP2BtnRect() {
-        Rect r1 = treeSetP1BtnRect();
-        Rect insp = treeInspectorRect();
-        int x = r1.x() + r1.w() + 4;
-        return new Rect(x, r1.y(), Math.max(30, insp.x() + insp.w() - 4 - x), 14);
-    }
-
-    private Rect treeLineageRect() {
-        Rect body = bodyRect();
-        Rect insp = treeInspectorRect();
-        int py = insp.y() + insp.h() + 3;
-        return new Rect(insp.x(), py, insp.w(), Math.max(40, body.y() + body.h() - py));
-    }
-
-    private Rect parentBoxRect(int row) {
-        Rect body = bodyRect();
-        return new Rect(body.x(), body.y() + row * 36, body.w(), 34);
-    }
-
-    private Rect parentMaxStatsBtnRect(int row) {
-        Rect pr = parentBoxRect(row);
-        return new Rect(pr.x() + pr.w() - 26, pr.y() + 2, 22, 13);
-    }
-
-    private Rect parentResetStatsBtnRect(int row) {
-        Rect maxB = parentMaxStatsBtnRect(row);
-        return new Rect(maxB.x() - 28, maxB.y(), 25, 13);
-    }
-
-    private Rect statPillRect(int row, int statIdx) {
-        Rect pr = parentBoxRect(row);
-        int innerW = pr.w() - 8;
-        int gap = 4;
-        int w = (innerW - gap * 2) / 3;
-        int x = pr.x() + 4 + statIdx * (w + gap);
-        int finalW = statIdx == 2 ? (pr.x() + pr.w() - 4 - x) : w;
-        return new Rect(x, pr.y() + 18, finalW, 13);
-    }
-
-    private Rect swapBtnRect() {
-        Rect body = bodyRect();
-        return new Rect(body.x(), body.y() + 72, 38, 15);
-    }
-
-    private Rect cloneBtnRect() {
-        Rect s = swapBtnRect();
-        return new Rect(s.x() + s.w() + 4, s.y(), 54, 15);
-    }
-
-    private Rect maxBothBtnRect() {
-        Rect c = cloneBtnRect();
-        return new Rect(c.x() + c.w() + 4, c.y(), 44, 15);
-    }
-
-    private int breederTableHdrY() {
-        return bodyRect().y() + 90;
-    }
-
-    private Rect breederResultListRect() {
-        Rect body = bodyRect();
-        int ry = body.y() + 101;
-        return new Rect(body.x(), ry, body.w(), Math.max(40, body.y() + body.h() - ry));
+    private static FloraStats change(FloraStats s, int stat, int by) {
+        return new FloraStats(
+                CultivationBreeding.clampStat(s.level() + (stat == 0 ? by : 0)),
+                CultivationBreeding.clampStat(s.speed() + (stat == 1 ? by : 0)),
+                CultivationBreeding.clampStat(s.strength() + (stat == 2 ? by : 0)));
     }
 }

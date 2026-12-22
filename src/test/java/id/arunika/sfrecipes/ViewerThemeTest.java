@@ -93,6 +93,7 @@ class ViewerThemeTest {
                 "ItemPanelsRenderer.java",
                 "RecipeViewerScreen.java",
                 "CraftPlannerScreen.java",
+                "WikiScreen.java",
                 "GceGeneticsWikiScreen.java",
                 "CultivationBreedingWikiScreen.java",
                 "SlimeTinkerWikiScreen.java",
@@ -120,9 +121,9 @@ class ViewerThemeTest {
         assertTrue(panels.contains("boolean darkField = trans || p.minecraftNative();"),
                 "ItemPanelsRenderer searchBox must force light shadowed text in Minecraft UI mode");
 
-        String tinker = Files.readString(uiRoot.resolve("SlimeTinkerWikiScreen.java"));
-        assertTrue(tinker.contains("boolean darkField = p.minecraftNative();"),
-                "SlimeTinkerWikiScreen filterBox must force light shadowed text in Minecraft UI mode");
+        String wiki = Files.readString(uiRoot.resolve("WikiScreen.java"));
+        assertTrue(wiki.contains("boolean darkField = p.minecraftNative();"),
+                "WikiScreen filterBox must force light shadowed text in Minecraft UI mode");
 
         assertTrue(mcDraw.contains("drawGearButton"),
                 "MinecraftGuiDraw must define pixel-art drawGearButton for settings");

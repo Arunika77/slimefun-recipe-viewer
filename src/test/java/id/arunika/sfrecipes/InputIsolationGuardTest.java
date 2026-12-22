@@ -45,15 +45,16 @@ class InputIsolationGuardTest {
         String planner = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/CraftPlannerScreen.java"));
         assertTrue(planner.contains("this.addWidget(this.panels.getSearchBox())"));
 
-        String wiki = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/GceGeneticsWikiScreen.java"));
+        String wiki = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/WikiScreen.java"));
         assertTrue(wiki.contains("this.addWidget(this.panels.getSearchBox())"));
-
-        String cltWiki = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/CultivationBreedingWikiScreen.java"));
-        assertTrue(cltWiki.contains("this.addWidget(this.panels.getSearchBox())"));
-
-        String stWiki = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/SlimeTinkerWikiScreen.java"));
-        assertTrue(stWiki.contains("this.addWidget(this.panels.getSearchBox())"));
-        assertTrue(stWiki.contains("this.addWidget(this.filterBox)"));
+        assertTrue(wiki.contains("this.addWidget(this.filterBox)"));
+        assertTrue(wiki.contains("nextFocusPath(FocusNavigationEvent"));
+        for (String name : new String[]{"GceGenetics", "CultivationBreeding", "SlimeTinker"}) {
+            String screen = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/" + name + "WikiScreen.java"));
+            assertTrue(screen.contains("extends WikiScreen"), name + " must use the shared wiki screen");
+            assertFalse(screen.contains("void init()") || screen.contains("new EditBox("),
+                    name + " must not bypass the shared search box registration");
+        }
 
         String minerScreen = Files.readString(ROOT.resolve("java/id/arunika/sfrecipes/ui/MinerAreasScreen.java"));
         assertTrue(minerScreen.contains("this.addWidget(this.panels.getSearchBox())"),
