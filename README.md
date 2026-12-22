@@ -44,7 +44,7 @@
 - **Walk** lets it walk, jump and drop to marked blocks up to 64 blocks away. It never breaks or places blocks and cannot open closed doors. Turn it off to stay in place.
 - It checks materials and machines before using anything, waits when a machine is out of energy, and crafts only what is still missing from the target amount. Press `V` or close a menu to stop.
 - **Continue** (from v1.29.0): after a stop, press **Continue** to carry on from what is already made. Storage read in the last 2 hours is not opened again unless a material turns out to be missing.
-- With a buffer chest turned on, crafted items are stored between rounds so the next round stays large. The last round stays in your inventory. When every buffer chest is full, AutoMake stops and tells you, instead of crafting one item at a time. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
+- With a buffer chest turned on, crafted items and leftover materials are stored between rounds so the next round stays large. The last round stays in your inventory, and materials AutoMake took but did not use go back to the buffer chest at the end. When every buffer chest is full, AutoMake stops and tells you, instead of crafting one item at a time. Keep at least one inventory slot empty: AutoMake opens blocks with an empty hand because some Slimefun items block the click.
 - **Inventory Profiles Next** (from v1.34.1): its Locked Slots no longer block AutoMake from taking or storing items in chest slots that share a number with a locked slot.
 - **Action** and **Item** set the delays and can be raised for busy servers. Left-click for the next value, right-click for the previous one.
 
