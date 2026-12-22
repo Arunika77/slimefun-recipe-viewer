@@ -1,6 +1,7 @@
-"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [hud|dunia] [versi mc]
+"""[e2e-planner] Uji layar Planner di klien sungguhan, tanpa server: py -3.14 -I src/e2e/uji_planner.py [hud|dunia|wiki|wikifoto] [versi mc]
 
-"hud" menguji kartu resep di HUD; "dunia" menguji peti berwarna, area miner, dan panel di menu peti.
+"hud" menguji kartu resep di HUD; "dunia" menguji peti berwarna, area miner, dan panel di menu peti; "wiki" menguji
+wiki GCE, Cultivation, dan Tinker, "wikifoto" memotretnya di jendela besar dan ketiga tema.
 Foto tersimpan di run/e2e-<mode>/screenshots, pada versi selain bawaan di run/e2e-<mode>-<versi>/screenshots.
 Semua mode dan uji_automake.py boleh berjalan bersamaan: foldernya terpisah dan port-nya tidak dipakai server.
 Kecuali beda versi Minecraft: Loom menulis launch.cfg yang sama, jadi mulai versi kedua sesudah klien pertama tampil.
@@ -15,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[1:]
-PORTS = {"planner": "25598", "hud": "25597", "dunia": "25596"}
+PORTS = {"planner": "25598", "hud": "25597", "dunia": "25596", "wiki": "25595", "wikifoto": "25594"}
 mode = next((a for a in args if a in PORTS), "planner")
 args = [a for a in args if a not in PORTS]
 folder = "-".join(["e2e", mode, *args])

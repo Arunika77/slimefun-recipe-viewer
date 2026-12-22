@@ -77,6 +77,11 @@ public final class AutoMakeE2e implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(dunia::tick);
             return;
         }
+        if (String.valueOf(System.getenv("SFR_E2E")).startsWith("wiki")) {
+            WikiE2e wiki = new WikiE2e();
+            ClientTickEvents.END_CLIENT_TICK.register(wiki::tick);
+            return;
+        }
         if ("hud".equals(System.getenv("SFR_E2E"))) {
             HudE2e hud = new HudE2e();
             ClientTickEvents.END_CLIENT_TICK.register(hud::tick);
