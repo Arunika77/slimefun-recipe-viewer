@@ -47,7 +47,7 @@ PASANG = f"""
  (("Game menyebut Java", "The game mentions Java"), ("Minecraft 26 butuh Java 25, dan Minecraft 1.21.11 butuh Java 21. Launcher resmi sudah menyediakannya. Di launcher lain, pilih versi Java itu di pengaturan.", "Minecraft 26 needs Java 25, and Minecraft 1.21.11 needs Java 21. The official launcher includes it. In other launchers, choose that Java version in the settings.")),
  (("Game jalan, tetapi daftar item tidak muncul", "The game runs but there is no item list"), ("Pastikan yang dijalankan adalah profil Fabric. Lalu buka inventory dan tekan [[Ctrl]] + [[O]], karena daftarnya bisa saja tersembunyi.", "Make sure you started the Fabric profile. Then open your inventory and press [[Ctrl]] + [[O]], because the list may be hidden.")),
 )}
-{daftar(("Mod ini tidak jalan di Minecraft Bedrock atau di HP.", "This mod does not run on Minecraft Bedrock or on phones."),
+{daftar(('Mod ini tidak jalan di Minecraft Bedrock atau di HP. Sebagai gantinya, buka <a href="resep.html">halaman resep</a> di browser.', 'This mod does not run on Minecraft Bedrock or on phones. Use the <a href="resep.html">recipe page</a> in your browser instead.'),
         ("Mod ini memakai Fabric. Forge dan NeoForge tidak didukung.", "This mod uses Fabric. Forge and NeoForge are not supported."))}
 </div>
 """

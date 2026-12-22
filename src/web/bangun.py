@@ -16,23 +16,31 @@ DOCS = SINI.parents[1] / "docs"
 from isi_beranda import BERANDA  # noqa: E402
 from isi_pasang import PASANG  # noqa: E402
 from isi_wiki import WIKI  # noqa: E402
+from isi_resep import RESEP, versi  # noqa: E402
 from isi_perubahan import PERUBAHAN, terakhir  # noqa: E402
 from alat import T, ALAMAT, REPO  # noqa: E402
 
 HALAMAN = [
     ("index.html", T("Beranda", "Home"), "Slimefun Recipe Viewer", BERANDA),
+    ("resep.html", T("Resep", "Recipes"), "Resep / Recipes", RESEP),
     ("pasang.html", T("Cara pasang", "Install"), "Cara pasang / Install", PASANG),
     ("wiki.html", T("Wiki", "Wiki"), "Wiki", WIKI),
     ("perubahan.html", T("Changelog", "Changelog"), "Changelog", PERUBAHAN),
 ]
 PABRIK = '\n<link rel="preload" as="image" href="web/ubin.png">\n<script src="web/pabrik.js" defer></script>'
+SKRIP = {"index.html": PABRIK, "resep.html": "".join(f'\n<script src="{versi(n)}" defer></script>' for n in ("resep-inti.js", "resep.js"))}
 RINGKAS = ("Mod Fabric untuk server Slimefun: lihat resep, rencanakan crafting, dan buat item otomatis. "
            "Unduh untuk Minecraft 26.2, 26.3, dan 1.21.11.")
+
+
+RINGKAS_RESEP = ("Cari 7.994 resep Slimefun dan addonnya langsung di browser, lengkap dengan hitungan bahan. "
+                 "Tanpa memasang mod, bisa di HP dan untuk pemain Bedrock.")
 
 
 def halaman(berkas, judul, isi):
     menu = "".join(
         f'<a href="{b}"{" aria-current=page" if b == berkas else ""}>{nama}</a>' for b, nama, _, _ in HALAMAN)
+    ringkas = RINGKAS_RESEP if berkas == "resep.html" else RINGKAS
     tajuk = judul if berkas == "index.html" else f"{judul} | Slimefun Recipe Viewer"
     return f"""<!DOCTYPE html>
 <html lang="id" data-bahasa="id">
@@ -40,9 +48,9 @@ def halaman(berkas, judul, isi):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(tajuk)}</title>
-<meta name="description" content="{RINGKAS}">
+<meta name="description" content="{ringkas}">
 <meta property="og:title" content="{html.escape(tajuk)}">
-<meta property="og:description" content="{RINGKAS}">
+<meta property="og:description" content="{ringkas}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{ALAMAT}{'' if berkas == 'index.html' else berkas}">
 <meta property="og:image" content="{ALAMAT}web/kartu.jpg">
@@ -50,7 +58,7 @@ def halaman(berkas, judul, isi):
 <link rel="icon" href="web/ikon.png">
 <link rel="stylesheet" href="web/gaya.css">
 <script src="web/bahasa.js"></script>
-<script src="web/rilis.js" defer></script>{PABRIK if berkas == "index.html" else ""}
+<script src="web/rilis.js" defer></script>{SKRIP.get(berkas, "")}
 </head>
 <body>
 <a class="lompat" href="#isi">{T("Langsung ke isi", "Skip to content")}</a>
@@ -78,7 +86,7 @@ for berkas, _, judul, isi in HALAMAN:
     # penjaga: gambar dan tautan dalam situs harus ada, dan kedua bahasa harus berpasangan
     for rujuk in re.findall(r'(?:src|href)="((?!https?:|#)[^"#]+)', jadi):
         if not rujuk.endswith(".html"):
-            assert (DOCS / rujuk).exists(), f"{berkas}: {rujuk} tidak ada"
+            assert (DOCS / rujuk.split("?")[0]).exists(), f"{berkas}: {rujuk} tidak ada"
         else:
             assert rujuk in [h[0] for h in HALAMAN], f"{berkas}: {rujuk} bukan halaman"
     ids = set(re.findall(r'\bid="([^"]+)"', jadi))

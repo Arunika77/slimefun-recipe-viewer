@@ -33,6 +33,7 @@ BERANDA = f"""
 <p class="terakhir">{terakhir()}. <a href="perubahan.html">{T("Lihat apa yang baru", "See what is new")}</a></p>
 <p class="kecil">{T("Angka di tombol adalah versi Minecraft Anda. Butuh Fabric dan Fabric API.", "The number on the button is your Minecraft version. Needs Fabric and Fabric API.")}
 <a href="pasang.html">{T("Baru pertama kali? Lihat cara pasang", "First time? See how to install")}</a></p>
+<p>{T('Main di Bedrock atau HP? <a href="resep.html">Cari resep di sini, tanpa memasang mod</a>', 'On Bedrock or a phone? <a href="resep.html">Look up recipes here, with no mod</a>')}</p>
 <details><summary>{T("Pakai Minecraft versi lain?", "On another Minecraft version?")}</summary>
 {P("Versi ini masih memakai mod 1.24.3, jadi belum punya AutoMake, peti berwarna, dan fitur baru lainnya.",
    "These still use mod version 1.24.3, so they do not have AutoMake, colored chests and other newer features.")}
@@ -73,6 +74,6 @@ BERANDA = f"""
 {P("Coba **Hama Universe**. Data resep di mod ini disesuaikan dengan addon yang ada di sana.",
    "Try **Hama Universe**. The recipe data in this mod follows the addons used there.")}
 <p>Java: <code>hamauniverse.my.id</code><br>Bedrock: <code>hamauniverse.my.id</code>, port <code>12022</code></p>
-<p class="kecil">{T("Mod ini hanya untuk Minecraft Java.", "This mod is for Minecraft Java only.")}</p>
+<p class="kecil">{T('Mod ini hanya untuk Minecraft Java. Pemain Bedrock bisa memakai <a href="resep.html">halaman resep</a>.', 'This mod is for Minecraft Java only. Bedrock players can use the <a href="resep.html">recipe page</a>.')}</p>
 </div></section>
 """

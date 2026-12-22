@@ -80,7 +80,7 @@ try {
         cek(`${nama} perhentian ${i}`, Math.abs(s.kini - i) < .06 && s.awal === 0 && s.galat === 0, JSON.stringify(s));
         await h.foto(`${nama}-${i}.jpg`);
       }
-      cek(`${nama} tidak melebar ke samping`, await h.js('document.documentElement.scrollWidth<=innerWidth'), String(await h.js('document.documentElement.scrollWidth')));
+      cek(`${nama} tidak melebar ke samping`, await h.js(`document.documentElement.scrollWidth<=${l}`), String(await h.js('document.documentElement.scrollWidth')));
       await h.js("scrollTo(0,0);document.querySelector('.jeda').click()");
       await jeda(300);
       const g = "document.getElementById('pabrik').pabrikUji.info().waktu";
