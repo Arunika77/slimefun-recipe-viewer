@@ -1,7 +1,9 @@
 """[web] Halaman depan: unduhan dan gambaran fitur."""
 from alat import P, REPO, T, foto, jar
 from isi_perubahan import VERSI, terakhir
+from ubin import NAMA
 
+UBIN = ",".join(NAMA)
 LAMA = [("26.4", "1.24.3"), ("26.1", "1.24.3")]
 
 
@@ -11,13 +13,19 @@ def tombol(mc, versi):
 <span class="unduh-ket">{T("Versi mod", "Mod version")} <b data-versi>{versi}</b></span></a>"""
 
 
-def fitur(id_judul, en_judul, id_isi, en_isi, jangkar):
-    return f'<a class="kartu" href="wiki.html#{jangkar}"><h3>{T(id_judul, en_judul)}</h3>{P(id_isi, en_isi)}</a>'
+def henti(id_judul, en_judul, id_isi, en_isi, jangkar):
+    """[web-pabrik] Satu perhentian kamera: kartu fitur di depan mesin yang sedang disorot."""
+    return f"""<div class="henti" data-henti><div class="wadah"><article class="papan">
+<h2>{T(id_judul, en_judul)}</h2>{P(id_isi, en_isi)}
+<p><a class="tombol" href="wiki.html#{jangkar}">{T("Baca di wiki", "Read the wiki")}</a></p></article></div></div>"""
 
 
 BERANDA = f"""
-<section class="pembuka"><div class="wadah dua">
-<div>
+<section class="pabrik" id="pabrik">
+<div class="panggung"><canvas data-ubin="{UBIN}" aria-hidden="true"></canvas><div class="label" aria-hidden="true"></div>
+<button type="button" class="jeda" aria-pressed="false" hidden>{T("Jeda animasi", "Pause animation")}</button></div>
+<div class="jalur">
+<div class="henti mula" data-henti><div class="wadah"><div class="sambut">
 <h1>{T("Semua resep Slimefun, langsung di dalam game", "Every Slimefun recipe, right inside the game")}</h1>
 <p class="besar">{T("Cari item, lihat resepnya, lalu biarkan mod ini menghitung semua bahan yang Anda butuhkan. Cukup dipasang di komputer Anda, server tidak perlu memasang apa pun.",
 "Find an item, see its recipe, and let the mod work out every material you need. You only install it on your own computer. The server does not need anything.")}</p>
@@ -29,24 +37,30 @@ BERANDA = f"""
 {P("Versi ini masih memakai mod 1.24.3, jadi belum punya AutoMake, peti berwarna, dan fitur baru lainnya.",
    "These still use mod version 1.24.3, so they do not have AutoMake, colored chests and other newer features.")}
 <ul class="lama">{"".join(f'<li><a data-mc="{mc}" href="{jar(v, mc)}">Minecraft {mc}{" / 26.1.1 / 26.1.2" if mc == "26.1" else ""} (mod <span data-versi>{v}</span>)</a></li>' for mc, v in LAMA)}</ul></details>
-</div>
-{foto("planner", 1280, 720, "Craft Planner di kiri, daftar item di kanan.", "The Craft Planner on the left, the item list on the right.", malas=False)}
+</div></div></div>
+{henti("Lihat resep setiap item", "See the recipe for every item", "5.094 item dan 7.994 resep dari Slimefun dan 18 addon, tampil di samping inventory. Klik bahannya untuk melihat cara membuatnya.", "5,094 items and 7,994 recipes from Slimefun and 18 addons, shown next to your inventory. Click any material to see how it is made.", "resep")}
+{henti("Dari bijih sampai barang jadi", "From raw ore to the finished item", "Pilih item yang ingin dibuat. Craft Planner menghitung semua langkah dan bahan dasarnya, urut dari yang pertama.", "Pick what you want to make. The Craft Planner works out every step and raw material, in the order you need them.", "planner")}
+{henti("Biarkan mesin yang bekerja", "Let the machines do the work", "AutoMake mengambil bahan, mengisi Fast Machine Anda, dan membuat item sampai target tercapai.", "AutoMake takes materials, loads your Fast Machines and crafts until the target is reached.", "automake")}
+{henti("Peti berwarna, isinya ikut dihitung", "Colored chests that count", "Isi peti masuk ke hitungan planner. Beri petinya salah satu dari 16 warna supaya mudah dicari.", "Chest contents count in the planner. Paint each chest in one of 16 colors to find it fast.", "peti")}
+{henti("Langkah berikutnya selalu terlihat", "Your next step stays in view", "Resep dan daftar langkah tampil di layar saat Anda bermain, tanpa membuka menu.", "The recipe and the step list stay on your screen while you play, with no menu open.", "hud")}
+{henti("Tambang tanpa tumpang tindih", "Mine with no overlap", "Area Industrial Miner ditandai di dunia, lengkap dengan titik berikutnya yang pas di sebelahnya.", "Industrial Miner areas are marked in the world, with the next spot placed right beside them.", "miner")}
+<div class="henti akhir" data-henti><div class="wadah"><article class="papan">
+<h2>{T("Pasang di game Anda", "Add it to your game")}</h2>
+{P("Pilih versi Minecraft Anda. Gratis, dan server tidak perlu memasang apa pun.", "Pick your Minecraft version. It is free, and the server does not need anything.")}
+<div class="unduhan">{tombol("26.2", VERSI)}{tombol("26.3", VERSI)}{tombol("1.21.11", VERSI)}</div></article></div></div>
 </div></section>
 
-<section><div class="wadah">
-<h2>{T("Apa saja isinya", "What it does")}</h2>
-<div class="petak">
-{fitur("Daftar item dan resep", "Item list and recipes", "5.094 item dan 7.994 resep dari Slimefun dan 18 addon, tampil di samping inventory.", "5,094 items and 7,994 recipes from Slimefun and 18 addons, shown next to your inventory.", "resep")}
-{fitur("Craft Planner", "Craft Planner", "Pilih item yang ingin dibuat. Semua langkah dan bahan dasarnya dihitung otomatis.", "Pick what you want to make and get every step and raw material, all the way down.", "planner")}
-{fitur("AutoMake", "AutoMake", "Mengambil bahan, mengisi Fast Machine, dan membuat item sampai target tercapai.", "Takes materials, loads your Fast Machines and crafts until the target is reached.", "automake")}
-{fitur("Peti berwarna", "Colored chests", "Isi peti ikut dihitung di planner, dan petinya bisa diberi 16 warna supaya mudah dicari.", "Chest contents count in the planner, and you can paint chests in 16 colors to find them fast.", "peti")}
-{fitur("Resep di layar", "Recipes on your screen", "Langkah berikutnya tetap terlihat saat Anda bermain, tanpa membuka menu.", "Your next step stays visible while you play, with no menu open.", "hud")}
-{fitur("Area miner", "Miner areas", "Menandai area Industrial Miner dan menunjukkan titik berikutnya tanpa tumpang tindih.", "Marks Industrial Miner areas and shows the next spot with no overlap.", "miner")}
-</div></div></section>
+<section><div class="wadah dua">
+<div><h2>{T("Tampilannya di dalam game", "What it looks like in the game")}</h2>
+{P("Craft Planner dan daftar item dibuka dalam satu layar. Bahan yang sudah Anda punya otomatis dikurangkan dari hitungan.",
+   "The Craft Planner and the item list share one screen. Materials you already have are subtracted for you.")}
+<p><a class="tombol" href="wiki.html#planner">{T("Pelajari Craft Planner", "Learn the Craft Planner")}</a></p></div>
+{foto("planner", 1280, 720, "Craft Planner di kiri, daftar item di kanan.", "The Craft Planner on the left, the item list on the right.")}
+</div></section>
 
 <section class="pita"><div class="wadah dua">
 {foto("automake-tab", 1280, 720, "Tab AutoMake: bahan, mesin, dan peti diperiksa sebelum mulai.", "The AutoMake tab checks materials, machines and chests before it starts.")}
-<div><h2>{T("Biarkan mesin yang bekerja", "Let the machines do the work")}</h2>
+<div><h2>{T("Sekali tandai, tinggal tekan Start", "Mark once, then press Start")}</h2>
 {P("Tandai mesin dan tempat penyimpanan sekali saja. Setelah itu cukup pilih target, buka tab AutoMake, lalu tekan **Start**. Tekan [[V]] kapan saja untuk berhenti.",
    "Mark your machines and storage once. After that, pick a target, open the AutoMake tab and press **Start**. Press [[V]] at any time to stop.")}
 {P("AutoMake tersedia di Minecraft 26.2, 26.3, dan 1.21.11. Tidak semua server mengizinkan otomasi, jadi baca aturan server Anda dulu.",

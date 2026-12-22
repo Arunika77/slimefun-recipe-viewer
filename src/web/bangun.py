@@ -25,6 +25,7 @@ HALAMAN = [
     ("wiki.html", T("Wiki", "Wiki"), "Wiki", WIKI),
     ("perubahan.html", T("Changelog", "Changelog"), "Changelog", PERUBAHAN),
 ]
+PABRIK = '\n<link rel="preload" as="image" href="web/ubin.png">\n<script src="web/pabrik.js" defer></script>'
 RINGKAS = ("Mod Fabric untuk server Slimefun: lihat resep, rencanakan crafting, dan buat item otomatis. "
            "Unduh untuk Minecraft 26.2, 26.3, dan 1.21.11.")
 
@@ -49,7 +50,7 @@ def halaman(berkas, judul, isi):
 <link rel="icon" href="web/ikon.png">
 <link rel="stylesheet" href="web/gaya.css">
 <script src="web/bahasa.js"></script>
-<script src="web/rilis.js" defer></script>
+<script src="web/rilis.js" defer></script>{PABRIK if berkas == "index.html" else ""}
 </head>
 <body>
 <a class="lompat" href="#isi">{T("Langsung ke isi", "Skip to content")}</a>

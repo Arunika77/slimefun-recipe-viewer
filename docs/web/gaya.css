@@ -40,9 +40,9 @@ nav a[aria-current] { background: var(--hijau); }
 
 /* beranda */
 main > section { padding-block: 3.5rem; }
+main > .pabrik { padding: 0; }
 .dua { display: grid; gap: 2.2rem; align-items: center; }
 .dua > * { min-width: 0; }
-.pembuka { background: var(--hijau-muda); border-bottom: var(--garis); }
 .pita { background: var(--putih); border-block: var(--garis); }
 .unduhan { display: flex; flex-wrap: wrap; gap: .9rem; margin: 1.4rem 0; }
 .unduh, .tombol { background: var(--emas); color: var(--tinta); border: var(--garis); border-radius: 8px; box-shadow: var(--bayang); text-decoration: none; font-weight: 700; transition: transform .1s, box-shadow .1s; }
@@ -66,11 +66,38 @@ details[open] > summary { margin-bottom: .7rem; }
 .kartu p { margin: 0; }
 .server { max-width: 700px; }
 
+/* [web-pabrik] halaman depan: panggung 3D yang menempel, kartu fitur lewat di depannya */
+.pabrik { position: relative; padding: 0; background: #10151d; border-bottom: var(--garis); }
+.panggung { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #10151d url(pabrik.webp) 60% 50% / cover; }
+.panggung canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.hidup canvas { opacity: 1; }
+.label { position: absolute; inset: 0; overflow: hidden; font-weight: 700; pointer-events: none; }
+.label span { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: .95rem; color: var(--putih); background: rgb(10 14 20 / .72); padding: .15rem .6rem; will-change: transform; }
+.jeda { position: absolute; right: 1rem; bottom: 1rem; z-index: 2; font: 600 .9rem/1 "Segoe UI", system-ui, sans-serif; min-height: 44px; padding: 0 .9rem; color: var(--putih); background: rgb(10 14 20 / .72); border: 2px solid var(--putih); border-radius: 8px; cursor: pointer; }
+.jeda[aria-pressed="true"] { background: var(--hijau); color: var(--tinta); border-color: var(--tinta); }
+.pabrik:not(.hidup) .jeda { display: none; }
+.jalur { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+.henti { min-height: 150vh; min-height: 150svh; }
+.henti > .wadah { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding-block: 5rem 4rem; }
+.papan, .sambut > * { pointer-events: auto; }
+.papan { background: var(--putih); border: var(--garis); border-radius: 10px; box-shadow: 6px 6px 0 var(--tinta); padding: 1.6rem 1.7rem; width: min(430px, 100%); }
+.papan p:last-child, .papan .unduhan { margin-bottom: 0; }
+.mula { min-height: 125vh; min-height: 125svh; background: linear-gradient(90deg, rgb(8 11 16 / .86), rgb(8 11 16 / .62) 38%, transparent 66%); }
+.sambut { width: min(600px, 100%); color: var(--putih); }
+.sambut p a { color: #8fd8ff; }
+.sambut .terakhir, .sambut details { color: var(--tinta); }
+.sambut .terakhir a, .sambut details a { color: var(--biru); }
+.sambut h1 { font-size: clamp(2.1rem, 4.6vw, 3.5rem); }
+.sambut .unduh { flex-basis: 170px; box-shadow: none; }
+.akhir { min-height: 0; }
+.akhir > .wadah { justify-content: center; }
+.akhir .papan { width: min(760px, 100%); }
+
 /* isi */
 figure { margin: 1.4rem 0; }
 .dua figure { margin: 0; }
 figure a { display: block; width: fit-content; max-width: 100%; border: var(--garis); border-radius: 8px; overflow: hidden; background: var(--tinta); }
-.pembuka figure a, .pita figure a { box-shadow: 6px 6px 0 var(--tinta); }
+.dua figure a { box-shadow: 6px 6px 0 var(--tinta); }
 figcaption { font-size: .92rem; margin-top: .7rem; }
 .foto-dua { align-items: start; }
 .foto-dua figure { margin: .4rem 0; }
@@ -125,5 +152,14 @@ footer a { color: var(--hijau); margin-right: 1.2rem; }
   nav a { padding: .55rem .5rem; font-size: .95rem; }
   .wiki section, .rilis { scroll-margin-top: 1rem; }
   main > section { padding-block: 2.4rem; }
+  main > .pabrik { padding: 0; }
+  .henti:not(.mula) > .wadah { align-items: flex-end; padding-block: 1rem 5rem; }
+  .mula > .wadah { align-items: flex-start; padding-block: 1.6rem 5rem; }
+  .mula { background: linear-gradient(rgb(8 11 16 / .74), rgb(8 11 16 / .5) 45%, transparent 66%); min-height: 175vh; min-height: 175svh; }
+  .papan { padding: 1.2rem 1.3rem; }
+  .pabrik .unduhan { gap: .6rem; }
+  .pabrik .unduh { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; padding: .65rem .9rem; }
+  .label span { font-size: .82rem; }
+  .akhir .unduh { flex-wrap: wrap; gap: 0 .6rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
