@@ -1,5 +1,6 @@
 package id.arunika.sfrecipes.automake;
 
+import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.CraftPlanner.CraftStep;
 
 import java.util.HashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,6 +27,7 @@ public final class AutoMakeMath {
 
     static {
         MACHINE_TITLES.put("ENHANCED_CRAFTING_TABLE", "Fast Enhanced Crafting Table");
+        MACHINE_TITLES.put(CraftPlanner.VANILLA_CRAFTING, "Fast Crafting Table"); // [alat-vanilla]
         MACHINE_TITLES.put("SMELTERY", "Fast Smeltery");
         MACHINE_TITLES.put("COMPRESSOR", "Fast Compressor");
         MACHINE_TITLES.put("GRIND_STONE", "Fast Grind Stone");
@@ -163,6 +166,65 @@ public final class AutoMakeMath {
         }
         // inventori hampir penuh: tetap jalan satu per satu tanpa slot cadangan
         return high > 0 && ingredientStacks(1, perCraft, maxStack) <= Math.min(usableSlots, MACHINE_INPUT_SLOTS) ? 1 : 0;
+    }
+
+    /** [alat-vanilla] Langkah yang hasilnya tidak bisa ditumpuk, jadi dibuat sedikit-sedikit. */
+    public static boolean isToolStep(CraftStep s) {
+        return CraftPlanner.VANILLA_CRAFTING.equals(s.recipeType());
+    }
+
+    /**
+     * [alat-sedikit] Jumlah alat yang dibuat sekarang: secukupnya untuk satu putaran langkah yang memakainya. 1.024 cangkul
+     * memakan 1.024 slot kalau dibuat sekaligus. 0 berarti tunggu: pemakainya belum punya bahan lain, atau alatnya cukup.
+     *
+     * @param usable slot yang bisa dipakai satu putaran
+     */
+    public static int toolsNow(CraftStep tool, List<CraftStep> pending, Map<String, Integer> stock,
+                               Function<CraftStep, Map<String, Integer>> perCraft, ToIntFunction<String> maxStack, int usable) {
+        Set<String> tools = new java.util.HashSet<>();
+        pending.stream().filter(AutoMakeMath::isToolStep).forEach(s -> tools.add(s.itemKey()));
+        boolean used = false;
+        for (CraftStep s : pending) {
+            Map<String, Integer> per = perCraft.apply(s);
+            int each = per.getOrDefault(tool.itemKey(), 0);
+            if (each == 0) {
+                continue;
+            }
+            used = true;
+            Map<String, Integer> others = new HashMap<>(per);
+            others.keySet().removeAll(tools);
+            int ready = others.isEmpty() ? s.batches() : craftable(others, stock);
+            Map<String, Integer> sizes = new HashMap<>();
+            per.keySet().forEach(k -> sizes.put(k, maxStack.applyAsInt(k)));
+            int round = roundSize(s.batches(), ready, per, sizes, Math.max(1, s.recipe().output().count()),
+                    maxStack.applyAsInt(s.itemKey()), usable, Map.of());
+            if (round > 0) {
+                return Math.max(0, Math.min(tool.batches(), round * each - stock.getOrDefault(tool.itemKey(), 0)));
+            }
+        }
+        return used ? 0 : tool.batches();
+    }
+
+    /**
+     * [alat-sedikit] Langkah yang alatnya sudah siap didahulukan, supaya cangkul terpakai dulu sebelum kapak dibuat dan
+     * keduanya tidak menumpuk bersamaan. Urutan lainnya tetap.
+     */
+    public static List<CraftStep> toolUsersFirst(List<CraftStep> pending, Map<String, Integer> stock,
+                                                 Function<CraftStep, Map<String, Integer>> perCraft,
+                                                 ToIntFunction<String> maxStack, int usable) {
+        List<CraftStep> tools = pending.stream().filter(AutoMakeMath::isToolStep).toList();
+        List<CraftStep> first = new java.util.ArrayList<>();
+        List<CraftStep> rest = new java.util.ArrayList<>();
+        for (CraftStep s : pending) {
+            Map<String, Integer> per = perCraft.apply(s);
+            boolean ready = !isToolStep(s) && craftable(per, stock) > 0
+                    && per.keySet().stream().anyMatch(k -> maxStack.applyAsInt(k) == 1)
+                    && tools.stream().filter(t -> per.containsKey(t.itemKey()))
+                    .allMatch(t -> toolsNow(t, List.of(t, s), stock, perCraft, maxStack, usable) == 0);
+            (ready ? first : rest).add(s);
+        }
+        first.addAll(rest);
+        return first;
     }
 
     /**

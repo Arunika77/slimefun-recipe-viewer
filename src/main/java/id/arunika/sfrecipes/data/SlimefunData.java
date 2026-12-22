@@ -20,6 +20,8 @@ import java.util.Map;
  */
 public final class SlimefunData {
     public static final String RESOURCE_PATH = "/assets/slimefunrecipeviewer/recipes.json";
+    /** [alat-vanilla] Resep crafting table untuk alat dan armor vanilla, dibuat oleh tools/export_vanilla_tools.py. */
+    private static final String VANILLA_TOOLS_PATH = "/assets/slimefunrecipeviewer/vanilla_tools.json";
     private static final String MODEL_IDS_PATH = "/assets/slimefunrecipeviewer/model_ids.json";
 
     private SlimefunData() {
@@ -104,10 +106,25 @@ public final class SlimefunData {
                 throw new IllegalStateException("Missing bundled resource: " + RESOURCE_PATH);
             }
             try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                return parse(JsonParser.parseReader(reader).getAsJsonObject());
+                JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+                addVanillaTools(root);
+                return parse(root);
             }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load " + RESOURCE_PATH, e);
+        }
+    }
+
+    /** [alat-vanilla] Berkas terpisah supaya recipes.json (dan halaman resep di web) tetap berisi resep Slimefun saja. */
+    private static void addVanillaTools(JsonObject root) throws IOException {
+        try (InputStream in = SlimefunData.class.getResourceAsStream(VANILLA_TOOLS_PATH)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing bundled resource: " + VANILLA_TOOLS_PATH);
+            }
+            JsonObject tools = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject type = tools.getAsJsonObject("recipe_type");
+            root.getAsJsonObject("recipe_types").add(type.get("key").getAsString(), type);
+            root.getAsJsonArray("recipes").addAll(tools.getAsJsonArray("recipes"));
         }
     }
 

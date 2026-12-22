@@ -182,7 +182,10 @@ public final class SlimefunStackFactory {
         return index.identifyItemKey(regStr, customNamePlain, loreLines, explicitSf);
     }
 
-    /** [isi-tersimpan] Seperti identifyStack, tetapi null untuk penyimpanan Networks yang masih berisi. */
+    /**
+     * [isi-tersimpan] Seperti identifyStack, tetapi null untuk penyimpanan Networks yang masih berisi, dan
+     * [alat-pemain] untuk alat vanilla yang pernah dipakai atau di-enchant: itu alat pemain, bukan bahan.
+     */
     public String identifyIngredient(ItemStack stack) {
         CustomData cd = stack == null ? null : stack.get(DataComponents.CUSTOM_DATA);
         if (cd != null && !cd.isEmpty()) {
@@ -191,7 +194,8 @@ public final class SlimefunStackFactory {
                 return null;
             }
         }
-        return identifyStack(stack);
+        String key = identifyStack(stack);
+        return key != null && key.startsWith("minecraft:") && (stack.isDamaged() || stack.isEnchanted()) ? null : key;
     }
 
     private ItemStack buildSlimefunPrototype(String key) {

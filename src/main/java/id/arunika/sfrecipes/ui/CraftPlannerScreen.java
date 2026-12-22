@@ -755,7 +755,9 @@ public final class CraftPlannerScreen extends Screen {
         } else if (hoveredRawMachineBtn && hoveredRaw != null) {
             g.setComponentTooltipForNextFrame(this.font, List.of(
                     Component.literal(hoveredRaw.displayName()).withStyle(ChatFormatting.YELLOW),
-                    Component.translatable("sfrecipes.planner.vanilla_btn_tip").withStyle(ChatFormatting.BLUE)
+                    Component.translatable(stepAlternatives.getOrDefault(hoveredRaw.key(), List.of()).stream()
+                            .anyMatch(r -> CraftPlanner.VANILLA_CRAFTING.equals(r.recipeType()))
+                            ? "sfrecipes.planner.vanilla_tool_tip" : "sfrecipes.planner.vanilla_btn_tip").withStyle(ChatFormatting.BLUE)
             ), mouseX, mouseY);
         } else if (hoveredRaw != null) {
             renderRawTooltip(g, hoveredRaw, mouseX, mouseY);

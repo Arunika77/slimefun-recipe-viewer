@@ -381,7 +381,7 @@ public final class AutoMakeController {
         Map<String, Integer> inv = inventoryCounts(client, stacks);
         Map<String, Integer> stock = stock(client, cfg, inv);
         PlanResult plan = CraftPlanner.planMulti(index, targets, stock, Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.autoMakeRecipesMap(index, cfg));
 
         List<String> missing = new ArrayList<>();
         Set<String> related = new LinkedHashSet<>(targets.keySet());
@@ -479,6 +479,13 @@ public final class AutoMakeController {
         }
 
         boolean cramped = false;
+        java.util.function.Function<CraftStep, Map<String, Integer>> perStep = x -> perCraft(x.recipe());
+        java.util.function.ToIntFunction<String> stackSize = k -> maxStackOf(k, stacks);
+        Set<String> toolKeys = new HashSet<>();
+        plan.steps().stream().filter(AutoMakeMath::isToolStep).forEach(s -> toolKeys.add(s.itemKey()));
+        if (pending.stream().anyMatch(AutoMakeMath::isToolStep)) {
+            pending = AutoMakeMath.toolUsersFirst(pending, stock, perStep, stackSize, usableSlots(client, stacks, planKeys) - 1);
+        }
         for (CraftStep s : pending) {
             Map<String, Integer> per = perCraft(s.recipe());
             int stockCrafts = AutoMakeMath.craftable(per, stock);
@@ -486,19 +493,32 @@ public final class AutoMakeController {
             if (stockCrafts <= 0 || machine == null) {
                 continue;
             }
+            int wanted = s.batches();
+            if (AutoMakeMath.isToolStep(s)) { // [alat-sedikit]
+                Set<String> movable = bufferFor(client, cfg) != null ? planKeys : per.keySet();
+                wanted = AutoMakeMath.toolsNow(s, pending, stock, perStep, stackSize,
+                        usableSlots(client, stacks, movable) - 1);
+                if (wanted <= 0) {
+                    continue;
+                }
+            }
             int usable = usableSlots(client, stacks, per.keySet()) - 1; // [automake-tangan] satu slot untuk tangan kosong
             // [automake-simpan] kosongkan inventori sesudah tiap putaran, supaya putaran berikutnya tetap besar
             Map<String, Integer> maxStack = new LinkedHashMap<>();
             per.keySet().forEach(k -> maxStack.put(k, maxStackOf(k, stacks)));
             int output = Math.max(1, s.recipe().output().count());
             int outputStack = maxStackOf(s.itemKey(), stacks);
-            int crafts = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack, output, outputStack, usable, inv);
+            int crafts = AutoMakeMath.roundSize(wanted, stockCrafts, per, maxStack, output, outputStack, usable, inv);
             if (!depositTried) {
                 // [automake-sisa-bahan] kelebihan bahan langkah ini ikut disimpan kalau itu yang mengecilkan putaran
-                int emptied = AutoMakeMath.roundSize(s.batches(), stockCrafts, per, maxStack, output, outputStack,
+                int emptied = AutoMakeMath.roundSize(wanted, stockCrafts, per, maxStack, output, outputStack,
                         usableSlots(client, stacks, planKeys) - 1, Map.of());
                 boolean all = AutoMakeMath.worthEmptying(crafts, emptied);
-                Set<String> keep = all ? Set.of() : Set.copyOf(per.keySet());
+                // [alat-sedikit] alat yang baru dibuat jangan disimpan dulu lalu diambil lagi satu per satu
+                Set<String> keep = new HashSet<>(per.keySet());
+                if (all) {
+                    keep.retainAll(toolKeys);
+                }
                 if (all || totalCrafts > 0 || usable < 12) {
                     depositTried = true;
                     Place buffer = bufferFor(client, cfg);
@@ -518,7 +538,7 @@ public final class AutoMakeController {
                 return;
             }
             // [automake-penuh] jangan mencicil satu-satu: coba langkah lain yang memakai isi inventori, kalau tidak ada berhenti
-            if (AutoMakeMath.isCramped(crafts, Math.min(s.batches(), stockCrafts)) && bufferFor(client, cfg) == null
+            if (AutoMakeMath.isCramped(crafts, Math.min(wanted, stockCrafts)) && bufferFor(client, cfg) == null
                     && hasDepositable(client, stacks, per.keySet())) {
                 cramped = true;
                 continue;
@@ -556,7 +576,7 @@ public final class AutoMakeController {
     private static void chooseScans(Minecraft client, ViewerConfig cfg, RecipeIndex index) {
         // stok kosong membuat rencana memuat seluruh pohon resep, bukan hanya yang masih kurang
         PlanResult full = CraftPlanner.planMulti(index, targets, Map.of(), Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.autoMakeRecipesMap(index, cfg));
         Set<String> used = new HashSet<>(targets.keySet());
         full.steps().forEach(s -> used.add(s.itemKey()));
         full.rawMaterials().forEach(r -> used.add(r.key()));
@@ -1561,7 +1581,7 @@ public final class AutoMakeController {
         }
         PlanResult plan = CraftPlanner.planMulti(index, PlannerState.getTargets(cfg),
                 stock(client, cfg, inventoryCounts(client, stacks)), Set.of(),
-                PlannerState.automatedSet(cfg), true, PlannerState.slimefunRecipesMap(cfg));
+                PlannerState.automatedSet(cfg), true, PlannerState.autoMakeRecipesMap(index, cfg));
         List<String> missing = new ArrayList<>();
         for (RawMaterial rm : plan.rawMaterials()) {
             if (rm.remaining() > 0) {
@@ -1573,6 +1593,9 @@ public final class AutoMakeController {
 
     private static Storage storage(Minecraft client, ViewerConfig cfg, SlimefunStackFactory stacks, PlanResult plan) {
         Map<String, Integer> sizes = new java.util.HashMap<>();
+        // [alat-sedikit] alat dibuat lalu langsung dipakai, jadi tidak menumpuk di penyangga
+        plan.steps().stream().filter(AutoMakeMath::isToolStep).filter(s -> !plan.targets().containsKey(s.itemKey()))
+                .forEach(s -> sizes.put(s.itemKey(), Integer.MAX_VALUE / 2));
         java.util.function.ToIntFunction<String> max = k -> sizes.computeIfAbsent(k, x -> maxStackOf(x, stacks));
         Map<String, Integer> inside = inventoryCounts(client, stacks);
         Map<String, Integer> outside = new LinkedHashMap<>();

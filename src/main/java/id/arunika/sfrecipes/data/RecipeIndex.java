@@ -128,8 +128,14 @@ public final class RecipeIndex {
             }
             Set<String> machines = new LinkedHashSet<>();
             for (RecipeDef r : getRecipesFor(key)) {
+                if (CraftPlanner.VANILLA_CRAFTING.equals(r.recipeType())) {
+                    continue; // [alat-vanilla] dibuat di crafting table biasa, bukan di mesin Slimefun
+                }
                 RecipeTypeDef rt = db.recipeTypes().get(r.recipeType());
                 machines.add(rt != null ? rt.name() + " " + rt.key() : r.recipeType());
+            }
+            if (machines.isEmpty()) {
+                continue;
             }
             String group = ("vanilla minecraft " + String.join(" ", machines)).toLowerCase(Locale.ROOT);
             String name = getDisplayName(key);

@@ -163,6 +163,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             gridScript();
             return;
         }
+        if ("alat".equals(System.getenv("SFR_E2E"))) {
+            toolScript();
+            return;
+        }
         if ("ipn".equals(System.getenv("SFR_E2E"))) {
             slotLockScript();
             return;
@@ -443,6 +447,98 @@ public final class AutoMakeE2e implements ClientModInitializer {
             cmd("setblock -3 " + (Y + 1) + " 0 air");
             cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
         }, () -> ticks > 10, 20);
+    }
+
+    private int mostTools;
+
+    /** [e2e-alat] Mode SFR_E2E=alat: Diamond Hoe dan Axe dibuat di Fast Crafting Table lalu langsung dipakai. */
+    private void toolScript() {
+        String hoe = "minecraft:diamond_hoe";
+        String axe = "minecraft:diamond_axe";
+        place("FM_FAST_ENHANCED_CRAFTING_TABLE", -2, 0);
+        place("FM_FAST_CRAFTING_TABLE", -1, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 2, 0);
+        openAt(-2, 0, "tandai meja Slimefun", this::clickMark, () -> ticks > 5);
+        add("penyangga", () -> {
+            cmd("setblock -2 " + (Y + 1) + " 0 barrel[facing=south]");
+            cfg.preferredRecipes.put(hoe, "vanilla:diamond_hoe");
+            cfg.preferredRecipes.put(axe, "vanilla:diamond_axe");
+        }, () -> ticks > 20, 40);
+        add("catat penyangga", () -> track(-2, 1, true), () -> ticks > 5, 20);
+
+        run("tanpa meja", "PROGRAMMABLE_ANDROID_FARMER", 40, () -> toolMaterials("PROGRAMMABLE_ANDROID", 40),
+                () -> !AutoMakeController.isRunning(), 20 * 60, () -> check(AutoMakeController.statusText().contains("Fast Crafting Table")
+                        && AutoMakeController.totalCrafts() == 0, "meja belum ditandai: " + AutoMakeController.statusText()));
+        add("kosongkan tangan", () -> cmd("clear"), () -> ticks > 10, 20);
+        openAt(-1, 0, "tandai Fast Crafting Table", this::clickMark, () -> ticks > 5);
+        add("cek tanda alat", () -> check(cfg.autoMakeStations.stream().anyMatch(e -> "VANILLA_CRAFTING_TABLE".equals(e.type)),
+                "Fast Crafting Table bisa ditandai"), () -> true, 5);
+
+        // bahan dibawa di inventori; alat milik pemain (dipakai / di-enchant) tidak boleh ikut
+        runTools("cangkul", "PROGRAMMABLE_ANDROID_FARMER", 40, hoe, () -> toolMaterials("PROGRAMMABLE_ANDROID", 40), 0, () -> {
+            check(have("PROGRAMMABLE_ANDROID") == 0 && have("ELECTRIC_MOTOR") == 128 - 40, "bahan Android tepat ("
+                    + have("PROGRAMMABLE_ANDROID") + ", " + have("ELECTRIC_MOTOR") + ")");
+            check(have("minecraft:diamond") == 320 - 160 && have("minecraft:stick") == 320 - 160, "Diamond dan Stick tersisa tepat 160 ("
+                    + have("minecraft:diamond") + ", " + have("minecraft:stick") + ")");
+        });
+        runTools("kapak sesak", "TREE_GROWTH_ACCELERATOR", 30, axe, () -> {
+            cmd("sf give AutoTest CARBONADO 30");
+            cmd("sf give AutoTest MAGNESIUM_SALT 60");
+            cmd("sf give AutoTest BIG_CAPACITOR 30");
+            cmd("sf give AutoTest ELECTRIC_MOTOR 64");
+            give("minecraft:diamond", 128);
+            give("minecraft:stick", 128);
+            give("minecraft:dirt", 64 * 18);
+        }, 18, () -> check(count("minecraft:dirt") == 64 * 18, "barang lain tidak disentuh"));
+        add("foto planner", () -> {
+            PlannerState.clearPlan(cfg, false);
+            cfg.preferredRecipes.remove(axe);
+            PlannerState.setTarget(cfg, "DYNATECH_GROWTH_CHAMBER_MARK_2_X64", 4, false);
+            mc.gui.setScreen(new CraftPlannerScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY, null, 1));
+        }, () -> {
+            if (ticks == 20) {
+                shot("alat_planner");
+            }
+            return ticks > 30;
+        }, 60);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    private void toolMaterials(String extra, int n) {
+        cmd("clear");
+        cmd("sf give AutoTest " + extra + " " + n);
+        cmd("sf give AutoTest ELECTRIC_MOTOR 128");
+        give("minecraft:diamond", 320);
+        give("minecraft:stick", 320);
+    }
+
+    private int have(String key) {
+        return count(key) + chest(key);
+    }
+
+    private void runTools(String name, String key, int qty, String tool, Runnable items, int junk, Runnable verify) {
+        run(name, key, qty, () -> {
+            cmd("clear");
+            cmd("setblock -2 " + (Y + 1) + " 0 air");
+            cmd("setblock -2 " + (Y + 1) + " 0 barrel[facing=south]");
+            items.run();
+            cmd("give AutoTest " + tool + "[damage=5]");
+            cmd("give AutoTest " + tool + "[enchantments={efficiency:3}]");
+            mostTools = 0;
+        }, () -> {
+            mostTools = Math.max(mostTools, count(tool));
+            return !AutoMakeController.isRunning();
+        }, 20 * 240, () -> {
+            check(AutoMakeController.lastRunSucceeded(), name + " selesai: " + AutoMakeController.statusText());
+            check(have(key) == qty, name + ": hasil tepat " + qty + " (" + have(key) + ")");
+            check(count(tool) == 2 && chest(tool) == 0, name + ": dua alat pemain utuh, tidak ada alat sisa (" + count(tool) + ", " + chest(tool) + ")");
+            check(mostTools > 3 && mostTools <= 36 - junk, name + ": paling banyak membawa " + mostTools + " alat");
+            int dropped = mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    mc.player.getBoundingBox().inflate(12)).size();
+            check(dropped == 0, name + ": tidak ada barang jatuh (" + dropped + ")");
+            verify.run();
+        });
     }
 
     private StationEntry grid() {

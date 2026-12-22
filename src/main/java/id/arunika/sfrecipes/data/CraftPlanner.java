@@ -72,6 +72,9 @@ public final class CraftPlanner {
             "WF_PUTRIFIER", "WF_ARTIFICIAL_MANGROVE", "FN_ELECTRIC_COMPRESSOR", "MAGIC_FISH_REFINERY"
     );
 
+    /** [alat-vanilla] Alat, senjata, dan armor vanilla dari crafting table; satu-satunya item vanilla yang dibuat AutoMake. */
+    public static final String VANILLA_CRAFTING = "VANILLA_CRAFTING_TABLE";
+
     public static final Set<String> BASE_DUSTS = Set.of(
             "IRON_DUST", "GOLD_DUST", "COPPER_DUST", "TIN_DUST", "ZINC_DUST",
             "ALUMINUM_DUST", "MAGNESIUM_DUST", "LEAD_DUST", "SILVER_DUST", "SIFTED_ORE"

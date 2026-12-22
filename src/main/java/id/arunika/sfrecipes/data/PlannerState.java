@@ -322,7 +322,18 @@ public final class PlannerState {
         return Collections.unmodifiableMap(cfg.preferredRecipes);
     }
 
-    /** [planner-vanilla] Recipe picks without the vanilla ones: AutoMake always collects vanilla items. */
+    /**
+     * [alat-vanilla] Recipe picks for AutoMake: vanilla items are collected, except tools and armor the user chose
+     * to make in a Fast Crafting Table.
+     */
+    public static Map<String, String> autoMakeRecipesMap(RecipeIndex index, ViewerConfig cfg) {
+        Map<String, String> out = new LinkedHashMap<>(plannerRecipesMap(index, cfg));
+        out.entrySet().removeIf(e -> CraftPlanner.isVanilla(e.getKey()) && index.getRecipesFor(e.getKey()).stream()
+                .noneMatch(r -> CraftPlanner.VANILLA_CRAFTING.equals(r.recipeType()) && r.id().equals(e.getValue())));
+        return out;
+    }
+
+    /** [planner-vanilla] Recipe picks without the vanilla ones. */
     public static Map<String, String> slimefunRecipesMap(ViewerConfig cfg) {
         Map<String, String> out = new LinkedHashMap<>(preferredRecipesMap(cfg));
         out.keySet().removeIf(CraftPlanner::isVanilla);

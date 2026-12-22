@@ -1,0 +1,1560 @@
+{
+ "recipe_type": {
+  "key": "VANILLA_CRAFTING_TABLE",
+  "name": "Crafting Table",
+  "lore": [
+   "Craft this item in a normal Crafting Table",
+   "or a Fast Crafting Table."
+  ],
+  "icon": {
+   "kind": "vanilla",
+   "id": "minecraft:crafting_table"
+  },
+  "shape_mode": "shaped"
+ },
+ "recipes": [
+  {
+   "id": "vanilla:bow",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:bow",
+    "name": "Bow",
+    "count": 1
+   },
+   "grid": [
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:string",
+     "name": "String",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:string",
+     "name": "String",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:string",
+     "name": "String",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:diamond_axe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_axe",
+    "name": "Diamond Axe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_boots",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_boots",
+    "name": "Diamond Boots",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_chestplate",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_chestplate",
+    "name": "Diamond Chestplate",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:diamond_helmet",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_helmet",
+    "name": "Diamond Helmet",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_hoe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_hoe",
+    "name": "Diamond Hoe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_leggings",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_leggings",
+    "name": "Diamond Leggings",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:diamond_pickaxe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_pickaxe",
+    "name": "Diamond Pickaxe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_shovel",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_shovel",
+    "name": "Diamond Shovel",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:diamond_sword",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:diamond_sword",
+    "name": "Diamond Sword",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:diamond",
+     "name": "Diamond",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:fishing_rod",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:fishing_rod",
+    "name": "Fishing Rod",
+    "count": 1
+   },
+   "grid": [
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:string",
+     "name": "String",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:string",
+     "name": "String",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:flint_and_steel",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shapeless",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:flint_and_steel",
+    "name": "Flint and Steel",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:flint",
+     "name": "Flint",
+     "count": 1
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:golden_boots",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_boots",
+    "name": "Golden Boots",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:golden_chestplate",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_chestplate",
+    "name": "Golden Chestplate",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:golden_helmet",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_helmet",
+    "name": "Golden Helmet",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:golden_hoe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_hoe",
+    "name": "Golden Hoe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:golden_leggings",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_leggings",
+    "name": "Golden Leggings",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:golden_pickaxe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_pickaxe",
+    "name": "Golden Pickaxe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:golden_shovel",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:golden_shovel",
+    "name": "Golden Shovel",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:gold_ingot",
+     "name": "Gold Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_boots",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_boots",
+    "name": "Iron Boots",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_chestplate",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_chestplate",
+    "name": "Iron Chestplate",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:iron_helmet",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_helmet",
+    "name": "Iron Helmet",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_hoe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_hoe",
+    "name": "Iron Hoe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_leggings",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_leggings",
+    "name": "Iron Leggings",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:iron_pickaxe",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_pickaxe",
+    "name": "Iron Pickaxe",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_shovel",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_shovel",
+    "name": "Iron Shovel",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:iron_sword",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:iron_sword",
+    "name": "Iron Sword",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:leather_chestplate",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:leather_chestplate",
+    "name": "Leather Chestplate",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "vanilla:leather_helmet",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:leather_helmet",
+    "name": "Leather Helmet",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:leather",
+     "name": "Leather",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:shears",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:shears",
+    "name": "Shears",
+    "count": 1
+   },
+   "grid": [
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:iron_ingot",
+     "name": "Iron Ingot",
+     "count": 1
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:stone_sword",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:stone_sword",
+    "name": "Stone Sword",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:cobblestone",
+     "name": "Cobblestone",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:cobblestone",
+     "name": "Cobblestone",
+     "count": 1
+    },
+    null,
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:stick",
+     "name": "Stick",
+     "count": 1
+    },
+    null,
+    null
+   ]
+  },
+  {
+   "id": "vanilla:turtle_helmet",
+   "section": "item_recipe",
+   "recipe_type": "VANILLA_CRAFTING_TABLE",
+   "group": "misc",
+   "shape_mode": "shaped",
+   "output": {
+    "kind": "vanilla",
+    "id": "minecraft:turtle_helmet",
+    "name": "Turtle Helmet",
+    "count": 1
+   },
+   "grid": [
+    {
+     "kind": "vanilla",
+     "id": "minecraft:turtle_scute",
+     "name": "Turtle Scute",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:turtle_scute",
+     "name": "Turtle Scute",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:turtle_scute",
+     "name": "Turtle Scute",
+     "count": 1
+    },
+    {
+     "kind": "vanilla",
+     "id": "minecraft:turtle_scute",
+     "name": "Turtle Scute",
+     "count": 1
+    },
+    null,
+    {
+     "kind": "vanilla",
+     "id": "minecraft:turtle_scute",
+     "name": "Turtle Scute",
+     "count": 1
+    },
+    null,
+    null,
+    null
+   ]
+  }
+ ]
+}
