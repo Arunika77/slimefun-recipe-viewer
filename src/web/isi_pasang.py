@@ -18,7 +18,7 @@ PASANG = f"""
       "Many other launchers list Fabric among their versions. If yours does, use that instead."))}
 {langkah("Unduh dua berkas", "Download two files",
   f'''<ul><li>{T("Slimefun Recipe Viewer, pilih sesuai versi Minecraft:", "Slimefun Recipe Viewer, matching your Minecraft version:")}
-<div class="unduhan"><a class="tombol" data-mc="26.2" href="{jar("1.36.0", "26.2")}">{T("Untuk 26.2", "For 26.2")}</a> <a class="tombol" data-mc="26.3" href="{jar("1.36.0", "26.3")}">{T("Untuk 26.3", "For 26.3")}</a></div></li>
+<div class="unduhan"><a class="tombol" data-mc="26.2" href="{jar("1.36.1", "26.2")}">{T("Untuk 26.2", "For 26.2")}</a> <a class="tombol" data-mc="26.3" href="{jar("1.36.1", "26.3")}">{T("Untuk 26.3", "For 26.3")}</a></div></li>
 <li>{T('<a href="https://modrinth.com/mod/fabric-api/versions">Fabric API</a>, pilih berkas dengan versi Minecraft yang sama.', '<a href="https://modrinth.com/mod/fabric-api/versions">Fabric API</a>, for the same Minecraft version.')}</li></ul>'''
   + P('<a href="https://modrinth.com/mod/modmenu/versions">Mod Menu</a> boleh ditambahkan kalau Anda ingin membuka pengaturan mod dari menu utama.',
       '<a href="https://modrinth.com/mod/modmenu/versions">Mod Menu</a> is optional. It lets you open the mod settings from the main menu.'))}

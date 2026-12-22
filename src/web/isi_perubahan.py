@@ -2,6 +2,12 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.36.1", "22 Desember 2026", "22 December 2026", ["26.2", "26.3"],
+     ("AutoMake tidak lagi menyendat", "AutoMake no longer slows down"), [
+        ("Perbaikan: sisa bahan sekarang disimpan ke peti buffer, jadi inventori tidak penuh dan craft tidak turun jadi satu per satu.", "Fixed: leftover materials now go to your buffer chest, so your inventory no longer fills up and AutoMake no longer drops to one craft at a time."),
+        ("Setelah selesai, bahan yang diambil AutoMake tetapi tidak terpakai dikembalikan ke peti buffer.", "When it is done, AutoMake returns the materials it took but did not use to the buffer chest."),
+        ("Pastikan minimal satu peti memakai **Buffer: ON** dan masih punya ruang.", "Keep at least one chest with **Buffer: ON** and some free space."),
+     ]),
     ("1.36.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3"],
      ("Satu tombol untuk semuanya", "One key for everything"), [
         ("**AutoMake sekarang ada di dalam planner.** Tekan [[V]], lalu buka tab AutoMake.", "**AutoMake now lives inside the planner.** Press [[V]] and open the AutoMake tab."),
