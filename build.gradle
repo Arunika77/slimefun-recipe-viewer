@@ -124,9 +124,11 @@ processResources {
 	inputs.property "java_ver", javaVer
 	def extraMixins = isMc12111 ? '"KeyboardHandlerMixin", "ScreenForegroundMixin",' : ""
 	inputs.property "extra_mixins", extraMixins
+	def loaderMin = isMc12111 ? "0.17.3" : "0.20.1"
+	inputs.property "loader_min", loaderMin
 
 	filesMatching(["fabric.mod.json", "*.mixins.json"]) {
-		expand "version": modVersion, "minecraft_dep": mcDep, "java_ver": javaVer, "extra_mixins": extraMixins
+		expand "version": modVersion, "minecraft_dep": mcDep, "java_ver": javaVer, "extra_mixins": extraMixins, "loader_min": loaderMin
 	}
 }
 

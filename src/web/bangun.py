@@ -26,7 +26,7 @@ HALAMAN = [
     ("perubahan.html", T("Changelog", "Changelog"), "Changelog", PERUBAHAN),
 ]
 RINGKAS = ("Mod Fabric untuk server Slimefun: lihat resep, rencanakan crafting, dan buat item otomatis. "
-           "Unduh untuk Minecraft 26.2 dan 26.3.")
+           "Unduh untuk Minecraft 26.2, 26.3, dan 1.21.11.")
 
 
 def halaman(berkas, judul, isi):

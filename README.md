@@ -33,7 +33,7 @@
 - **Toggleable 3D Grid & Smart Next Center:** Toggle in-world 3D area boxes (right-click **Miner** in the planner), manually mark or remove zones (`N` / `Shift+N` Manager), and follow the emerald **Next Center** beacon (`stride = 11`) that guides exact zero-overlap, zero-gap placement.
 
 ### AutoMake with Fast Machines (press `V`, then the AutoMake tab; before v1.36.0: press `J`)
-*Available from v1.26.0 on Minecraft 26.2 and 26.3.*
+*Available from v1.26.0 on Minecraft 26.2 and 26.3, and from v1.36.1 on Minecraft 1.21.11.*
 
 - Open a Fast Machine or Fluffy Barrel and click **+ Mark for AutoMake** below its menu. Tracked chests are used as sources too, and any of them can be turned into a buffer for finished items: open the tracked chest and click **AutoMake Buffer** below its menu.
 - **Network Grid** (from v1.28.0): mark one Network Grid or Advanced Grid and AutoMake takes every material from your network there, so you do not need to mark each storage. If a search filter is set on the grid, clear it first.
@@ -217,7 +217,7 @@ Tracks completed (`Coral-Red`) and currently mining (`Cyan`) `11×11` Advanced I
 
 ---
 
-### 9. AutoMake with Fast Machines (Minecraft 26.2 and 26.3)
+### 9. AutoMake with Fast Machines (Minecraft 26.2, 26.3, and 1.21.11)
 
 #### Step 1: Place Your Machines and Storage
 Put Fast Machines, Fluffy Barrels and chests close together and give the machines power. In this example, two Fluffy Barrels hold the dusts and the vanilla barrel on the left is the buffer for finished items.
@@ -308,9 +308,9 @@ Looking for an active Slimefun4 server where all 19 addons and extended recipes 
 
 - **Minecraft:**
   - `26.2` and `26.3` (`main`, Java 25+)
+  - `1.21.11` (`main`, Java 21+ to play, JDK 25 to build)
   - `26.1` / `26.1.1` / `26.1.2` (branch `mc/26.1`, Java 25+)
   - `26.4` / `26.4.x` (branch `mc/26.4`, Java 25+)
-  - `1.21.11` (branch `mc/1.21.11`, Java 21+)
 - **Mod Loader:** Fabric Loader (`>= 0.20.1` for `26.2`–`26.4`, `>= 0.18.4` for `26.1.x`, `>= 0.17.3` for `1.21.11`)
 - **Required Dependency:** Fabric API
 - **Optional Dependency:** Mod Menu
@@ -323,6 +323,9 @@ Build and run unit tests:
 
 # Minecraft 26.3
 ./gradlew -Pmc=26.3 test build
+
+# Minecraft 1.21.11 (jar in build/mc1.21.11/libs)
+./gradlew -Pmc=1.21.11 test build
 ```
 
 ---

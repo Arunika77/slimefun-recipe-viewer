@@ -1,7 +1,7 @@
 """[web] Halaman depan: unduhan dan gambaran fitur."""
 from alat import P, REPO, T, foto, jar
 
-LAMA = [("26.4", "1.24.3"), ("26.1", "1.24.3"), ("1.21.11", "1.24.3")]
+LAMA = [("26.4", "1.24.3"), ("26.1", "1.24.3")]
 
 
 def tombol(mc, versi):
@@ -20,7 +20,7 @@ BERANDA = f"""
 <h1>{T("Semua resep Slimefun, langsung di dalam game", "Every Slimefun recipe, right inside the game")}</h1>
 <p class="besar">{T("Cari item, lihat resepnya, lalu biarkan mod ini menghitung semua bahan yang Anda butuhkan. Cukup dipasang di komputer Anda, server tidak perlu memasang apa pun.",
 "Find an item, see its recipe, and let the mod work out every material you need. You only install it on your own computer. The server does not need anything.")}</p>
-<div class="unduhan" id="unduh">{tombol("26.2", "1.36.1")}{tombol("26.3", "1.36.1")}</div>
+<div class="unduhan" id="unduh">{tombol("26.2", "1.36.1")}{tombol("26.3", "1.36.1")}{tombol("1.21.11", "1.36.1")}</div>
 <p class="kecil">{T("Angka di tombol adalah versi Minecraft Anda. Butuh Fabric dan Fabric API.", "The number on the button is your Minecraft version. Needs Fabric and Fabric API.")}
 <a href="pasang.html">{T("Baru pertama kali? Lihat cara pasang", "First time? See how to install")}</a></p>
 <details><summary>{T("Pakai Minecraft versi lain?", "On another Minecraft version?")}</summary>
@@ -47,8 +47,8 @@ BERANDA = f"""
 <div><h2>{T("Biarkan mesin yang bekerja", "Let the machines do the work")}</h2>
 {P("Tandai mesin dan tempat penyimpanan sekali saja. Setelah itu cukup pilih target, buka tab AutoMake, lalu tekan **Start**. Tekan [[V]] kapan saja untuk berhenti.",
    "Mark your machines and storage once. After that, pick a target, open the AutoMake tab and press **Start**. Press [[V]] at any time to stop.")}
-{P("AutoMake tersedia di Minecraft 26.2 dan 26.3. Tidak semua server mengizinkan otomasi, jadi baca aturan server Anda dulu.",
-   "AutoMake is available on Minecraft 26.2 and 26.3. Not every server allows automation, so read your server rules first.")}
+{P("AutoMake tersedia di Minecraft 26.2, 26.3, dan 1.21.11. Tidak semua server mengizinkan otomasi, jadi baca aturan server Anda dulu.",
+   "AutoMake is available on Minecraft 26.2, 26.3, and 1.21.11. Not every server allows automation, so read your server rules first.")}
 <p><a class="tombol" href="wiki.html#automake">{T("Pelajari AutoMake", "Learn AutoMake")}</a></p></div>
 </div></section>
 

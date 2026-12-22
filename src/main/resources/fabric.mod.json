@@ -22,7 +22,7 @@
 		"slimefunrecipeviewer.mixins.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.20.1",
+		"fabricloader": ">=${loader_min}",
 		"minecraft": "${minecraft_dep}",
 		"java": ">=${java_ver}",
 		"fabric-api": "*"
