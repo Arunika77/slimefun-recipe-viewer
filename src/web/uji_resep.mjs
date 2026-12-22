@@ -104,6 +104,10 @@ if (mode === 'data') {
       cek(`${n} 16 alloy butuh 1.024 coal`, await h.js("[...document.querySelectorAll('.daftar-bahan li')].some(x=>/^Coal/.test(x.querySelector('a').textContent)&&x.textContent.includes('1.024'))"));
       await h.foto(`${n}-4-hitung.jpg`, true);
       cek(`${n} hitungan tidak melebar`, await h.js(LEBAR));
+      await h.js('scrollTo(0,1e6)');
+      await jeda(150);
+      cek(`${n} catatan bawah tidak tertutup`, await h.js("(()=>{const k=document.querySelector('.resep-kaki').getBoundingClientRect();return [.02,.3,.6,.98].every(x=>[.1,.9].every(y=>document.elementFromPoint(k.left+k.width*x,k.top+k.height*y)?.closest('.resep-kaki')))})()"));
+      await h.foto(`${n}-4-bawah.jpg`);
       await h.js("document.querySelector('.daftar-bahan input').click()");
       await h.js('location.hash="#IRON_DUST"');
       await h.sampai("document.querySelector('.judul-item h2')?.textContent==='Iron Dust'");

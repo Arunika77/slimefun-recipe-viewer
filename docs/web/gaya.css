@@ -212,7 +212,8 @@ a.petak-resep:hover { background: var(--hijau-muda); border-color: var(--tinta);
 }
 @media (min-width: 900px) {
   .resep { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 2.2rem; align-items: start; }
-  .resep-atas, .resep-kaki, .resep noscript { grid-column: 1 / -1; }
+  .resep-atas, .resep noscript { grid-column: 1 / -1; }
+  .resep-kaki { grid-column: 2; }   /* daftar yang menempel bisa turun sampai dasar wadah, jadi kolom kirinya harus kosong */
   .pencari { position: sticky; top: 5.2rem; display: flex; flex-direction: column; height: calc(100vh - 6.4rem); }
   .hasil { overflow-y: auto; flex: 1; border: var(--garis); border-radius: 10px; background: var(--putih); padding: .3rem; }
   .kotak-cari input, .kotak-cari select { flex: 1 1 100%; }

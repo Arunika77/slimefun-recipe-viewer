@@ -57,12 +57,18 @@ DASAR = [(re.compile(p), b) for p, b in (
 )]
 MESIN = re.compile(r"machine|electric|auto|factory|extractor|quarry|miner|furnace|grinder|crusher|press|smeltery|freezer|refinery|workbench|chamber|assembler|collector|monitor|controller|fabricator|table|altar|station|oven|transmitter|synthesizer|crafter|grower|constructor|infuser|pump|washer|pan$", re.I)
 
+AKHIR_MESIN = re.compile(r"\b(refinery|machine|factory|extractor|quarry|miner|furnace|grinder|crusher|press|smeltery|freezer|workbench|chamber|assembler|"
+                         r"collector|fabricator|table|altar|station|oven|synthesizer|crafter|grower|constructor|infuser|pump|washer|recycler|transformer|aquarium)"
+                         r"(\s+(plus|mk\s*\d+|[ivx]+|\d+))*\s*$", re.I)
+
 
 def pilih(nama, dasar, warna_chat, vanilla):
     """(bentuk, warna) untuk satu item."""
     polos = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", nama).strip()
     d = dasar.split(":")[-1].split("#")[0]
     bentuk = next((b for p, b in NAMA if p.search(polos)), None) if not vanilla else None
+    if not vanilla and " of " not in polos and AKHIR_MESIN.search(polos):   # "Magic Fish Refinery II" itu mesin, "Refinery Fish" itu ikan
+        bentuk = "mesin"
     if vanilla or bentuk is None and not MESIN.search(polos):
         bentuk = next((b for p, b in DASAR if p.search(d)), "kubus")
     elif bentuk is None or bentuk in ("bola", "generator") and MESIN.search(polos):
