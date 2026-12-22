@@ -70,6 +70,20 @@
     if (v) v.textContent = cocok.versi;
   });
 
+  // [web-terakhir] "Terakhir diperbarui" memakai tanggal rilis terbaru, ditambah "hari ini" atau "3 hari yang lalu".
+  const akhir = data.reduce((p, q) => (!p || q.tanggal > p.tanggal ? q : p), null);
+  if (akhir) {
+    const tgl = new Date(akhir.tanggal);
+    const awalHari = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const hari = Math.min(0, Math.round((awalHari(tgl) - awalHari(new Date())) / 86400000));
+    document.querySelectorAll('[data-terakhir]').forEach(e => {
+      const b = e.closest('[lang]').lang === 'en' ? 'en-GB' : 'id-ID';
+      const lalu = hari > -30 ? ' (' + new Intl.RelativeTimeFormat(b, { numeric: 'auto' }).format(hari, 'day') + ')' : '';
+      e.textContent = tgl.toLocaleDateString(b, { day: 'numeric', month: 'long', year: 'numeric' }) + lalu;
+    });
+    document.querySelectorAll('[data-terakhir-versi]').forEach(e => { e.textContent = akhir.versi; });
+  }
+
   const wadah = document.getElementById('rilis-baru');
   if (!wadah) return;
   const tertulis = [...document.querySelectorAll('[data-rilis]')].map(s => s.dataset.rilis);

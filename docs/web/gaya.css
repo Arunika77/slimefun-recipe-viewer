@@ -54,6 +54,8 @@ main > section { padding-block: 3.5rem; }
 .unduh:hover, .tombol:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--tinta); }
 .mini:hover { box-shadow: 0 0 0 var(--tinta); }
 .deret { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+.terakhir { display: inline-block; background: var(--putih); border: var(--garis); border-radius: 8px; padding: .4rem .8rem; font-size: .95rem; }
+.terakhir::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; background: var(--hijau); border: 1.5px solid var(--tinta); border-radius: 50%; }
 details { border: var(--garis); border-radius: 8px; background: var(--putih); padding: .7rem 1rem; }
 summary { font-weight: 700; cursor: pointer; }
 details[open] > summary { margin-bottom: .7rem; }

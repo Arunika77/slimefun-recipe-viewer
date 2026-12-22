@@ -16,7 +16,7 @@ DOCS = SINI.parents[1] / "docs"
 from isi_beranda import BERANDA  # noqa: E402
 from isi_pasang import PASANG  # noqa: E402
 from isi_wiki import WIKI  # noqa: E402
-from isi_perubahan import PERUBAHAN  # noqa: E402
+from isi_perubahan import PERUBAHAN, terakhir  # noqa: E402
 from alat import T, ALAMAT, REPO  # noqa: E402
 
 HALAMAN = [
@@ -62,6 +62,7 @@ def halaman(berkas, judul, isi):
 {isi}
 </main>
 <footer><div class="wadah">
+<p>{terakhir()}</p>
 <p>{T("Dibuat oleh Arunika. Gratis dan terbuka dengan lisensi MIT.", "Made by Arunika. Free and open source under the MIT License.")}</p>
 <p><a href="{REPO}">{T("Kode sumber", "Source code")}</a> <a href="{REPO}/issues">{T("Lapor masalah", "Report a problem")}</a></p>
 <p class="kecil">{T("Bukan produk resmi Minecraft, Mojang, Microsoft, maupun Slimefun.", "Not an official product of Minecraft, Mojang, Microsoft or Slimefun.")}</p>

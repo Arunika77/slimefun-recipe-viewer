@@ -2,6 +2,14 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.37.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("Tiga wiki yang lebih mudah dibaca", "Three wikis that are easier to read"), [
+        ("**Wiki GCE, Cultivation, dan SlimeTinker ditata ulang**, dengan judul bagian, langkah bernomor, dan gambar itemnya.", "**The GCE, Cultivation and SlimeTinker wikis have a new layout** with clear sections, numbered steps and item icons."),
+        ("Pilih ayam atau tanaman, lalu lihat **How to get it** untuk tahu cara mendapatkannya.", "Pick a chicken or plant and read **How to get it**."),
+        ("SlimeTinker punya tab **Guide** baru yang menjelaskan cara membuat alat dari awal.", "SlimeTinker has a new **Guide** tab that explains how to build your gear from the start."),
+        ("Singkatan diganti kata lengkap, dan semua daftar punya scrollbar.", "Full words instead of abbreviations, and a scrollbar on every list."),
+        ("Tombol **Plan All** sekarang bernama **Send materials to Planner**.", "**Plan All** is now called **Send materials to Planner**."),
+     ]),
     ("1.36.1", "22 Desember 2026", "22 December 2026", ["26.2", "26.3", "1.21.11"],
      ("AutoMake tidak lagi menyendat", "AutoMake no longer slows down"), [
         ("Perbaikan: sisa bahan sekarang disimpan ke peti buffer, jadi inventori tidak penuh dan craft tidak turun jadi satu per satu.", "Fixed: leftover materials now go to your buffer chest, so your inventory no longer fills up and AutoMake no longer drops to one craft at a time."),
@@ -59,6 +67,16 @@ RILIS = [
         ("Ikon efek ramuan mengecil supaya tidak menutupi daftar item.", "Potion effect icons shrink so they do not cover the item list."),
      ]),
 ]
+
+
+# [web-terakhir] Versi dan tanggal bawaan; rilis.js menggantinya dengan rilis terbaru di GitHub.
+VERSI = RILIS[0][0]
+
+
+def terakhir():
+    _, tgl_id, tgl_en = RILIS[0][:3]
+    return T(f"Terakhir diperbarui: <b data-terakhir>{tgl_id}</b>, versi <span data-terakhir-versi>{VERSI}</span>",
+             f"Last updated: <b data-terakhir>{tgl_en}</b>, version <span data-terakhir-versi>{VERSI}</span>")
 
 
 def rilis(versi, tgl_id, tgl_en, mc, judul, butir):
