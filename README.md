@@ -53,6 +53,12 @@
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
 - **Cultivation:** Crop breeding, cross-pollination, and propagation reference.
 - **SlimeTinker:** Tool and armor material trait browser and part combiner reference.
+- **Networks** (from v1.39.0): what each of the 315 Networks items does, what every transfer mode means, and autocrafting step by step, including the Machine Assembly Drive.
+
+### Recipes from the Server's Slimefun Guide (from v1.39.0)
+- When a server adds items this mod does not know yet, open the recipe in the Slimefun Guide and it is saved for the Recipe Viewer, the planner and AutoMake. Recipes with ingredients you have not researched cannot be saved.
+- Networks pages hide the item IDs. Click **Not saved yet. Click here to save** above the menu and the mod opens the same item with `/sf search`.
+- Manage saved recipes under **Guide Recipes** in the settings: turn reading off, delete them, or **Export** them to a file that contains only recipes.
 
 ---
 

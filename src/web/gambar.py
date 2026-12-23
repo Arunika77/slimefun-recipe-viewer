@@ -28,6 +28,7 @@ DAFTAR = {
     "ayam": (S + "13-gce-wiki-tree.png", (456, 186, 1416, 894)),
     "tanaman": (S + "16-cultivation-wiki-tree.png", (456, 186, 1416, 894)),
     "tinker": (S + "18-slimetinker-builder.png", (456, 186, 1416, 894)),
+    "networks": (S + "30-networks-wiki.png", None),
 }
 KE.mkdir(exist_ok=True)
 

@@ -2,6 +2,14 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.39.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("Wiki Networks dan resep dari Guide", "Networks wiki and recipes from the Guide"), [
+        ("**Wiki Networks di dalam game** untuk 315 item: cara mulai, arti setiap mode transfer, dan cara autocraft.", "**An in-game Networks wiki** for 315 items: how to start, what each transfer mode does and how to autocraft."),
+        ("Tiga item baru dari update 23 Desember: **Machine Assembly Drive**, **Machine Card**, dan **Machine Card Workshop**, lengkap dengan resep dan cara memakainya.", "Three new items from the 23 December update: **Machine Assembly Drive**, **Machine Card** and **Machine Card Workshop**, with their recipes and how to use them."),
+        ("**Item baru di server?** Buka resepnya di Slimefun Guide, dan mod menyimpannya untuk Recipe Viewer dan planner.", "**New item on the server?** Open its recipe in the Slimefun Guide and the mod saves it for the Recipe Viewer and the planner."),
+        ("Kalau muncul tombol **Not saved yet**, klik sekali. Halaman Networks menyembunyikan ID item, jadi mod membuka item yang sama lewat pencarian Guide.", "If you see **Not saved yet**, click it once. Networks pages hide the item IDs, so the mod opens the same item through the Guide search."),
+        ("Resep yang tersimpan ada di pengaturan, bagian **Guide Recipes**. Di sana Anda juga bisa mengekspor atau menghapusnya.", "Saved recipes are in the settings under **Guide Recipes**, where you can also export or delete them."),
+     ]),
     ("1.38.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
      ("AutoMake membuat alatnya sendiri", "AutoMake crafts the tools for you"), [
         ("**AutoMake mendukung Fast Crafting Table** untuk alat, senjata, dan armor vanilla. Diamond Hoe dibuat langsung dari Diamond dan Stick, tidak perlu dikumpulkan satu per satu.", "**AutoMake supports the Fast Crafting Table** for vanilla tools, weapons and armor. Diamond Hoes are made from Diamonds and Sticks, so you no longer collect them one by one."),
