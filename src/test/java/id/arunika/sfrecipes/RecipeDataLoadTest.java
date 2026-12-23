@@ -13,8 +13,8 @@ class RecipeDataLoadTest {
     @Test
     void loadsAllSlimefunAndSupremeItemsAndRecipesFromClasspath() {
         SlimefunData.Database db = SlimefunData.loadFromClasspath();
-        assertEquals(5094, db.items().size(), "Expected 552 core + 667 Supreme + 304 Magic Fishing + 411 IE2 + 312 Networks + 108 SMG + 87 GCE + 80 FoxyMachines + 75 FluffyMachines + 332 DynaTech + 1396 Cultivation + 35 Bump + 223 SlimeTinker + 53 FastMachines + 194 FN Amplifications + 175 SlimeFrame + 23 FlowerPower + 8 ExtraTools + 59 ExtraGear items");
-        assertEquals(7994 + 32, db.recipes().size(), "Expected 32 vanilla tools + 855 core + 993 Supreme + 874 Magic Fishing + 888 IE2 + 310 Networks + 128 SMG + 332 GCE + 91 FoxyMachines + 128 FluffyMachines + 594 DynaTech + 1658 Cultivation + 37 Bump + 346 SlimeTinker + 53 FastMachines + 279 FN Amplifications + 272 SlimeFrame + 23 FlowerPower + 74 ExtraTools + 59 ExtraGear recipes");
+        assertEquals(5097, db.items().size(), "Expected 552 core + 667 Supreme + 304 Magic Fishing + 411 IE2 + 315 Networks + 108 SMG + 87 GCE + 80 FoxyMachines + 75 FluffyMachines + 332 DynaTech + 1396 Cultivation + 35 Bump + 223 SlimeTinker + 53 FastMachines + 194 FN Amplifications + 175 SlimeFrame + 23 FlowerPower + 8 ExtraTools + 59 ExtraGear items");
+        assertEquals(7997 + 32, db.recipes().size(), "Expected 32 vanilla tools + 855 core + 993 Supreme + 874 Magic Fishing + 888 IE2 + 313 Networks + 128 SMG + 332 GCE + 91 FoxyMachines + 128 FluffyMachines + 594 DynaTech + 1658 Cultivation + 37 Bump + 346 SlimeTinker + 53 FastMachines + 279 FN Amplifications + 272 SlimeFrame + 23 FlowerPower + 74 ExtraTools + 59 ExtraGear recipes");
         assertEquals(155, db.groups().size(), "Expected 25 core + 11 Supreme + 6 Magic Fishing + 14 IE2 + 13 Networks + 2 SMG + 3 GCE + 7 FoxyMachines + 10 FluffyMachines + 8 DynaTech + 10 Cultivation + 6 Bump + 8 SlimeTinker + 3 FastMachines + 15 FN Amplifications + 11 SlimeFrame + 1 FlowerPower + 1 ExtraTools + 1 ExtraGear groups");
         assertEquals(184 + 1, db.recipeTypes().size(), "Expected 1 crafting table + 52 core + 16 Supreme + 3 Magic Fishing + 20 IE2 + 3 Networks + 1 SMG + 3 GCE + 5 FoxyMachines + 3 FluffyMachines + 13 DynaTech + 20 Cultivation + 1 Bump + 7 SlimeTinker + 13 FN Amplifications + 16 SlimeFrame + 1 FlowerPower + 7 ExtraTools recipe types");
         assertEquals(19, db.addons().size(), "Expected Slimefun4 + Supreme + Magic Fishing + InfinityExpansion 2 + Networks Expansion + SMG + GCE + FoxyMachines + FluffyMachines + DynaTech + Cultivation + Bump + SlimeTinker + FastMachines + FN Amplifications + SlimeFrame + Flower Power + Extra Tools + ExtraGear addons");
@@ -60,7 +60,15 @@ class RecipeDataLoadTest {
         assertEquals(667, supCount);
         assertEquals(304, mfCount);
         assertEquals(411, ieCount);
-        assertEquals(312, ntwCount);
+        assertEquals(315, ntwCount);
+        // [resep-guide] resep yang dibaca dari Guide server lewat tombol Export
+        for (String key : java.util.List.of("NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE", "NTW_EXPANSION_MACHINE_CARD",
+                "NTW_EXPANSION_MACHINE_CARD_WORKSHOP")) {
+            var r = db.recipes().stream().filter(x -> x.output() != null && key.equals(x.output().id())).toList();
+            assertEquals(1, r.size(), key);
+            assertEquals("NTW_EXPANSION_WORKBENCH", r.getFirst().recipeType());
+            assertEquals(9, r.getFirst().grid().stream().filter(java.util.Objects::nonNull).count());
+        }
         assertEquals(108, smgCount);
         assertEquals(87, gceCount);
         assertEquals(80, foxyCount);

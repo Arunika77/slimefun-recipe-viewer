@@ -137,7 +137,7 @@ class RecipeIndexTest {
         assertEquals(667, supOnly.size());
         assertEquals(304, mfOnly.size());
         assertEquals(411, ieOnly.size());
-        assertEquals(312, ntwOnly.size());
+        assertEquals(315, ntwOnly.size());
         assertEquals(108, smgOnly.size());
         assertEquals(87, gceOnly.size());
         assertEquals(80, foxyOnly.size());

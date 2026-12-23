@@ -1098,6 +1098,62 @@
   },
   {
    "cat": "Craft",
+   "title": "Machine Assembly Drive",
+   "items": {
+    "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE": ""
+   },
+   "what": "Runs up to 9 kinds of machines inside one block, using items and power from the network.",
+   "how": [
+    "Attach it to the network and put machines in the top row, up to 64 of the same machine in each slot.",
+    "Fill the slot under each machine: a Machine Card, or the item it should use or make.",
+    "Red glass under a machine means it needs nothing there.",
+    "Shift-click stored items to return them."
+   ],
+   "know": [
+    "Speed and power use follow the real machine. More machines make more and use more power.",
+    "Compressed machines work too.",
+    "Empty it before you break it. The Clear button does that for you.",
+    "It is still a beta. Report bugs to the server."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Machine Card",
+   "items": {
+    "NTW_EXPANSION_MACHINE_CARD": ""
+   },
+   "what": "Holds the recipe of one machine for a Machine Assembly Drive.",
+   "how": [
+    "Write a recipe on it at the Machine Card Workshop.",
+    "Put it under the machine in the Machine Assembly Drive."
+   ],
+   "know": [
+    "You only need a card for recipes with more than one ingredient.",
+    "It is not the same as an Assembly Card. That one is for the Assembly Drive."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Machine Card Workshop",
+   "items": {
+    "NTW_EXPANSION_MACHINE_CARD_WORKSHOP": ""
+   },
+   "what": "Writes machine recipes on Machine Cards.",
+   "how": [
+    "Attach it to the network.",
+    "Put the machine in its slot. You keep the machine.",
+    "Put the ingredients in the grid and a blank Machine Card in its slot.",
+    "Press the write button."
+   ],
+   "know": [
+    "Each card uses 2,000 J and the ingredients in the grid."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
    "title": "Assembly Cores",
    "items": {
     "NTW_EXPANSION_OVERCLOCK_CORE": "Unlocks the top speed",
@@ -1899,6 +1955,12 @@
     "For recipes with more than 1 item in a slot. Assembly Cards cannot store them."
    ],
    [
+    "pick",
+    "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE",
+    "Machine Assembly Drive",
+    "For recipes made in an electric machine. Runs 9 kinds of machines in one block."
+   ],
+   [
     "section",
     "Assembly: step by step"
    ],
@@ -1955,6 +2017,66 @@
     "fact",
     "Restock",
     "Keeps the amount you set in the network. Crafts again when you use some."
+   ],
+   [
+    "section",
+    "Machine Assembly: step by step"
+   ],
+   [
+    "step",
+    "1",
+    "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE",
+    "Put the machines in",
+    "Attach the drive to the network. Put machines in the top row, up to 64 of the same machine in each slot."
+   ],
+   [
+    "step",
+    "2",
+    "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE",
+    "Choose what they make",
+    "In the slot under a machine, put the item it should use or make. Red glass means it needs nothing."
+   ],
+   [
+    "step",
+    "3",
+    "NTW_EXPANSION_MACHINE_CARD_WORKSHOP",
+    "More than one ingredient? Write a card",
+    "Put the machine, the ingredients and a blank Machine Card in the Workshop, then press the write button. It uses 2,000 J and the ingredients."
+   ],
+   [
+    "step",
+    "4",
+    "NTW_EXPANSION_MACHINE_CARD",
+    "Put the card under the machine",
+    "The ingredients are taken from the network and the results go back to it."
+   ],
+   [
+    "section",
+    "Machines it can run"
+   ],
+   [
+    "fact",
+    "Slimefun",
+    "Electric processing machines, smelteries, Carbon Press, Food Fabricator, Pressure Chamber and crucibles."
+   ],
+   [
+    "fact",
+    "Infinity",
+    "Quarries, Geo Quarry, farms and growers, Singularity Constructor, smeltery, Dust Extractor, Stoneworks Factory, Mob Simulation Chamber, Void Harvester, stone generators and the plus machines."
+   ],
+   [
+    "fact",
+    "Supreme",
+    "Electric cores, magical forges, Virtual Garden, Virtual Aquarium and quarries."
+   ],
+   [
+    "fact",
+    "Others",
+    "FN and Simple Material Generators, FN Electric Compressor, DynaTech Growth Chambers and Apiary, Garden Cloche, and Fish Refinery."
+   ],
+   [
+    "note",
+    "A Mob Simulation Chamber also stores XP. Click the status panel in the drive to collect it."
    ],
    [
     "section",

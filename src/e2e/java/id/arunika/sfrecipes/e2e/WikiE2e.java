@@ -344,7 +344,7 @@ final class WikiE2e {
         for (String t : List.of("Start", "Modes", "Autocraft")) {
             steps.add(() -> open(3, null));
             steps.add(() -> click("tab:" + t, 0));
-            for (int i = 2; i <= 6; i++) {
+            for (int i = 2; i <= (t.equals("Autocraft") ? 10 : 6); i++) {
                 String name = "wiki_kecil_ntw_" + t.toLowerCase(java.util.Locale.ROOT) + i;
                 steps.add(() -> wheel(-10));
                 steps.add(() -> shot(name));
@@ -380,6 +380,16 @@ final class WikiE2e {
         steps.add(() -> shot("wiki_kecil_ntw_line"));
         steps.add(() -> click("Modes", 0));
         steps.add(() -> check(num("tab") == 2, "tombol Modes membuka tab Modes"));
+        for (String k : List.of("DRIVE", "WORKSHOP")) {
+            String key = k.equals("DRIVE") ? "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE" : "NTW_EXPANSION_MACHINE_CARD_WORKSHOP";
+            steps.add(() -> open(3, key));
+            steps.add(() -> { });
+            steps.add(() -> {
+                check(key.equals(get("selected")) && SlimefunRecipeViewerClient.INDEX.getRecipesFor(key).size() == 1,
+                        "item baru ada di wiki dan punya resep: " + key);
+                shot("wiki_kecil_ntw_mesin_" + k.toLowerCase(java.util.Locale.ROOT));
+            });
+        }
         steps.add(() -> open(3, "NTW_EXPANSION_ASSEMBLY_DRIVE"));
         steps.add(() -> { });
         steps.add(() -> click("Autocraft", 0));

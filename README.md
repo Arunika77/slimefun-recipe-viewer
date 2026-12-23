@@ -11,7 +11,7 @@
 ## Key Features
 
 ### JEI-Style Recipe & Uses Browser
-- **Container Sidebar Overlay:** Browse **5,094 items** and **7,994 recipes** across **155 item groups** and **184 recipe types** directly beside any open inventory or container screen.
+- **Container Sidebar Overlay:** Browse **5,097 items** and **7,997 recipes** across **155 item groups** and **184 recipe types** directly beside any open inventory or container screen.
 - **Fast Search & Filtering:** Search by item name, filter by `@group` or `#lore`, switch between addon tabs, and pin frequent items to **Bookmarks** (`A`).
 - **Recipe & Uses Lookup:** Press `R` (or left-click) to view an item's 3×3 recipe / machine setup, and `U` (or right-click) to see every recipe that uses it.
 - **Resource Pack Texture Integration:** Automatically renders custom Slimefun item textures when using **To Infinity** Slimefun resource packs.

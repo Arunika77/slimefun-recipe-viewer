@@ -644,6 +644,20 @@ class CraftPlannerTest {
         assertNull(CraftPlanner.selectPrimaryRecipe(index, "OLD_COIN", false));
     }
 
+    /** Resep dari Guide server: Workshop butuh 4 Machine Card, dan tiap kartu butuh 1 Assembly Card. */
+    @Test
+    void machineCardWorkshopCountsItsCards() {
+        PlanResult plan = CraftPlanner.plan(index, "NTW_EXPANSION_MACHINE_CARD_WORKSHOP", 1, null, Set.of());
+        Map<String, Integer> crafts = new java.util.HashMap<>();
+        plan.steps().forEach(s -> crafts.put(s.itemKey(), (int) s.toCraft()));
+        assertEquals(4, crafts.get("NTW_EXPANSION_MACHINE_CARD"));
+        assertEquals(4, crafts.get("NTW_EXPANSION_ASSEMBLY_CARD"));
+        assertEquals(1, crafts.get("NTW_RECIPE_ENCODER"));
+        PlanResult drive = CraftPlanner.plan(index, "NTW_EXPANSION_MACHINE_ASSEMBLY_DRIVE", 1, null, Set.of());
+        assertTrue(drive.steps().stream().map(CraftStep::itemKey).toList().containsAll(List.of(
+                "NTW_EXPANSION_ASSEMBLY_DRIVE", "NTW_AI_CORE", "NTW_AUTO_CRAFTER", "NTW_PUSHER", "NTW_GRABBER")));
+    }
+
     @Test
     void slimeTinkerSmelteryAndModPlateBreakDownWithoutCycles() {
         PlanResult smelteryPlan = CraftPlanner.plan(index, "TINKERS_SMELTERY_CORE", 1, null, Set.of());

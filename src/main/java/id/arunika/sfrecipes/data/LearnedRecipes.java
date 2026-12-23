@@ -365,7 +365,9 @@ public final class LearnedRecipes {
     /** Data bawaan ditambah yang dibaca dari Guide. */
     public Database merged() {
         Database extra = SlimefunData.parse(root());
-        if (extra.items().isEmpty() && extra.recipes().isEmpty()) {
+        // semua yang tersimpan sudah ada di data bawaan (sesudah mod diperbarui): grupnya tidak perlu ditampilkan
+        if (bundled.items().keySet().containsAll(extra.items().keySet())
+                && extra.recipes().stream().allMatch(r -> bundledOutputs.contains(r.output().id()))) {
             return bundled;
         }
         Map<String, SlimefunItemDef> allItems = new LinkedHashMap<>(bundled.items());
