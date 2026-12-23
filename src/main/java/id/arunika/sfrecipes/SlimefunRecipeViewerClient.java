@@ -5,6 +5,7 @@ import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
+import id.arunika.sfrecipes.data.LearnedRecipes;
 import id.arunika.sfrecipes.data.MinerAreaState;
 import id.arunika.sfrecipes.data.MinerAreaState.MinerDetection;
 import id.arunika.sfrecipes.data.MinerAreaState.NextSuggestion;
@@ -52,6 +53,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static final String MOD_ID = "slimefunrecipeviewer";
 
     public static ViewerConfig CONFIG;
+    public static LearnedRecipes LEARNED;
     public static RecipeIndex INDEX;
     public static SlimefunStackFactory STACK_FACTORY;
 
@@ -71,10 +73,18 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     private static Screen stoppedPlanner;
     private static int lateMenuTicks;
 
+    /** [resep-guide] Memakai resep yang baru dibaca dari Slimefun Guide di semua layar. */
+    public static void reloadLearned() {
+        INDEX.replace(LEARNED.merged());
+        STACK_FACTORY.forget();
+        PlannerState.markDirty();
+    }
+
     @Override
     public void onInitializeClient() {
         CONFIG = ViewerConfig.loadDefault();
-        INDEX = new RecipeIndex(SlimefunData.loadFromClasspath());
+        LEARNED = new LearnedRecipes(SlimefunData.loadFromClasspath(), ViewerConfig.learnedPath());
+        INDEX = new RecipeIndex(LEARNED.merged());
         STACK_FACTORY = new SlimefunStackFactory(INDEX);
 
         KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "category"));

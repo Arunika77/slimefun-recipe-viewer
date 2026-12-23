@@ -61,6 +61,11 @@ public final class SlimefunStackFactory {
         this.index = index;
     }
 
+    /** [resep-guide] Item yang tadinya tidak dikenal tersimpan sebagai Barrier; buat ulang. */
+    public void forget() {
+        sfCache.clear();
+    }
+
     public ItemStack getStackForSlimefun(String key, int count) {
         ItemStack proto = sfCache.computeIfAbsent(key, this::buildSlimefunPrototype);
         ItemStack copy = proto.copy();

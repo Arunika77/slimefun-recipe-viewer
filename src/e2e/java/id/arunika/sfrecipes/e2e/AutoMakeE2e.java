@@ -163,6 +163,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             gridScript();
             return;
         }
+        if ("guide".equals(System.getenv("SFR_E2E"))) {
+            guideScript();
+            return;
+        }
         if ("alat".equals(System.getenv("SFR_E2E"))) {
             toolScript();
             return;
@@ -452,6 +456,131 @@ public final class AutoMakeE2e implements ClientModInitializer {
     private int mostTools;
 
     /** [e2e-alat] Mode SFR_E2E=alat: Diamond Hoe dan Axe dibuat di Fast Crafting Table lalu langsung dipakai. */
+    /** [resep-guide] Baca resep dari Guide server, bandingkan dengan data asli, lalu buat salah satunya. */
+    private void guideScript() {
+        GuideE2e guide = new GuideE2e(mc);
+        String made = GuideE2e.CRAFTED;
+        String drive = "NTW_EXPANSION_ASSEMBLY_DRIVE";
+        List<String> wrong = new ArrayList<>();
+        int[] read = {0, 0};
+        add("sembunyikan item", () -> {
+            cmd("sf research AutoTest reset");
+            try {
+                guide.hide();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            check(SlimefunRecipeViewerClient.INDEX.getRecipesFor(drive).isEmpty(), "item uji tidak ada di data mod");
+        }, () -> ticks > 30, 60);
+        add("bahan terkunci", () -> guide.search(mc, GuideE2e.LOCKED), () -> {
+            boolean ok = guide.opened(mc, GuideE2e.LOCKED, ticks);
+            if (ok) {
+                shot("guide_terkunci");
+            }
+            return ok;
+        }, 200);
+        add("cek terkunci", () -> check("LOCKED".equals(GuideE2e.status(mc))
+                && SlimefunRecipeViewerClient.INDEX.getRecipesFor(GuideE2e.LOCKED).isEmpty(),
+                "resep dengan bahan terkunci tidak disimpan"), () -> true, 5);
+        add("buka research", () -> cmd("sf research AutoTest all"), () -> ticks > 160, 180);
+        for (String key : guide.hidden) {
+            boolean[] ok = {false};
+            add("baca " + key, () -> {
+                ok[0] = false;
+                guide.search(mc, key);
+            }, () -> {
+                ok[0] = guide.opened(mc, key, ticks);
+                if (ok[0] && key.equals(drive)) {
+                    shot("guide_tersimpan");
+                }
+                return ok[0] || ticks > 60;
+            }, 80);
+            add("cek " + key, () -> {
+                String diff = ok[0] ? guide.diff(key) : "halaman tidak terbuka";
+                boolean must = key.startsWith("NTW_") || key.equals(GuideE2e.LOCKED);
+                if (ok[0]) {
+                    read[0]++;
+                }
+                if (diff.isEmpty()) {
+                    read[1]++;
+                } else {
+                    wrong.add(key);
+                    LOG.info("[e2e] BEDA {} {}", key, diff);
+                }
+                if (must) {
+                    check(diff.isEmpty(), "resep " + key + " sama dengan data asli " + diff);
+                }
+            }, () -> true, 5);
+        }
+        add("ringkas baca", () -> {
+            LOG.info("[e2e] BACA terbuka={} sama={} dari={} beda={}", read[0], read[1], guide.hidden.size(), wrong);
+            check(read[0] >= 8, "banyak halaman terbaca (" + read[0] + ")");
+            mc.player.closeContainer();
+        }, () -> ticks > 5, 20);
+        add("daftar resep Guide", () -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.GuideRecipesScreen(null,
+                SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY)), () -> {
+            if (ticks == 10) {
+                check(GuideE2e.click(mc.gui.screen(), "Export"), "tombol Export ada");
+            }
+            if (ticks == 20) {
+                shot("guide_daftar");
+                String out = SlimefunRecipeViewerClient.LEARNED.export();
+                try {
+                    check(java.nio.file.Files.readString(mc.gameDirectory.toPath().resolve("slimefun-recipe-viewer-export.json"))
+                            .equals(out), "berkas ekspor tersimpan utuh");
+                } catch (java.io.IOException e) {
+                    check(false, "ekspor: " + e);
+                }
+                check(mc.keyboardHandler.getClipboard().equals(out), "ekspor tersalin");
+                check(!out.contains("AutoTest") && !out.contains("127.0.0.1"), "ekspor tanpa nama pemain dan alamat server");
+            }
+            return ticks > 30;
+        }, 60);
+        add("resep di Viewer", () -> GuideE2e.click(mc.gui.screen(), "row:Core of Life"), () -> {
+            if (ticks == 15) {
+                check(mc.gui.screen() instanceof id.arunika.sfrecipes.ui.RecipeViewerScreen, "klik baris membuka Recipe Viewer");
+                shot("guide_resep");
+            }
+            return ticks > 25;
+        }, 60);
+        add("pengaturan", () -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.ViewerConfigScreen(null)), () -> {
+            if (ticks == 10) {
+                shot("guide_pengaturan");
+            }
+            return ticks > 20;
+        }, 60);
+        add("tutup layar", () -> mc.gui.setScreen(null), () -> ticks > 5, 20);
+
+        // AutoMake membuat item yang resepnya hanya diketahui dari Guide
+        place("FM_FAST_EXPANSION_WORKBENCH", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 2, 0);
+        openAt(-2, 0, "tandai mesin", this::clickMark, () -> ticks > 5);
+        run("resep Guide", made, 2, () -> {
+            cmd("clear");
+            java.util.Map<String, Integer> need = new java.util.LinkedHashMap<>();
+            guide.fullIndex.getRecipesFor(made).getFirst().grid().stream().filter(java.util.Objects::nonNull)
+                    .forEach(s -> need.merge(s.id(), s.count() * 2, Integer::sum));
+            need.forEach((k, n) -> cmd("sf give AutoTest " + k + " " + n));
+        }, () -> !AutoMakeController.isRunning(), 20 * 60, () -> check(AutoMakeController.lastRunSucceeded() && count(made) == 2,
+                "AutoMake membuat 2 " + made + ": " + AutoMakeController.statusText() + " (" + count(made) + ")"));
+
+        add("lupakan semua", () -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.GuideRecipesScreen(null,
+                SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY)), () -> {
+            if (ticks == 10) {
+                GuideE2e.click(mc.gui.screen(), "Forget all");
+                check(!SlimefunRecipeViewerClient.LEARNED.keys().isEmpty(), "klik pertama belum menghapus");
+            }
+            if (ticks == 20) {
+                GuideE2e.click(mc.gui.screen(), "Click again");
+                check(SlimefunRecipeViewerClient.LEARNED.keys().isEmpty()
+                        && SlimefunRecipeViewerClient.INDEX.getRecipesFor(made).isEmpty(), "klik kedua menghapus semuanya");
+            }
+            return ticks > 25;
+        }, 60);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
     private void toolScript() {
         String hoe = "minecraft:diamond_hoe";
         String axe = "minecraft:diamond_axe";

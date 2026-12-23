@@ -141,9 +141,15 @@ public final class ViewerConfig {
     public Map<String, String> preferredRecipes = new LinkedHashMap<>();
     public ViewerTheme theme = ViewerTheme.VANILLA;
     public boolean keepSearchQuery = true;
+    /** [resep-guide] Simpan resep baru dari Slimefun Guide yang dibuka pemain. */
+    public boolean learnFromGuide = true;
     public int maxColumns = 9;
     public String activeAddonTab = "all";
     public List<String> bookmarks = new ArrayList<>();
+
+    public static Path learnedPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("slimefun-recipe-viewer-guide.json");
+    }
 
     public static Path defaultPath() {
         return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);

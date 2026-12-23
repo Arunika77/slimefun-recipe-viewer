@@ -46,15 +46,28 @@ public final class RecipeIndex {
     ) {
     }
 
-    private final Database db;
-    private final List<CatalogEntry> catalog;
-    private final List<FilterTab> filterTabs;
+    private Database db;
+    private List<CatalogEntry> catalog;
+    private List<FilterTab> filterTabs;
     private final Map<String, SlimefunItemDef> bySfIdLower = new HashMap<>();
     private final Map<String, List<SlimefunItemDef>> byBaseAndName = new HashMap<>();
     private final Map<String, List<RecipeDef>> recipesByOutput = new HashMap<>();
     private final Map<String, List<RecipeDef>> usesByIngredient = new HashMap<>();
 
     public RecipeIndex(Database db) {
+        load(db);
+    }
+
+    /** [resep-guide] Mengganti isinya di tempat, jadi layar yang memegang indeks ini langsung ikut baru. */
+    public void replace(Database db) {
+        bySfIdLower.clear();
+        byBaseAndName.clear();
+        recipesByOutput.clear();
+        usesByIngredient.clear();
+        load(db);
+    }
+
+    private void load(Database db) {
         this.db = db;
 
         for (SlimefunItemDef item : db.items().values()) {

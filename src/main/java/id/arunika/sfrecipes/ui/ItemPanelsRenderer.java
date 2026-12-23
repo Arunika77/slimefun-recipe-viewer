@@ -99,6 +99,11 @@ public final class ItemPanelsRenderer {
         this.rightPage = 0;
     }
 
+    /** [resep-guide] Isi indeks berubah; halaman yang sedang dibuka dipertahankan. */
+    public void refreshItems() {
+        this.filtered = index.searchCatalog(searchBox.getValue(), activeAddonId());
+    }
+
     public static void clearPersistedIfDisabled(ViewerConfig cfg) {
         if (!cfg.keepSearchQuery) {
             persistedSearch = "";

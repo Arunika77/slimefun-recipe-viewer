@@ -8,12 +8,14 @@ import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
 import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
 import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.LearnedRecipes;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor;
 import id.arunika.sfrecipes.mixin.ScreenWidgetInvoker;
 import id.arunika.sfrecipes.render.ColoredChestRenderer;
+import id.arunika.sfrecipes.render.GuideReader;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
@@ -72,6 +74,9 @@ public final class ContainerOverlayController {
     private Rect untrackBtnRect = null;
     private Rect chestInfoBtnRect = null;
     private boolean colorPaletteOpen = false;
+    // [resep-guide] terisi kalau menu ini Slimefun Guide
+    private final boolean guide;
+    private LearnedRecipes.Result guideResult;
     private Rect colorPaletteRect = null;
 
     private ContainerOverlayController(
@@ -87,6 +92,7 @@ public final class ContainerOverlayController {
         this.stackFactory = stackFactory;
         this.config = SlimefunRecipeViewerClient.CONFIG;
         this.panels = new ItemPanelsRenderer(client, index, stackFactory, screen.getFont());
+        this.guide = LearnedRecipes.isGuideTitle(screen.getTitle().getString());
         this.station = screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen
                 ? null
                 : AutoMakeStations.identify(client, screen.getTitle().getString(), screen.getMenu());
@@ -195,11 +201,47 @@ public final class ContainerOverlayController {
         allowScroll.register(LATE_PHASE, this::onAllowMouseScroll);
     }
 
+    /** [resep-guide] Membaca halaman resep sekali begitu isinya datang, lalu memberi tahu hasilnya di atas menu. */
+    private void renderGuide(GuiGraphicsExtractor graphics) {
+        if (!guide || !config.learnFromGuide || client.player == null) {
+            return;
+        }
+        if (guideResult == null) {
+            LearnedRecipes.Result r = SlimefunRecipeViewerClient.LEARNED.read(
+                    GuideReader.slots(screen.getMenu(), client.player.getInventory()));
+            if (r.status() == LearnedRecipes.Status.NOT_RECIPE) {
+                return;
+            }
+            guideResult = r;
+            if (r.changed()) {
+                SlimefunRecipeViewerClient.reloadLearned();
+                panels.refreshItems();
+            }
+        }
+        String text = switch (guideResult.status()) {
+            case SAVED -> "Recipe saved to Recipe Viewer";
+            case LOCKED -> "Not saved: research the locked items first";
+            case TOO_BIG -> "Not saved: this recipe is bigger than 3x3"; case NO_RECIPE -> "Not saved: the Guide shows no recipe here";
+            default -> null;
+        };
+        if (text == null) {
+            return;
+        }
+        Palette p = panels.resolvePalette();
+        var font = screen.getFont();
+        int w = font.width(text) + 10;
+        int x = accessor.sfrecipes$getLeftPos() + (accessor.sfrecipes$getImageWidth() - w) / 2;
+        Rect box = new Rect(x, Math.max(1, accessor.sfrecipes$getTopPos() - 17), w, 14);
+        drawChestActionBtn(graphics, font, p, box, text,
+                guideResult.status() == LearnedRecipes.Status.SAVED ? p.infoText() : p.dangerText(), false, false, -1, -1);
+    }
+
     private void onAfterForeground(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
         int cLeft = accessor.sfrecipes$getLeftPos();
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
 
+        renderGuide(graphics);
         renderStation(graphics, mouseX, mouseY);
         renderBufferButton(graphics, mouseX, mouseY);
 

@@ -174,6 +174,8 @@
   "sfrecipes.config.open_clt_wiki": "Cultivation Wiki",
   "sfrecipes.config.open_st_wiki": "Tinker Wiki",
   "sfrecipes.config.open_ntw_wiki": "Networks Wiki",
+  "sfrecipes.config.guide_recipes": "Guide Recipes",
+  "sfrecipes.config.guide_recipes.tooltip": "New recipes read from the server's Slimefun Guide: list, export, forget.",
   "sfrecipes.config.keep_query": "Keep Search Text",
   "sfrecipes.config.keep_query.tooltip": "Preserves the Slimefun search query between inventory opens.",
   "sfrecipes.config.theme": "UI Theme",

@@ -82,6 +82,11 @@ final class WikiE2e {
         cfg.plannerHudVisible = false;
         cfg.theme = ViewerTheme.VANILLA;
         steps.add(this::unhover);
+        if ("wikiguide".equals(System.getenv("SFR_E2E"))) {
+            size(854, 480);
+            guide();
+            return;
+        }
         if (!"wikifoto".equals(System.getenv("SFR_E2E"))) {
             size(854, 480);
             photos("kecil");
@@ -89,6 +94,7 @@ final class WikiE2e {
             cultivation();
             tinker();
             networks();
+            guide();
             return;
         }
         size(1872, 1080);
@@ -236,6 +242,83 @@ final class WikiE2e {
                     + PlannerState.getTargets(SlimefunRecipeViewerClient.CONFIG).keySet());
             PlannerState.clearPlan(SlimefunRecipeViewerClient.CONFIG, true);
         });
+    }
+
+    /** [resep-guide] Halaman Guide tiruan, supaya pembacanya teruji di semua versi Minecraft tanpa server. */
+    private void guide() {
+        String id = "NTW_EXPANSION_TEST_DRIVE";
+        steps.add(() -> SlimefunRecipeViewerClient.LEARNED.clear());
+        steps.add(() -> guidePage(id, true));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "guide_terkunci"));
+        steps.add(() -> check(SlimefunRecipeViewerClient.INDEX.getItem(id) != null
+                && SlimefunRecipeViewerClient.INDEX.getRecipesFor(id).isEmpty(), "bahan terkunci: item dikenal, resep tidak disimpan"));
+        steps.add(() -> guidePage(id, false));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "guide_tersimpan"));
+        steps.add(() -> {
+            var list = SlimefunRecipeViewerClient.INDEX.getRecipesFor(id);
+            check(list.size() == 1 && list.get(0).recipeType().equals("NTW_EXPANSION_WORKBENCH")
+                    && list.get(0).grid().get(0).count() == 4 && list.get(0).output().count() == 2, "resep Guide terbaca: " + list);
+            var item = SlimefunRecipeViewerClient.INDEX.getItem(id);
+            check(item.name().equals("Test Drive") && item.color().equals("aqua") && item.lore().size() == 1,
+                    "nama, warna, dan lore terbaca: " + item.name() + " " + item.color());
+            check(SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(id, 1).getHoverName().getString().equals("Test Drive"),
+                    "gambar item bukan Barrier");
+        });
+        steps.add(() -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.GuideRecipesScreen(null,
+                SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY)));
+        steps.add(() -> { });
+        steps.add(() -> click("Export", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.keyboardHandler.getClipboard().contains(id), "Export menyalin resep");
+            shot(prefix() + "guide_daftar");
+        });
+        steps.add(() -> click("row:Test Drive", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof RecipeViewerScreen, "klik baris membuka Recipe Viewer");
+            shot(prefix() + "guide_resep");
+        });
+        steps.add(() -> mc.gui.setScreen(new CraftPlannerScreen(null, SlimefunRecipeViewerClient.INDEX,
+                SlimefunRecipeViewerClient.STACK_FACTORY, id, 4)));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "guide_planner"));
+        steps.add(() -> {
+            PlannerState.clearPlan(SlimefunRecipeViewerClient.CONFIG, false);
+            SlimefunRecipeViewerClient.LEARNED.clear();
+            SlimefunRecipeViewerClient.reloadLearned();
+            check(SlimefunRecipeViewerClient.INDEX.getItem(id) == null, "sesudah dihapus item tidak dikenal lagi");
+        });
+    }
+
+    private void guidePage(String id, boolean locked) {
+        var box = new net.minecraft.world.SimpleContainer(27);
+        var cable = slimefun("NTW_OPTIC_CABLE", "Optic Cable", net.minecraft.world.item.Items.STRING, 4);
+        box.setItem(3, locked ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER) : cable);
+        box.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+        box.setItem(10, slimefun("NTW_EXPANSION_WORKBENCH", "Networks Expansion Workbench",
+                net.minecraft.world.item.Items.BAMBOO_BLOCK, 1));
+        box.setItem(16, slimefun(id, "Test Drive", net.minecraft.world.item.Items.BEACON, 2));
+        var inv = mc.player.getInventory();
+        var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3, 77, inv, box, 3);
+        mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, inv,
+                net.minecraft.network.chat.Component.literal("Slimefun Guide")));
+    }
+
+    private static net.minecraft.world.item.ItemStack slimefun(String id, String name, net.minecraft.world.item.Item base, int count) {
+        var st = new net.minecraft.world.item.ItemStack(base, count);
+        var pdc = new net.minecraft.nbt.CompoundTag();
+        pdc.putString("slimefun:slimefun_item", id);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("PublicBukkitValues", pdc);
+        st.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name)
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+        st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(
+                List.of(net.minecraft.network.chat.Component.literal("Test lore"))));
+        return st;
     }
 
     private void networks() {

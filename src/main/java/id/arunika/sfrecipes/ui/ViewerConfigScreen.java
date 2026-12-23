@@ -221,8 +221,11 @@ public final class ViewerConfigScreen extends Screen {
         openMinerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(openMinerBtn);
 
-        int w3 = (totalW - 8) / 3;
-        int w3Last = totalW - w3 * 2 - 8;
+        // baris terakhir: AutoMake, resep vanilla (teksnya paling panjang), resep Guide, Done
+        int wAuto = (totalW - 12) * 20 / 100;
+        int wVanilla = (totalW - 12) * 38 / 100;
+        int wDone = (totalW - 12) * 15 / 100;
+        int wGuide = totalW - 12 - wAuto - wVanilla - wDone;
         int w4 = (totalW - 12) / 4; // baris empat wiki
         int w4Last = totalW - w4 * 3 - 12;
 
@@ -301,7 +304,7 @@ public final class ViewerConfigScreen extends Screen {
                                 this, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 8, w3, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 8, wAuto, BUTTON_H)
                 .build();
         autoMakeBtn.active = this.minecraft != null && this.minecraft.player != null;
         this.addRenderableWidget(autoMakeBtn);
@@ -310,7 +313,7 @@ public final class ViewerConfigScreen extends Screen {
         this.addRenderableWidget(
                 CycleButton.onOffBuilder(config.plannerVanillaRecipes)
                         .withTooltip(v -> Tooltip.create(Component.translatable("sfrecipes.config.planner_vanilla.tooltip")))
-                        .create(leftX + w3 + 4, y + ROW_STEP * 8, w3, BUTTON_H, Component.translatable("sfrecipes.config.planner_vanilla"),
+                        .create(leftX + wAuto + 4, y + ROW_STEP * 8, wVanilla, BUTTON_H, Component.translatable("sfrecipes.config.planner_vanilla"),
                                 (btn, v) -> {
                                     config.plannerVanillaRecipes = v;
                                     config.saveDefault();
@@ -318,9 +321,22 @@ public final class ViewerConfigScreen extends Screen {
                                 })
         );
 
+        // [resep-guide]
+        Button guideBtn = Button.builder(Component.translatable("sfrecipes.config.guide_recipes"), b -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.gui.setScreen(new GuideRecipesScreen(
+                                this, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
+                    }
+                })
+                .tooltip(Tooltip.create(Component.translatable("sfrecipes.config.guide_recipes.tooltip")))
+                .bounds(leftX + wAuto + wVanilla + 8, y + ROW_STEP * 8, wGuide, BUTTON_H)
+                .build();
+        guideBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
+        this.addRenderableWidget(guideBtn);
+
         this.addRenderableWidget(
                 Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
-                        .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 8, w3Last, BUTTON_H)
+                        .bounds(leftX + totalW - wDone, y + ROW_STEP * 8, wDone, BUTTON_H)
                         .build()
         );
     }
