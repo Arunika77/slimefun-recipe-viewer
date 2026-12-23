@@ -173,7 +173,7 @@ public final class MachineLabelRenderer {
             float height = (l.icons.isEmpty() ? 0 : ICON + 0.03F) + l.lines.size() * 10 * TEXT;
             if (l.above) {
                 poseStack.translate(0.5, 1.08 + height / 2, 0.5);
-                poseStack.mulPose(cameraState.orientation);
+                poseStack.last().rotate(cameraState.orientation);
             } else {
                 Direction side = side(client, l.pos, cam);
                 if (side == null) {
@@ -181,7 +181,7 @@ public final class MachineLabelRenderer {
                     continue;
                 }
                 poseStack.translate(0.5 + side.getStepX() * 0.53, 0.5, 0.5 + side.getStepZ() * 0.53);
-                poseStack.mulPose(Axis.YP.rotationDegrees(side == Direction.SOUTH ? 0 : side == Direction.EAST ? 90
+                poseStack.last().rotate(Axis.YP.rotationDegrees(side == Direction.SOUTH ? 0 : side == Direction.EAST ? 90
                         : side == Direction.NORTH ? 180 : 270));
             }
             draw(poseStack, collector, l, height);
