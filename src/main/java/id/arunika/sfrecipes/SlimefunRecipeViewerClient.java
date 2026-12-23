@@ -5,6 +5,7 @@ import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
 import id.arunika.sfrecipes.automake.MachineReader;
 import id.arunika.sfrecipes.automake.MachineScanner;
+import id.arunika.sfrecipes.automake.MachineWatcher;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
 import id.arunika.sfrecipes.data.LearnedRecipes;
@@ -175,6 +176,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) {
                 MinerAreaState.onGameMessage(Minecraft.getInstance(), message);
+                MachineWatcher.onMessage(message);
             }
         });
 
@@ -182,6 +184,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
             TrackedChestState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
             MinerAreaState.recordBlockInteract(Minecraft.getInstance(), player, level, hand, hitResult);
             AutoMakeStations.recordBlockInteract(player, level, hitResult);
+            MachineWatcher.onUse(player, level, hand, hitResult);
             return InteractionResult.PASS;
         });
 
@@ -193,6 +196,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
             ContainerOverlayController.tickActiveTracked(client);
             AutoMakeController.tick(client, CONFIG, INDEX, STACK_FACTORY);
             MachineReader.tick(client);
+            MachineWatcher.tick(client);
             MachineScanner.tick(client, CONFIG);
             MachineLabelRenderer.tick(client);
             ColoredChestRenderer.tickWorldSync(client);

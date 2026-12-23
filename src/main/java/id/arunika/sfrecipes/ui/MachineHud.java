@@ -87,12 +87,12 @@ public final class MachineHud {
             out.add(new Row(null, "Makes: " + child, GREEN));
         }
         if (e.supply != null) {
-            out.add(new Row(MachineLabelRenderer.stack(e.supply), e.supply.name + " x" + e.supply.count, GRAY));
+            out.add(new Row(MachineLabelRenderer.stack(e.supply), e.supply.name + (e.supply.count > 0 ? " x" + e.supply.count : ""), GRAY));
         }
         if (e.problem() != null) {
             out.add(new Row(null, e.problem(), e.state() == State.EMPTY ? RED : YELLOW));
         }
-        out.add(new Row(null, "Opened " + MachineMemory.age(e.seenMs, System.currentTimeMillis()), GRAY));
+        out.add(new Row(null, (e.how == null ? "Opened " : e.how + " ") + MachineMemory.age(e.seenMs, System.currentTimeMillis()), GRAY));
         return out;
     }
 

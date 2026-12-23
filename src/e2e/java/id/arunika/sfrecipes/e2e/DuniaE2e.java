@@ -29,6 +29,8 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+
 /**
  * [e2e-dunia] Mode SFR_E2E=dunia: yang digambar di dunia (peti berwarna, area miner) dan panel di dalam menu peti,
  * tanpa server. Bagian ini paling sering berubah antar versi Minecraft, lihat uji_planner.py.
@@ -209,14 +211,73 @@ final class DuniaE2e {
                         "di bawah kaca, label menempel di sisi depan mesinnya");
                 check(MachineLabelRenderer.place(mc, new BlockPos(0, Y + 2, 0), eye) == Direction.UP, "tumpukan teratas berlabel di atas");
                 shot(mc, "dunia_akuarium");
+                // [pantau-mesin] akuarium di Hama Universe menerima Input Configurator, plugin lokal belum: pesannya ditiru
+                String pbv = "{PublicBukkitValues:{\"slimefun:slimefun_item\":\"";
+                cmd(mc, "clear");
+                cmd(mc, "gamemode survival");
+                cmd(mc, "item replace entity @s hotbar.0 with blaze_rod[custom_data=" + pbv
+                        + "WF_INPUT_CONFIGURATOR\",\"slimeframe:wf_input_config_machine_id\":\"MF_MAGIC_AQUARIUM\"}}]");
+                cmd(mc, "item replace entity @s hotbar.1 with cod[custom_name=\"Redstone Fish\",custom_data=" + pbv
+                        + "MF_FISH_REDSTONE\"}}] 5");
+                cmd(mc, "item replace entity @s hotbar.2 with light_blue_stained_glass[custom_data=" + pbv + "MF_MAGIC_AQUARIUM\"}}] 3");
             }
-            case 540 -> {
+            case 550 -> {
+                if (aquarium(mc, 2) != null) { // sisa uji sebelumnya
+                    SlimefunRecipeViewerClient.MACHINES.remove(aquarium(mc, 2));
+                }
+                mc.player.getInventory().setSelectedSlot(0);
+                use(mc, -1);
+            }
+            case 554 -> use(mc, 0);
+            case 558 -> { // dua klik cepat, semua pesannya tiba bersamaan
+                for (int i = 0; i < 4; i++) {
+                    cmd(mc, "tellraw @s [{\"text\":\"Redstone Fish\"},{\"text\":\" was successfully added\",\"color\":\"green\"}]");
+                }
+                cmd(mc, "clear @s cod 4");
+            }
+            case 575 -> {
+                for (int x = -1; x <= 1; x++) {
+                    var e = aquarium(mc, x);
+                    boolean filled = x < 1;
+                    check(e.names().equals(List.of(filled ? "Redstone Fish" : "Lapis Fish"))
+                            && (!filled || "Filled".equals(e.how) && e.subjects.get(1).count == 1
+                            && "MF_FISH_REDSTONE".equals(e.subjects.get(0).key) && e.supply.count == 64),
+                            "akuarium " + x + (filled ? " terisi" : " tidak berubah") + ": " + e.names() + " " + e.how);
+                }
+                use(mc, 1);
+            }
+            case 579 -> cmd(mc, "tellraw @s {\"text\":\"Configuration successfully set\",\"color\":\"green\"}");
+            case 585 -> cmd(mc, "tellraw @s {\"text\":\"Coal Fish was successfully added\"}");
+            case 595 -> {
+                check(aquarium(mc, 1).names().equals(List.of("Lapis Fish")), "menyalin dan pesan tanpa klik tidak mengubah label");
+                mc.player.getInventory().setSelectedSlot(2);
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                        new Vec3(2, Y + 0.5, 0.5), Direction.EAST, new BlockPos(1, Y, 0), false));
+            }
+            case 600 -> check(aquarium(mc, 2) == null, "mesin baru belum ditandai sebelum server memastikan");
+            case 625 -> {
+                var e = aquarium(mc, 2);
+                check(e != null && "Empty".equals(e.problem()) && "Placed".equals(e.how), "akuarium baru langsung Empty");
+                cmd(mc, "tp @s 2.5 " + Y + " 2.6 180 25");
+            }
+            case 640 -> shot(mc, "dunia_akuarium_baru");
+            case 645 -> {
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }
             default -> {
             }
         }
+    }
+
+    private static MachineMemory.Entry aquarium(Minecraft mc, int x) {
+        return SlimefunRecipeViewerClient.MACHINES.get(TrackedChestState.resolveServerId(mc),
+                mc.level.dimension().identifier().toString(), x, Y, 0);
+    }
+
+    private static void use(Minecraft mc, int x) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                new Vec3(x + 0.5, Y + 0.5, 1), Direction.SOUTH, new BlockPos(x, Y, 0), false));
     }
 
     private static void color(Minecraft mc, ViewerConfig cfg, int x, ChestColor color) {

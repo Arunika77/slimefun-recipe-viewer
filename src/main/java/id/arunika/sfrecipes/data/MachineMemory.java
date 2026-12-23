@@ -130,6 +130,8 @@ public final class MachineMemory {
         public String trouble;
         public boolean outputFull;
         public long seenMs;
+        /** [pantau-mesin] "Placed" atau "Filled" kalau catatannya bukan dari menu yang dibuka, null kalau dibuka. */
+        public String how;
 
         boolean valid() {
             return dimension != null && kind != null && block != null && subjects != null

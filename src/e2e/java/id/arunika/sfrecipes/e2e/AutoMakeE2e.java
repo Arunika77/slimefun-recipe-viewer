@@ -1216,6 +1216,14 @@ public final class AutoMakeE2e implements ClientModInitializer {
         place("CLT_GARDEN_CLOCHE", 1, 0);
         place("CLT_GARDEN_CLOCHE_X8", 2, 0);
         place("MF_MAGIC_AQUARIUM", 3, 0);
+        add("mesin baru", () -> { }, () -> ticks > 20, 40);
+        add("mesin baru kosong", () -> {
+            for (int x = -3; x <= 3; x++) {
+                Entry e = machine(x);
+                check(e != null && e.state() == State.EMPTY && "Placed".equals(e.how), "mesin baru langsung ditandai kosong: " + x
+                        + " " + (e == null ? null : e.title));
+            }
+        }, () -> true, 5);
         fillMachine(-3, "MF_FISH_REDSTONE 20", 10);
         fillMachine(-1, "MF_FISH_COAL 1", 10, "MF_FISH_REDSTONE 1", 16, "MF_PELLET 5", 13);
         fillMachine(0, "CLT_PLANT_COAL 1", 10, "CLT_PLANT_EARTH 1", 16);
@@ -1236,7 +1244,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
         }, () -> ticks > 60, 80);
         add("label tampil", () -> {
             int[] shown = MachineLabelRenderer.shown();
-            check(shown[0] == 7 && shown[1] == 0, "7 label tampil, tanpa sorotan (" + shown[0] + ", " + shown[1] + ")");
+            check(shown[0] == 8 && shown[1] == 0, "8 label tampil, tanpa sorotan (" + shown[0] + ", " + shown[1] + ")");
             check(mc.gui.screen() == null, "tidak ada layar yang terbuka");
         }, () -> {
             if (ticks == 5) {
@@ -1287,6 +1295,8 @@ public final class AutoMakeE2e implements ClientModInitializer {
         }, 40);
         add("pindai yang baru", () -> {
             mc.gui.setScreen(null);
+            check(machine(12) != null, "mesin jauh sudah ditandai saat ditaruh");
+            SlimefunRecipeViewerClient.MACHINES.remove(machine(12));
             MachineScanner.start(mc, cfg, false);
             check(MachineScanner.isRunning(), "pemindai jalan");
         }, () -> {
@@ -1324,7 +1334,82 @@ public final class AutoMakeE2e implements ClientModInitializer {
         }, () -> ticks > 60, 80);
         add("catatan terhapus", () -> check(machine(2) == null && machine(1) != null, "mesin yang dibongkar dilupakan"),
                 () -> true, 5);
+        // [pantau-mesin] Input Configurator sungguhan: salin cloche berisi Redstone, tempel ke cloche baru
+        add("ke depan cloche", () -> cmd("tp AutoTest 2.5 " + Y + " 2.6 180 25"), () -> ticks > 20, 40);
+        // bekas setblock masih tercatat di Slimefun, jadi server menolak mesin baru di sini
+        add("ambil cloche", () -> {
+            cmd("clear");
+            cmd("setblock 4 " + Y + " -1 stone");
+            cmd("sf give AutoTest CLT_GARDEN_CLOCHE 1");
+        }, () -> ticks > 25, 60);
+        add("taruh lalu ditolak", () -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                    new Vec3(2.5, Y + 0.5, 0), Direction.SOUTH, new BlockPos(2, Y, -1), false));
+        }, () -> ticks > 40, 60);
+        add("tidak berlabel", () -> check(mc.level.getBlockState(new BlockPos(2, Y, 0)).isAir() && machine(2) == null,
+                "mesin yang ditolak server tidak diberi label"), () -> true, 5);
+        place("CLT_GARDEN_CLOCHE", 4, 0);
+        add("ambil configurator", () -> {
+            cmd("clear");
+            cmd("sf give AutoTest WF_INPUT_CONFIGURATOR 1");
+            cmd("sf give AutoTest CLT_PLANT_REDSTONE 1");
+        }, () -> ticks > 25 && count("CLT_PLANT_REDSTONE") == 1, 80);
+        configure("salin", 1, true);
+        add("sesudah menyalin", () -> check("[Redstone]".equals(machine(1).names().toString()), "menyalin tidak mengubah catatan"),
+                () -> true, 5);
+        configure("tempel", 4, false);
+        add("sesudah menempel", () -> {
+            Entry e = machine(4);
+            check(e != null && e.state() == State.OK && "[Redstone]".equals(e.names().toString()) && "Filled".equals(e.how)
+                    && e.subjects.get(0).count == 1 && "CLT_PLANT_REDSTONE".equals(e.subjects.get(0).key),
+                    "Input Configurator: label terisi tanpa membuka mesin (" + (e == null ? null : e.how + " " + e.names()) + ")");
+        }, () -> ticks > 5, 10);
+        openAt(4, 0, "cloche hasil tempel", () -> { }, () -> ticks > 10);
+        add("cocok dengan isi asli", () -> check(machine(4).how == null && "[Redstone]".equals(machine(4).names().toString()),
+                "isi asli mesin sama dengan labelnya"), () -> true, 5);
+        configure("tempel tanpa bahan", 4, false);
+        add("bahan kurang", () -> check(machine(4).state() == State.EMPTY && "Filled".equals(machine(4).how),
+                "bahan kurang: isi lama dijatuhkan, label jadi Empty"), () -> ticks > 5, 10);
+        openAt(4, 0, "cloche yang dikosongkan", () -> { }, () -> ticks > 10);
+        add("memang kosong", () -> check(machine(4).how == null && machine(4).state() == State.EMPTY, "mesinnya memang kosong"),
+                () -> true, 5);
+        // Propagation versi lokal menolak configurator ("has no input slots"): label dan isinya harus tetap
+        add("dinding propagation", () -> cmd("setblock 5 " + Y + " -1 stone"), () -> ticks > 5, 20);
+        place("CLT_PROPAGATION", 5, 0);
+        fillMachine(5, "CLT_GENETIC_NECTAR 5", 13);
+        add("nectar tercatat", () -> check(machine(5).supply != null && machine(5).supply.count == 5, "nectar lama tercatat"),
+                () -> true, 5);
+        add("ambil configurator lagi", () -> {
+            cmd("clear");
+            cmd("sf give AutoTest WF_INPUT_CONFIGURATOR 1");
+            cmd("sf give AutoTest CLT_PLANT_COAL 1");
+            cmd("sf give AutoTest CLT_PLANT_EARTH 1");
+        }, () -> ticks > 25 && count("CLT_PLANT_EARTH") == 1, 80);
+        configure("salin propagation", 0, true);
+        configure("tempel propagation", 5, false);
+        add("propagation ditolak", () -> propagation("label"), () -> true, 5);
+        openAt(5, 0, "propagation hasil tempel", () -> { }, () -> ticks > 10);
+        add("propagation cocok", () -> propagation("isi asli"), () -> true, 5);
         add("selesai", this::finish, () -> true, 5);
+    }
+
+    /** Di SlimeFrame, klik kanan sambil jongkok menyalin dan klik kanan biasa menempel. */
+    private void configure(String name, int x, boolean copy) {
+        add("jongkok " + name, () -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.options.keyShift.setDown(copy);
+        }, () -> ticks > 8, 20);
+        add(name, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                AutoMakeStations.visibleHit(mc, new BlockPos(x, Y, 0))), () -> ticks > 20, 40);
+        add("berdiri " + name, () -> mc.options.keyShift.setDown(false), () -> ticks > 5, 20);
+    }
+
+    private void propagation(String how) {
+        Entry e = machine(5);
+        check(e != null && e.how == null && e.names().isEmpty() && e.supply != null && e.supply.count == 5,
+                "Propagation menolak configurator (" + how + "): " + (e == null ? null : e.how + " " + e.names() + " nectar="
+                        + (e.supply == null ? 0 : e.supply.count)));
     }
 
     private Entry machine(int x) {

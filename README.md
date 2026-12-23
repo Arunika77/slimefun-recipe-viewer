@@ -52,6 +52,7 @@
 ### See What Is Inside a Machine without Opening It (from v1.40.0)
 - **Labels on the block:** open a Magic Fish Refinery, Magic Aquarium, Propagation or Garden Cloche once (compressed versions too) and its fish or plants stay visible on the machine. Red means empty, yellow means something is missing, such as a second fish, Genetic Nectar or room in the output. Look at a machine for the full contents, what a Propagation pair can make, and when you last opened it.
 - **What the labels cannot know:** the server only sends the contents while the menu is open, so a label shows what you saw last. If someone else changes the machine, open it again.
+- **New machines and the Input Configurator** (from v1.41.0): a machine you just placed is labeled Empty right away, and pasting with SlimeFrame's Input Configurator updates the label from the server's chat messages, without opening the machine.
 - **Find machines** (`Shift + J`): search for a fish, a plant, `empty` or `output full`, then click a row to highlight those machines in the world.
 - **Scan:** **Scan new** walks along the machines around you and opens each one that has no label yet; **Rescan all** opens every one again. It only opens and closes menus and never moves items. Keep one hotbar slot empty and press `J` to stop. These are automated clicks, so check that your server allows them.
 
