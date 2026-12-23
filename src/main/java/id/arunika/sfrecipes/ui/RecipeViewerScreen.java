@@ -5,6 +5,7 @@ import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.RecipeCard;
+import id.arunika.sfrecipes.data.NetworksWiki;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeTypeDef;
@@ -177,6 +178,7 @@ public final class RecipeViewerScreen extends Screen {
         boolean gceCtx = isGceContext();
         boolean cltCtx = !gceCtx && isCultivationContext();
         boolean stCtx = !gceCtx && !cltCtx && isSlimeTinkerContext();
+        boolean ntwCtx = isNetworksContext();
         Rect backBtn = backBtnRect();
         Rect wikiBtn = wikiBtnRect();
         Rect cltWikiBtn = cltWikiBtnRect();
@@ -194,6 +196,9 @@ public final class RecipeViewerScreen extends Screen {
         } else if (stCtx) {
             ItemPanelsRenderer.drawSmallButton(g, this.font, p, stWikiBtn,
                     Component.translatable("sfrecipes.st.wiki_btn").getString(), mouseX, mouseY);
+        } else if (ntwCtx) {
+            ItemPanelsRenderer.drawSmallButton(g, this.font, p, ntwWikiBtnRect(),
+                    Component.translatable("sfrecipes.ntw.wiki_btn").getString(), mouseX, mouseY);
         }
         ItemPanelsRenderer.drawSmallButton(g, this.font, p, planBtn, "P", mouseX, mouseY);
         boolean starred = config.isBookmarked(current.itemKey());
@@ -205,7 +210,7 @@ public final class RecipeViewerScreen extends Screen {
                 current.usesMode() ? "sfrecipes.viewer.uses_of" : "sfrecipes.viewer.recipes_of",
                 itemName
         ).getString();
-        String trimmedTitle = this.font.plainSubstrByWidth(titleStr, bw - ((cltCtx || stCtx) ? 122 : (gceCtx ? 112 : 86)));
+        String trimmedTitle = this.font.plainSubstrByWidth(titleStr, bw - ((cltCtx || stCtx) ? 122 : ((gceCtx || ntwCtx) ? 114 : 86)));
         g.text(this.font, trimmedTitle, backBtn.x() + backBtn.w() + 5, by + 10, p.textPrimary(), p.textShadow());
 
         if (tabs.isEmpty()) {
@@ -348,6 +353,8 @@ public final class RecipeViewerScreen extends Screen {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.clt.wiki_btn_tip")), mouseX, mouseY);
         } else if (stCtx && stWikiBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.st.wiki_btn_tip")), mouseX, mouseY);
+        } else if (ntwCtx && ntwWikiBtnRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.ntw.wiki_btn_tip")), mouseX, mouseY);
         } else if (planBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.planner.open_btn")), mouseX, mouseY);
         } else if (pinBtnRect().contains(mouseX, mouseY)) {
@@ -485,6 +492,10 @@ public final class RecipeViewerScreen extends Screen {
         }
         if (!isGceContext() && !isCultivationContext() && isSlimeTinkerContext() && stWikiBtnRect().contains(mx, my)) {
             this.minecraft.gui.setScreen(new SlimeTinkerWikiScreen(this, index, stackFactory, current.itemKey()));
+            return true;
+        }
+        if (isNetworksContext() && ntwWikiBtnRect().contains(mx, my)) {
+            this.minecraft.gui.setScreen(new NetworksWikiScreen(this, index, stackFactory, current.itemKey()));
             return true;
         }
         if (planBtnRect().contains(mx, my)) {
@@ -733,10 +744,16 @@ public final class RecipeViewerScreen extends Screen {
         return active != null && active.recipeType() != null && active.recipeType().startsWith("ST_");
     }
 
+    /** [wiki-networks] Hanya item Networks sendiri; resepnya memakai mesin yang juga dipakai addon lain. */
+    private boolean isNetworksContext() {
+        return current != null && NetworksWiki.get().familyOf(current.itemKey()) != null;
+    }
+
     private Rect backBtnRect() { return new Rect(currentBoxX() + 6, currentBoxY() + 7, 16, 14); }
     private Rect wikiBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 80, currentBoxY() + 7, 24, 14); }
     private Rect cltWikiBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 86, currentBoxY() + 7, 30, 14); }
     private Rect stWikiBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 90, currentBoxY() + 7, 34, 14); }
+    private Rect ntwWikiBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 82, currentBoxY() + 7, 26, 14); }
     private Rect planBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 54, currentBoxY() + 7, 14, 14); }
     private Rect starBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 38, currentBoxY() + 7, 14, 14); }
     private Rect closeBtnRect() { return new Rect(currentBoxX() + currentBoxW() - 21, currentBoxY() + 7, 14, 14); }

@@ -1,0 +1,2040 @@
+{
+ "commit": "88b8781684a7b5891670cff7041bec76b96b41bc",
+ "families": [
+  {
+   "cat": "Basics",
+   "title": "Network Controller",
+   "items": {
+    "NTW_CONTROLLER": ""
+   },
+   "what": "The heart of a network. Every other network block only works when it is connected to a controller.",
+   "how": [
+    "Place it first, then attach other network blocks to it.",
+    "Blocks connect when their sides touch. Use Network Bridges to cover a distance."
+   ],
+   "know": [
+    "Only 1 controller per network. A second one that touches the same network pops off as an item.",
+    "A network can hold 8,000 blocks by default. The server can change this. Above the limit it stops working."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Network Bridge",
+   "items": {
+    "NTW_BRIDGE": "The normal bridge",
+    "NTW_EXPANSION_BRIDGE_ORDINAL": "Transparent",
+    "NTW_EXPANSION_BRIDGE_WHITE": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_LIGHT_GRAY": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_GRAY": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_BLACK": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_BROWN": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_RED": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_ORANGE": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_YELLOW": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_LIME": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_GREEN": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_CYAN": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_LIGHT_BLUE": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_BLUE": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_PURPLE": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_MAGENTA": "Only the color differs",
+    "NTW_EXPANSION_BRIDGE_PINK": "Only the color differs"
+   },
+   "what": "The cable of the network. It joins network blocks that do not touch each other.",
+   "how": [
+    "Lay bridges between the controller and the blocks you want to connect."
+   ],
+   "know": [
+    "All bridges do the same thing. Different colors still connect to each other.",
+    "To keep two networks apart, leave a gap between them."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Network Monitor",
+   "items": {
+    "NTW_MONITOR": "Items go in and out",
+    "NTW_INPUT_ONLY_MONITOR": "Items only go in",
+    "NTW_OUTPUT_ONLY_MONITOR": "Items only come out"
+   },
+   "what": "Joins a storage block to the network, so its items show up in your grids.",
+   "how": [
+    "Place the monitor on the network and point it at the storage.",
+    "It works with Quantum Storage, Network Drawers, Infinity Expansion Storage Units and Fluffy Machines Barrels."
+   ],
+   "know": [
+    "Use Input Only for a storage you want to fill but never take from, and Output Only for the opposite.",
+    "Quantum Storage needs a monitor. Without one the network does not see it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Network Capacitor",
+   "items": {
+    "NTW_CAPACITOR_1": "1,000 J",
+    "NTW_CAPACITOR_2": "10,000 J",
+    "NTW_CAPACITOR_3": "100,000 J",
+    "NTW_CAPACITOR_4": "1,000,000 J",
+    "NTW_EXPANSION_CAPACITOR_5": "100,000,000 J",
+    "NTW_EXPANSION_CAPACITOR_6": "2,147,483,647 J"
+   },
+   "what": "Stores power for the network. Crafting, encoding and some transfers need it.",
+   "how": [
+    "Attach it to the network.",
+    "Also connect it to a Slimefun Energy Network (Energy Regulator and Connectors). It charges from there."
+   ],
+   "know": [
+    "You can use several capacitors. Their power is shared by the whole network."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Network Power Outlet",
+   "items": {
+    "NTW_POWER_OUTLET_1": "Up to 500 J per tick",
+    "NTW_POWER_OUTLET_2": "Up to 2,000 J per tick"
+   },
+   "what": "Sends power from the network to the machine it faces.",
+   "how": [
+    "Attach it to the network and point it at a machine that uses power."
+   ],
+   "know": [
+    "1 Slimefun tick is about half a second.",
+    "It does not power other network blocks. Capacitors do that."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Line Power Outlet",
+   "items": {
+    "NTW_EXPANSION_LINE_POWER_OUTLET_1": "Up to 64 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_2": "Up to 256 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_3": "Up to 1,024 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_4": "Up to 4,096 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_5": "Up to 32,768 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_6": "Up to 262,144 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_7": "Up to 2,097,152 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_8": "Up to 16,777,216 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_9": "Up to 134,217,728 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_10": "Up to 1,073,741,824 J",
+    "NTW_EXPANSION_LINE_POWER_OUTLET_11": "Up to 2,147,483,647 J"
+   },
+   "what": "Powers a whole row of machines, up to 32 blocks away.",
+   "how": [
+    "Attach it to the network and point it along a row of machines."
+   ],
+   "know": [
+    "The row must have no gaps. It stops at the first block that is not a machine with power."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Basics",
+   "title": "Network Power Display",
+   "items": {
+    "NTW_POWER_DISPLAY": ""
+   },
+   "what": "Shows how much power the network has.",
+   "how": [
+    "Attach it to the network and open it."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Grids",
+   "title": "Network Grid",
+   "items": {
+    "NTW_GRID": ""
+   },
+   "what": "Shows every item in the network. Take items out or put them in by hand.",
+   "how": [
+    "Left-click takes 1. Right-click takes a stack. Hold Shift to send it to your inventory.",
+    "Shift-click an item in your inventory to store it.",
+    "Search button: left-click and type in chat. Right-click clears the search."
+   ],
+   "know": [
+    "If an item is missing, first check that a search is not still active."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Grids",
+   "title": "Network Crafting Grid",
+   "items": {
+    "NTW_CRAFTING_GRID": ""
+   },
+   "what": "A Network Grid with a 3x3 crafting area.",
+   "how": [
+    "Put a recipe in the 3x3 area and press the craft button.",
+    "Used ingredients are filled again from the network, so you can keep crafting.",
+    "Shift-click the craft button to send the ingredients back to the network."
+   ],
+   "know": [
+    "It crafts vanilla recipes and Slimefun Enhanced Crafting Table recipes. Other machines need their own crafter."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Grids",
+   "title": "Advanced Grids",
+   "items": {
+    "NTW_EXPANSION_GRID_NEW_STYLE": "Storage only",
+    "NTW_EXPANSION_CRAFTING_GRID_NEW_STYLE": "With crafting",
+    "NTW_EXPANSION_SMART_NETWORK_CRAFTING_GRID_NEW_STYLE": "Crafting, extra output slots",
+    "NTW_EXPANSION_HANGING_GRID_NEW_STYLE": "Hangs like an item frame"
+   },
+   "what": "Better versions of the grids. They can also sort by addon and show the items you used recently.",
+   "how": [
+    "Click the sort button to switch between A-Z, Amount and Addon.",
+    "You can change what each click does in the keybind settings of the grid.",
+    "Hang the Hanging Advanced Grid on a network block, like an item frame."
+   ],
+   "know": [
+    "The Smart version gives empty buckets, bowls and bottles back."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Grids",
+   "title": "Switching Monitor",
+   "items": {
+    "NTW_EXPANSION_SWITCHING_MONITOR": ""
+   },
+   "what": "A small display for one item. It shows the stock and lets you take or store that item.",
+   "how": [
+    "Place it on a network block, like an item frame.",
+    "Empty hand: take a stack. Sneak: take as much as you can carry.",
+    "Item in hand: store it. Sneak: store all of that item."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Grids",
+   "title": "Network Remote",
+   "items": {
+    "NTW_REMOTE": "150 blocks",
+    "NTW_REMOTE_EMPOWERED": "500 blocks",
+    "NTW_REMOTE_PRISTINE": "Unlimited, same world",
+    "NTW_REMOTE_ULTIMATE": "Any world"
+   },
+   "what": "Opens a grid from far away.",
+   "how": [
+    "Sneak and right-click a grid to link it.",
+    "Right-click to open that grid."
+   ],
+   "know": [
+    "The area around the grid must be loaded. If nobody is near, a chunk loader helps.",
+    "It works with normal, crafting and advanced grids."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Network Cell",
+   "items": {
+    "NTW_CELL": ""
+   },
+   "what": "A chest with 54 slots that the network can use directly.",
+   "how": [
+    "Attach it to the network. No monitor is needed.",
+    "Open it by hand like a chest."
+   ],
+   "know": [
+    "Good for a few of many different items. For large amounts use Quantum Storage, Drawers or Storage Cells.",
+    "The network fills it last, after all other storage.",
+    "Cargo cannot use it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Quantum Storage",
+   "items": {
+    "NTW_QUANTUM_STORAGE_0": "64 items",
+    "NTW_QUANTUM_STORAGE_9": "256 items",
+    "NTW_QUANTUM_STORAGE_10": "1,024 items",
+    "NTW_QUANTUM_STORAGE_1": "4,096 items",
+    "NTW_QUANTUM_STORAGE_2": "32,768 items",
+    "NTW_QUANTUM_STORAGE_3": "262,144 items",
+    "NTW_QUANTUM_STORAGE_4": "2,097,152 items",
+    "NTW_QUANTUM_STORAGE_5": "16,777,216 items",
+    "NTW_QUANTUM_STORAGE_6": "134,217,728 items",
+    "NTW_QUANTUM_STORAGE_7": "1,073,741,824 items",
+    "NTW_QUANTUM_STORAGE_8": "2,147,483,647 items",
+    "NTW_QUANTUM_STORAGE_11": "34,359,738,352 items",
+    "NTW_QUANTUM_STORAGE_12": "549,755,813,888 items",
+    "NTW_QUANTUM_STORAGE_13": "8,796,093,022,208 items",
+    "NTW_QUANTUM_STORAGE_14": "140,737,488,355,328 items",
+    "NTW_EXPANSION_ADVANCED_QUANTUM_STORAGE": "You set the limit"
+   },
+   "what": "Holds a huge amount of one item type.",
+   "how": [
+    "Open it and click the set button with the item on your cursor. This only works while it is empty.",
+    "Place it next to a Network Monitor to join it to the network.",
+    "Shift-click the set button to turn voiding on or off.",
+    "Advanced version: click the set button with an empty cursor, then type the limit in chat."
+   ],
+   "know": [
+    "Voiding on: when it is full, extra items are destroyed. Voiding off: extra items go to other storage.",
+    "Set the item first. An unset storage does not receive anything from the network.",
+    "It keeps its items when you break it.",
+    "The limit of the Advanced version can be raised later, but not lowered."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Quantum Workbench",
+   "items": {
+    "NTW_QUANTUM_WORKBENCH": ""
+   },
+   "what": "Crafts Quantum Storage and upgrades it.",
+   "how": [
+    "Follow the recipe of the next size. The old storage goes in the center."
+   ],
+   "know": [
+    "Items inside the old storage move to the new one."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Storage",
+   "title": "Network Drawer",
+   "items": {
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_1": "32 types, 256 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_2": "32 types, 1,024 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_3": "32 types, 4,096 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_4": "32 types, 32,768 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_5": "32 types, 262,144 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_6": "32 types, 2,097,152 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_7": "32 types, 4,194,304 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_8": "32 types, 8,388,608 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_9": "32 types, 16,777,216 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_10": "32 types, 33,554,432 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_11": "32 types, 134,217,728 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_12": "35 types, 1,073,741,824 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_13": "35 types, 2,147,483,647 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_1_MODEL": "32 types, 256 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_2_MODEL": "32 types, 1,024 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_3_MODEL": "32 types, 4,096 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_4_MODEL": "32 types, 32,768 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_5_MODEL": "32 types, 262,144 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_6_MODEL": "32 types, 2,097,152 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_7_MODEL": "32 types, 4,194,304 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_8_MODEL": "32 types, 8,388,608 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_9_MODEL": "32 types, 16,777,216 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_10_MODEL": "32 types, 33,554,432 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_11_MODEL": "32 types, 134,217,728 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_12_MODEL": "35 types, 1,073,741,824 each",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_13_MODEL": "35 types, 2,147,483,647 each"
+   },
+   "what": "Holds many item types, with a fixed limit for each type.",
+   "how": [
+    "Place it next to a Network Monitor to join it to the network.",
+    "Content Lock: only items that are already inside are accepted, and an empty item keeps its place.",
+    "Void Excess: items above the limit are destroyed.",
+    "Upgrade it at the Network Drawer Upgrade Table. The items stay inside."
+   ],
+   "know": [
+    "With Void Excess off nothing is lost. A full item simply stops going in.",
+    "Model versions only look different. Break them with a Network Rake.",
+    "It keeps its items when you break it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Drawer Upgrade Table",
+   "items": {
+    "NTW_EXPANSION_STORAGE_UPGRADE_TABLE": ""
+   },
+   "what": "Upgrades a Network Drawer to the next size and keeps its items.",
+   "how": [
+    "Put the drawer in the center and the other ingredients around it, then press the button."
+   ],
+   "know": [
+    "Empty the output slot first."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Greedy Block",
+   "items": {
+    "NTW_GREEDY_BLOCK": "Holds 1 stack",
+    "NTW_EXPANSION_ADVANCED_GREEDY_BLOCK": "Holds 9 stacks, works with cargo"
+   },
+   "what": "Limits how much of one item the network accepts.",
+   "how": [
+    "Attach it to the network and put the item in the template slot."
+   ],
+   "know": [
+    "That item goes only to this block. When it is full, no more of it enters the network, even if other storage is empty.",
+    "Handy for farms that make too much, because nothing is destroyed."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Storage Card Converter",
+   "items": {
+    "NTW_EXPANSION_STORAGE_CARD_CONVERTER": ""
+   },
+   "what": "Turns a Quantum Storage into a Disorder Storage Card.",
+   "how": [
+    "Use a single Quantum Storage with at least 4,096 stackable items inside."
+   ],
+   "know": [
+    "Only works when the FinalTECH addon is installed.",
+    "The Quantum Storage is used up."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Quantum Storage Manager",
+   "items": {
+    "NTW_EXPANSION_QUANTUM_MANAGER": ""
+   },
+   "what": "Lists every Quantum Storage in the network in one menu.",
+   "how": [
+    "Left-click opens a storage. With an item on your cursor it sets the item of an empty storage.",
+    "Right-click shows where the block is.",
+    "Shift + left-click pins it to the top.",
+    "Shift + right-click renames it. With an item on your cursor it changes the icon."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Storage",
+   "title": "Drawer Manager",
+   "items": {
+    "NTW_EXPANSION_DRAWER_MANAGER": ""
+   },
+   "what": "Lists every Network Drawer in the network in one menu.",
+   "how": [
+    "Left-click opens a drawer. Right-click shows where the block is.",
+    "Shift + left-click pins it to the top.",
+    "Shift + right-click renames it. With an item on your cursor it changes the icon."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Storage Cell",
+   "items": {
+    "NTW_EXPANSION_CELL_1": "64 per type",
+    "NTW_EXPANSION_CELL_2": "256 per type",
+    "NTW_EXPANSION_CELL_3": "1,024 per type",
+    "NTW_EXPANSION_CELL_4": "4,096 per type",
+    "NTW_EXPANSION_CELL_5": "32,768 per type",
+    "NTW_EXPANSION_CELL_6": "262,144 per type",
+    "NTW_EXPANSION_CELL_7": "2,097,152 per type",
+    "NTW_EXPANSION_CELL_8": "16,777,216 per type",
+    "NTW_EXPANSION_CELL_9": "134,217,728 per type",
+    "NTW_EXPANSION_CELL_10": "1,073,741,824 per type",
+    "NTW_EXPANSION_CELL_11": "2,147,483,647 per type",
+    "NTW_EXPANSION_CELL_12": "34,359,738,352 per type",
+    "NTW_EXPANSION_CELL_13": "549,755,813,888 per type",
+    "NTW_EXPANSION_CELL_14": "8,796,093,022,208 per type",
+    "NTW_EXPANSION_CELL_15": "140,737,488,355,328 per type",
+    "NTW_EXPANSION_CELL_INFINITY": "No limits"
+   },
+   "what": "A small storage item that works inside a Cell Drive. The best way to store many types in little space.",
+   "how": [
+    "Put it in a Cell Drive.",
+    "A new cell holds 1 item type. Right-click it and add empty Quantum Storage of the same size. Each one adds 1 type, up to 64.",
+    "Turn on the whitelist if the cell should only take certain items."
+   ],
+   "know": [
+    "Inside the cell menu, Shift + left-click an item to reserve its place, and Shift + right-click to destroy extra items when it is full.",
+    "The Infinity Cell has no limits and needs no upgrades.",
+    "A cell that was already used cannot be an ingredient in a recipe. Craft with new cells only.",
+    "A cell only works on the server where it was made."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Cell Drive",
+   "items": {
+    "NTW_EXPANSION_CELL_DRIVE": ""
+   },
+   "what": "Holds 9 Storage Cells and joins their items to the network.",
+   "how": [
+    "Attach it to the network and put cells inside.",
+    "Right-click a cell in the menu to see what is in it.",
+    "You can search the stock and allow other players to use the drive."
+   ],
+   "know": [
+    "Only the owner and allowed players can open or break it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Ender Drive",
+   "items": {
+    "NTW_EXPANSION_ENDER_DRIVE": ""
+   },
+   "what": "A Cell Drive that shares its 9 cells with every Ender Drive on the same channel.",
+   "how": [
+    "Bind each drive to the same channel with a Channel Configurator.",
+    "Click the center slot to unbind it."
+   ],
+   "know": [
+    "Useful to give two networks the same storage, even far apart.",
+    "Void Cells are not allowed.",
+    "Only the owner can unbind it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Channel Configurator",
+   "items": {
+    "NTW_EXPANSION_CHANNEL_CONFIGURATOR": ""
+   },
+   "what": "Sets the channel of Ender Drives.",
+   "how": [
+    "Right-click an Ender Drive to bind it. If there is no channel yet, a new one is made.",
+    "Sneak and right-click a drive to copy its channel. Sneak and right-click elsewhere to clear.",
+    "Click a Smart Core with it to bind the core to the channel."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Void Cell",
+   "items": {
+    "NTW_EXPANSION_VOID_CELL": ""
+   },
+   "what": "Destroys the items you choose when there is no other place for them.",
+   "how": [
+    "Right-click it and set up to 9 items.",
+    "Put it in a Cell Drive."
+   ],
+   "know": [
+    "Normal storage is filled first. Only the overflow is destroyed.",
+    "Destroyed items are gone forever.",
+    "Not allowed in Ender Drives."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Cell Cleaner",
+   "items": {
+    "NTW_EXPANSION_CELL_CLEANER": ""
+   },
+   "what": "Deletes items you do not want from a cell.",
+   "how": [
+    "Put a cell in, then Shift-click an item to delete it."
+   ],
+   "know": [
+    "All of that item is deleted at once. You cannot undo it."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Cell Converter",
+   "items": {
+    "NTW_EXPANSION_CELL_CONVERTER": ""
+   },
+   "what": "Moves items between Storage Cells and Quantum Storage.",
+   "how": [
+    "Export: click an item to put it in a Quantum Storage. This uses 1 empty Quantum Storage.",
+    "Import: switch the mode to move a Quantum Storage into the cell.",
+    "Add an empty Quantum Storage of the same size to upgrade the cell."
+   ],
+   "know": [
+    "The Infinity Cell can export without an empty Quantum Storage."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Auto Filler",
+   "items": {
+    "NTW_EXPANSION_CONTAINER_FILLER": ""
+   },
+   "what": "Fills containers with items from the network.",
+   "how": [
+    "Top row: up to 9 items to fill with.",
+    "Second row: the containers. Shulker Boxes, Storage Cells, Quantum Storage or Drawers.",
+    "Filled containers move to the output slots. You can pause it at any time.",
+    "The shulker button splits the items evenly in each box."
+   ],
+   "know": [
+    "It uses what the network has, so a container may come out only partly filled.",
+    "A drawer must have been placed once before. Void Cells are not accepted.",
+    "Cargo can insert containers and take the filled ones."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Cells",
+   "title": "Drive Monitor",
+   "items": {
+    "NTW_EXPANSION_DRIVE_MONITOR": ""
+   },
+   "what": "Lists every Cell Drive and Ender Drive in the network.",
+   "how": [
+    "Left-click opens a drive from here.",
+    "Right-click shows arrows on the ground that lead to it.",
+    "Shift + left-click renames it. Shift + right-click clears the name."
+   ],
+   "know": [
+    "This one is about storage. For crafting lines, use the Assembly Monitor."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Importer",
+   "items": {
+    "NTW_IMPORT": "9 slots",
+    "NTW_EXPANSION_ADVANCED_IMPORT": "54 slots"
+   },
+   "what": "Sends everything you put inside into the network.",
+   "how": [
+    "Attach it to the network.",
+    "Fill it by hand, with cargo, or with a machine that outputs into it."
+   ],
+   "know": [
+    "If items stay inside, the network has no room for them."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Exporter",
+   "items": {
+    "NTW_EXPORT": "1 item, 1 stack",
+    "NTW_EXPANSION_ADVANCED_EXPORT": "18 items, you set the amount"
+   },
+   "what": "Takes the items you choose out of the network, ready for cargo.",
+   "how": [
+    "Put the item in the template slot.",
+    "Let cargo or another block take it from the output slot.",
+    "Advanced: the amount in the template slot is the amount it takes each time."
+   ],
+   "know": [
+    "The normal one refills only when its output slot is empty."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Grabber",
+   "items": {
+    "NTW_GRABBER": "Takes any output",
+    "NTW_EXPANSION_BETTER_GRABBER": "Only the 3 items you set",
+    "NTW_EXPANSION_WHITELISTED_TRANSFER_GRABBER": "Only the 3 items you set"
+   },
+   "what": "Takes items out of the Slimefun machine it faces and stores them in the network.",
+   "how": [
+    "Attach it to the network and choose the side of the machine in its menu.",
+    "In the whitelisted versions, put the items to take in the template slots."
+   ],
+   "know": [
+    "It takes 1 slot per tick (about half a second). For a fast machine use a Transmitter [Grab].",
+    "Better Network Grabber and Whitelisted Network Grabber do the same thing."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Pusher",
+   "items": {
+    "NTW_PUSHER": "1 item",
+    "NTW_MOREPUSHER": "9 items",
+    "NTW_BESTPUSHER": "12 items"
+   },
+   "what": "Puts items from the network into the Slimefun machine it faces.",
+   "how": [
+    "Attach it to the network and choose the side of the machine in its menu.",
+    "Put the items to send in the template slots."
+   ],
+   "know": [
+    "It keeps the input slots filled up to a stack."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Vanilla Grabber and Pusher",
+   "items": {
+    "NTW_VANILLA_GRABBER": "From a vanilla block",
+    "NTW_VANILLA_PUSHER": "Into a vanilla block",
+    "NTW_EXPANSION_WHITELISTED_TRANSFER_VANILLA_GRABBER": "Takes only the 3 items you set"
+   },
+   "what": "Moves items with vanilla blocks such as chests, furnaces and brewing stands.",
+   "how": [
+    "Vanilla Grabber: place a Network Grabber next to it that takes its items into the network.",
+    "Vanilla Pusher: place a Network Pusher next to it that fills it.",
+    "The whitelisted one connects to the network by itself."
+   ],
+   "know": [
+    "From a furnace it takes the result and empty buckets. From a brewing stand only finished potions."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Transmitter",
+   "items": {
+    "NTW_EXPANSION_TRANSFER_PUSHER": "Push, 3 items",
+    "NTW_EXPANSION_TRANSFER_MORE_PUSHER": "Push, 9 items",
+    "NTW_EXPANSION_TRANSFER_BEST_PUSHER": "Push, 12 items",
+    "NTW_EXPANSION_TRANSFER_GRABBER": "Grab",
+    "NTW_EXPANSION_TRANSFER": "Push 30 items and grab",
+    "NTW_EXPANSION_ADVANCED_TRANSFER_PUSHER": "Push, 3 items, modes",
+    "NTW_EXPANSION_ADVANCED_TRANSFER_MORE_PUSHER": "Push, 9 items, modes",
+    "NTW_EXPANSION_ADVANCED_TRANSFER_BEST_PUSHER": "Push, 12 items, modes",
+    "NTW_EXPANSION_ADVANCED_TRANSFER_GRABBER": "Grab, modes",
+    "NTW_EXPANSION_ADVANCED_TRANSFER": "Push 30 items and grab, modes"
+   },
+   "what": "Moves items between the network and the one machine it faces.",
+   "how": [
+    "Attach it to the network and choose the side of the machine in its menu.",
+    "Put the items to send in the template slots. Grabbing needs no template.",
+    "Advanced: click the mode button to change how it fills and empties the machine."
+   ],
+   "know": [
+    "[Push] sends items in, [Grab] takes items out. Without a tag it does both.",
+    "V2 and V3 only have more template slots."
+   ],
+   "more": "modes"
+  },
+  {
+   "cat": "Move",
+   "title": "Line Transfer",
+   "items": {
+    "NTW_EXPANSION_LINE_TRANSFER_PUSHER": "Push, 3 items, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_MORE_PUSHER": "Push, 9 items, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_BEST_PUSHER": "Push, 12 items, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_GRABBER": "Grab, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER": "Push 30 items and grab, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_PLUS_PUSHER": "Push, 3 items, 64 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_PLUS_MORE_PUSHER": "Push, 9 items, 64 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_PLUS_BEST_PUSHER": "Push, 12 items, 64 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_PLUS_GRABBER": "Grab, 64 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_PLUS": "Push 30 items and grab, 64 blocks",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PUSHER": "Push, 3 items, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_MORE_PUSHER": "Push, 9 items, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_BEST_PUSHER": "Push, 12 items, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_GRABBER": "Grab, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER": "Push 30 items and grab, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS_PUSHER": "Push, 3 items, 64 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS_MORE_PUSHER": "Push, 9 items, 64 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS_BEST_PUSHER": "Push, 12 items, 64 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS_GRABBER": "Grab, 64 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS": "Push 30 items and grab, 64 blocks, modes"
+   },
+   "what": "Works on a whole row of machines at once. One block can feed or empty 32 to 64 machines.",
+   "how": [
+    "Place the machines in a straight row with no gaps.",
+    "Attach the Line Transfer to the network at the start of the row and choose the direction in its menu.",
+    "Put the items to send in the template slots. Grabbing needs no template.",
+    "Advanced: click the mode button to change how it fills and empties the machines."
+   ],
+   "know": [
+    "[Push] sends items in, [Grab] takes items out. Without a tag it does both.",
+    "The row ends at the first block that is not a machine.",
+    "Plus versions without a tag use 5,000 J each time they push and each time they grab. The others need no power."
+   ],
+   "more": "modes"
+  },
+  {
+   "cat": "Move",
+   "title": "Whitelisted Line Transfer",
+   "items": {
+    "NTW_EXPANSION_WHITELISTED_LINE_TRANSFER_GRABBER": "Slimefun machines, 32 blocks",
+    "NTW_EXPANSION_WHITELISTED_LINE_TRANSFER_VANILLA_GRABBER": "Vanilla containers, 32 blocks"
+   },
+   "what": "Takes only the 3 items you set from a row of machines.",
+   "how": [
+    "Set it up like a Line Transfer, then put the items to take in the template slots."
+   ],
+   "know": [
+    "Use it when a machine has outputs you do not want in the network."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Vanilla Line Transfer",
+   "items": {
+    "NTW_EXPANSION_LINE_TRANSFER_VANILLA_PUSHER": "Push 3 items, 32 blocks",
+    "NTW_EXPANSION_LINE_TRANSFER_VANILLA_GRABBER": "Grab, 32 blocks",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_VANILLA_PUSHER": "Push 6 items, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_VANILLA_GRABBER": "Grab, 32 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_VANILLA_PLUS_PUSHER": "Push 6 items, 64 blocks, modes",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_VANILLA_PLUS_GRABBER": "Grab, 64 blocks, modes"
+   },
+   "what": "A Line Transfer for vanilla containers such as chests, barrels and furnaces.",
+   "how": [
+    "Place the containers in a straight row with no gaps.",
+    "Attach it to the network at the start of the row and choose the direction in its menu."
+   ],
+   "know": [
+    "It connects to the network by itself. No extra Grabber or Pusher is needed."
+   ],
+   "more": "modes"
+  },
+  {
+   "cat": "Move",
+   "title": "Smart Grabber and Pusher",
+   "items": {
+    "NTW_EXPANSION_SMART_GRABBER": "Takes from the machine",
+    "NTW_EXPANSION_SMART_PUSHER": "Sends 1 item to the machine"
+   },
+   "what": "Plug and play transfer. There is no direction to set in a menu.",
+   "how": [
+    "Place it between a network block and a machine, facing the machine.",
+    "Smart Pusher: put the item to send in its slot."
+   ],
+   "know": [
+    "The pusher only sends when the first input slot of the machine is empty.",
+    "The grabber only takes when the first output slot has something in it. It can move 3,456 items at once."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Chain Machines",
+   "items": {
+    "NTW_EXPANSION_CHAIN_PUSHER": "Sends items",
+    "NTW_EXPANSION_CHAIN_GRABBER": "Takes items",
+    "NTW_EXPANSION_CHAIN_TRANSCEIVER": "Sends, then takes"
+   },
+   "what": "Line transfers that you upgrade with modules.",
+   "how": [
+    "Attach it to the network and choose the direction.",
+    "Click the distance slot with a stack of any item. The number of items is the distance.",
+    "Put the items to send in the template slots. There are 3 at the start.",
+    "Put Chain Modules in the bottom row to add features."
+   ],
+   "know": [
+    "They reach 16 blocks without modules and 64 blocks at most.",
+    "Up to 8 modules fit. The Grabber does not use Capacity or Binding Modules."
+   ],
+   "more": "modes"
+  },
+  {
+   "cat": "Move",
+   "title": "Chain Modules",
+   "items": {
+    "NTW_EXPANSION_CHAIN_MODULE_RANGE": "+16 blocks, up to 3 count",
+    "NTW_EXPANSION_CHAIN_MODULE_CAPACITY": "+3 template slots, up to 2 count",
+    "NTW_EXPANSION_CHAIN_MODULE_MODE": "Unlocks transfer modes",
+    "NTW_EXPANSION_CHAIN_MODULE_VANILLA": "Allows vanilla containers",
+    "NTW_EXPANSION_CHAIN_MODULE_MULTI_DIRECTION": "Several directions at once",
+    "NTW_EXPANSION_CHAIN_MODULE_BINDING": "A separate list per machine"
+   },
+   "what": "Upgrades for Chain Machines.",
+   "how": [
+    "Open the Chain Machine and click a module slot with the module.",
+    "Mode Module: left-click or right-click the mode slot to change the mode.",
+    "Binding Module: give each machine in the row its own list of up to 9 items."
+   ],
+   "know": [
+    "Binding lists stay saved when you take the module out."
+   ],
+   "more": "modes"
+  },
+  {
+   "cat": "Move",
+   "title": "Chain Tools",
+   "items": {
+    "NTW_EXPANSION_CHAIN_CONFIGURATOR": "Copies a whole setup",
+    "NTW_EXPANSION_CHAIN_BRUSH": "Edits the list of one machine"
+   },
+   "what": "Tools to set up a Binding Module faster.",
+   "how": [
+    "Chain Configurator: left-click a chain machine to copy, right-click another to paste. Sneak while pasting to copy only the lists.",
+    "Chain Configurator: sneak and swing at the air to clear it.",
+    "Chain List Brush: right-click a machine in the row to edit its list. Sneak and right-click to clear the list.",
+    "Chain List Brush: right-click the chain machine to see all directions."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Wireless Transmitter and Receiver",
+   "items": {
+    "NTW_NETWORK_WIRELESS_TRANSMITTER": "Sends 1 item",
+    "NTW_NETWORK_WIRELESS_RECEIVER": "Receives",
+    "NTW_EXPANSION_ADVANCED_WIRELESS_TRANSMITTER": "Sends 4 items, up to 3,456 each"
+   },
+   "what": "Sends items to another network without bridges.",
+   "how": [
+    "Attach the Transmitter to the first network and the Receiver to the second one.",
+    "Right-click the Receiver with a Wireless Configurator.",
+    "Sneak and right-click the Transmitter with it to link them.",
+    "Put the items to send in the Transmitter."
+   ],
+   "know": [
+    "Both must be in the same world.",
+    "The normal Transmitter uses 500 J for each transfer of 1 stack.",
+    "The Advanced one must send to a different network. Items that do not fit come back."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Wireless Configurator",
+   "items": {
+    "NTW_WIRELESS_CONFIGURATOR": ""
+   },
+   "what": "Links a Wireless Transmitter to a Receiver.",
+   "how": [
+    "Right-click the Receiver to save its place.",
+    "Sneak and right-click the Transmitter to link it."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Vacuum",
+   "items": {
+    "NTW_VACUUM": "Picks up everything",
+    "NTW_EXPANSION_ADVANCED_VACUUM": "With a list of 9 items"
+   },
+   "what": "Picks up items on the ground and stores them in the network.",
+   "how": [
+    "Attach it to the network near your farm.",
+    "Advanced: set up to 9 items, then choose whether to skip them (Blacklist) or pick up only them (Whitelist)."
+   ],
+   "know": [
+    "It reaches 2 blocks in every direction by default. The server can change this."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Network Control: X and V",
+   "items": {
+    "NTW_CONTROL_X": "Breaks a block",
+    "NTW_CONTROL_V": "Places a block"
+   },
+   "what": "Breaks or places vanilla blocks in front of it.",
+   "how": [
+    "Control X: attach it to the network and choose the side. You can set which block to break.",
+    "Control V: set the block to place. The spot must be empty."
+   ],
+   "know": [
+    "Each block uses 100 J.",
+    "Blocks with an inventory and Slimefun blocks are not touched."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Purger",
+   "items": {
+    "NTW_TRASH": "1 item",
+    "NTW_EXPANSION_ADVANCED_PURGER": "Up to 48 items"
+   },
+   "what": "Keeps deleting the items you choose from the network.",
+   "how": [
+    "Put the item to delete in the template slot.",
+    "Use the match button to ignore things like durability or enchantments."
+   ],
+   "know": [
+    "Deleted items are gone forever.",
+    "Advanced: fill the slots from the left with no gaps. It stops at the first empty slot.",
+    "To limit an item without deleting it, use a Greedy Block."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Super Trash Can",
+   "items": {
+    "NTW_EXPANSION_SUPER_TRASH": ""
+   },
+   "what": "Deletes every item you put inside.",
+   "how": [
+    "Put items in, by hand or with cargo."
+   ],
+   "know": [
+    "Careful: clicking an item in your own inventory while the menu is open deletes it too."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Limiter",
+   "items": {
+    "NTW_EXPANSION_DUE_MACHINE": "The machine",
+    "NTW_EXPANSION_DUE_MACHINE_CONFIGURATOR": "Copies its settings"
+   },
+   "what": "Lets items through only in the exact amount you set.",
+   "how": [
+    "Top row: put the item and the amount. Each column works on its own, 9 in total.",
+    "Send items in with cargo. They move to the output when the amount is complete.",
+    "Configurator: sneak and right-click to copy the settings, right-click to paste."
+   ],
+   "know": [
+    "Useful for machines that must get, for example, exactly 4 items at a time."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Slot Offsetter",
+   "items": {
+    "NTW_EXPANSION_OFFSETTER": ""
+   },
+   "what": "Moves items from one machine to the machine on its other side, slot by slot.",
+   "how": [
+    "Place it between two machines. The way you place it sets the direction.",
+    "Offset 0 sends output slot 1 to input slot 1. Offset 1 sends it to input slot 2, and so on."
+   ],
+   "know": [
+    "Items with no matching slot stay where they are.",
+    "It does not need a network."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Move",
+   "title": "Facing Presetter",
+   "items": {
+    "NTW_EXPANSION_FACING_PRESETTER": ""
+   },
+   "what": "Sets the direction of Grabbers, Pushers, Monitors and similar blocks before you place them.",
+   "how": [
+    "Put the blocks in, choose a direction and take them out.",
+    "Now they face that way as soon as you place them. Choose Auto to go back to normal."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Craft",
+   "title": "Assembly Drive",
+   "items": {
+    "NTW_EXPANSION_ASSEMBLY_DRIVE": ""
+   },
+   "what": "Crafts up to 9 recipes at once with items from the network. The fastest way to craft automatically.",
+   "how": [
+    "Attach it to the network and put Assembly Cards in it.",
+    "Left-click a line to make it faster, right-click to slow it down or stop it.",
+    "Shift + left-click changes the mode: Continuous, Crafting plan or Restock.",
+    "Shift + right-click sets the amount for the plan or the restock."
+   ],
+   "know": [
+    "Craftable shows how many times your stock is enough for the recipe. 0 means an ingredient is missing.",
+    "Only the owner and allowed players can use it."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Assembly Card",
+   "items": {
+    "NTW_EXPANSION_ASSEMBLY_CARD": ""
+   },
+   "what": "Stores one recipe for an Assembly Drive.",
+   "how": [
+    "Write a recipe on it at the Assembly Workshop."
+   ],
+   "know": [
+    "Cards made before the 22 December update still work. You do not need to make them again.",
+    "To reuse a card, put it in the Workshop and press Clear."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Assembly Workshop",
+   "items": {
+    "NTW_EXPANSION_ASSEMBLY_WORKSHOP": ""
+   },
+   "what": "Writes recipes on Assembly Cards.",
+   "how": [
+    "Attach it to the network. Blank cards can come from the network.",
+    "Put the recipe in the 3x3 area and press the button. Shift-click writes up to 64 cards.",
+    "Put in a written card and press Clear to make it blank and get the ingredients back."
+   ],
+   "know": [
+    "Each card uses 2,000 J and one set of ingredients.",
+    "Recipes that need more than 1 item in a slot do not work here. Most Compressor recipes are like that. Use an Auto Compressor for them."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Assembly Monitor",
+   "items": {
+    "NTW_EXPANSION_ASSEMBLY_MONITOR": ""
+   },
+   "what": "Shows and controls every Assembly Drive in the network from one menu.",
+   "how": [
+    "Left-click a drive to see its lines. Right-click opens the drive.",
+    "Change the speed, mode and amount of a line from here.",
+    "Give each drive a name of up to 16 characters, then search for it."
+   ],
+   "know": [
+    "This is the manager for Assembly Drives. The Crafter Manager only shows Auto Crafters."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Assembly Cores",
+   "items": {
+    "NTW_EXPANSION_OVERCLOCK_CORE": "Unlocks the top speed",
+    "NTW_EXPANSION_SMART_CORE": "Restock also counts an Ender channel"
+   },
+   "what": "Upgrades for an Assembly Drive.",
+   "how": [
+    "Overclock Core: put it in the upgrade slot. The speed can now go up to the infinity sign, which means no limit.",
+    "Smart Core: put it in the smart slot and click it with a Channel Configurator."
+   ],
+   "know": [
+    "With a Smart Core, Restock also counts what is stored on that Ender channel. So it does not craft too much."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Blueprints",
+   "items": {
+    "NTW_CRAFTING_BLUEPRINT": "Crafting table recipes",
+    "NTW_EXPANSION_MAGIC_WORKBENCH_BLUEPRINT": "Magic Workbench recipes",
+    "NTW_EXPANSION_ARMOR_FORGE_BLUEPRINT": "Armor Forge recipes",
+    "NTW_EXPANSION_SMELTERY_BLUEPRINT": "Smeltery recipes",
+    "NTW_EXPANSION_QUANTUM_WORKBENCH_BLUEPRINT": "Quantum Workbench recipes",
+    "NTW_EXPANSION_ANCIENT_ALTAR_BLUEPRINT": "Ancient Altar recipes",
+    "NTW_EXPANSION_EXPANSION_WORKBENCH_BLUEPRINT": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_COMPRESSOR_BLUEPRINT": "Compressor recipes",
+    "NTW_EXPANSION_GRIND_STONE_BLUEPRINT": "Grind Stone recipes",
+    "NTW_EXPANSION_JUICER_BLUEPRINT": "Juicer recipes",
+    "NTW_EXPANSION_ORE_CRUSHER_BLUEPRINT": "Ore Crusher recipes",
+    "NTW_EXPANSION_PRESSURE_CHAMBER_BLUEPRINT": "Pressure Chamber recipes"
+   },
+   "what": "Stores one recipe for an Auto Crafter.",
+   "how": [
+    "Write a recipe on it with the Recipe Encoder of the same type.",
+    "Put it in the Auto Crafter of the same type."
+   ],
+   "know": [
+    "Each machine has its own blueprint. A Smeltery Blueprint does not work in an Auto Compressor."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Recipe Encoders",
+   "items": {
+    "NTW_RECIPE_ENCODER": "Crafting table recipes",
+    "NTW_EXPANSION_MAGIC_WORKBENCH_RECIPE_ENCODER": "Magic Workbench recipes",
+    "NTW_EXPANSION_ARMOR_FORGE_RECIPE_ENCODER": "Armor Forge recipes",
+    "NTW_EXPANSION_SMELTERY_RECIPE_ENCODER": "Smeltery recipes",
+    "NTW_EXPANSION_QUANTUM_WORKBENCH_RECIPE_ENCODER": "Quantum Workbench recipes",
+    "NTW_EXPANSION_ANCIENT_ALTAR_RECIPE_ENCODER": "Ancient Altar recipes",
+    "NTW_EXPANSION_EXPANSION_WORKBENCH_RECIPE_ENCODER": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_COMPRESSOR_RECIPE_ENCODER": "Compressor recipes",
+    "NTW_EXPANSION_GRIND_STONE_RECIPE_ENCODER": "Grind Stone recipes",
+    "NTW_EXPANSION_JUICER_RECIPE_ENCODER": "Juicer recipes",
+    "NTW_EXPANSION_ORE_CRUSHER_RECIPE_ENCODER": "Ore Crusher recipes",
+    "NTW_EXPANSION_PRESSURE_CHAMBER_RECIPE_ENCODER": "Pressure Chamber recipes"
+   },
+   "what": "Writes a recipe on a blueprint.",
+   "how": [
+    "Attach it to the network. Blank blueprints can come from the network.",
+    "Put the ingredients in the 9 slots, exactly like in the real machine, with the same amounts.",
+    "Or open the recipe book: left-click shows a recipe, right-click fills it in from the network.",
+    "Press the encode button. Shift-click makes up to 64 blueprints."
+   ],
+   "know": [
+    "Each blueprint uses 2,000 J and one set of ingredients.",
+    "The item text of the Network Recipe Encoder says 20,000 J, but the code uses 2,000 J."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Blueprint Decoder",
+   "items": {
+    "NTW_EXPANSION_BLUEPRINT_DECODER": ""
+   },
+   "what": "Takes a blueprint apart and gives the ingredients back.",
+   "how": [
+    "Put in a written blueprint and press the button."
+   ],
+   "know": [
+    "The blueprint is used up."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Auto Crafters",
+   "items": {
+    "NTW_AUTO_CRAFTER": "Crafting table recipes",
+    "NTW_EXPANSION_AUTO_MAGIC_WORKBENCH": "Magic Workbench recipes",
+    "NTW_EXPANSION_AUTO_ARMOR_FORGE": "Armor Forge recipes",
+    "NTW_EXPANSION_AUTO_SMELTERY": "Smeltery recipes",
+    "NTW_EXPANSION_AUTO_QUANTUM_WORKBENCH": "Quantum Workbench recipes",
+    "NTW_EXPANSION_AUTO_ANCIENT_ALTAR": "Ancient Altar recipes",
+    "NTW_EXPANSION_AUTO_EXPANSION_WORKBENCH": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_AUTO_COMPRESSOR": "Compressor recipes",
+    "NTW_EXPANSION_AUTO_GRIND_STONE": "Grind Stone recipes",
+    "NTW_EXPANSION_AUTO_JUICER": "Juicer recipes",
+    "NTW_EXPANSION_AUTO_ORE_CRUSHER": "Ore Crusher recipes",
+    "NTW_EXPANSION_AUTO_PRESSURE_CHAMBER": "Pressure Chamber recipes"
+   },
+   "what": "Crafts one recipe again and again and puts the results in the network.",
+   "how": [
+    "Attach it to the network and put in 1 written blueprint of the same type."
+   ],
+   "know": [
+    "Each craft uses 64 J.",
+    "It does not stop by itself. It keeps crafting while there are ingredients and storage space.",
+    "To stop at a certain amount, use a Greedy Block for the result, or an Assembly Drive in Restock mode."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Auto Crafters (Withholding)",
+   "items": {
+    "NTW_AUTO_CRAFTER_WITHHOLDING": "Crafting table recipes",
+    "NTW_EXPANSION_AUTO_MAGIC_WORKBENCH_WITHHOLDING": "Magic Workbench recipes",
+    "NTW_EXPANSION_AUTO_ARMOR_FORGE_WITHHOLDING": "Armor Forge recipes",
+    "NTW_EXPANSION_AUTO_SMELTERY_WITHHOLDING": "Smeltery recipes",
+    "NTW_EXPANSION_AUTO_QUANTUM_WORKBENCH_WITHHOLDING": "Quantum Workbench recipes",
+    "NTW_EXPANSION_AUTO_ANCIENT_ALTAR_WITHHOLDING": "Ancient Altar recipes",
+    "NTW_EXPANSION_AUTO_EXPANSION_WORKBENCH_WITHHOLDING": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_AUTO_COMPRESSOR_WITHHOLDING": "Compressor recipes",
+    "NTW_EXPANSION_AUTO_GRIND_STONE_WITHHOLDING": "Grind Stone recipes",
+    "NTW_EXPANSION_AUTO_JUICER_WITHHOLDING": "Juicer recipes",
+    "NTW_EXPANSION_AUTO_ORE_CRUSHER_WITHHOLDING": "Ore Crusher recipes",
+    "NTW_EXPANSION_AUTO_PRESSURE_CHAMBER_WITHHOLDING": "Pressure Chamber recipes"
+   },
+   "what": "An Auto Crafter that keeps the results inside instead of sending them to the network.",
+   "how": [
+    "Attach it to the network and put in 1 written blueprint of the same type.",
+    "Take the results with cargo, or with a Grabber."
+   ],
+   "know": [
+    "Results stay in its output slot, up to 1 stack. Then it waits until something takes them.",
+    "Good when you only want a few ready at a time.",
+    "Each craft uses 128 J."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Advanced Auto Crafters",
+   "items": {
+    "NTW_EXPANSION_ADVANCED_AUTO_CRAFTING": "Crafting table recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_MAGIC_WORKBENCH": "Magic Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ARMOR_FORGE": "Armor Forge recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_SMELTERY": "Smeltery recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_QUANTUM_WORKBENCH": "Quantum Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ANCIENT_ALTAR": "Ancient Altar recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_EXPANSION_WORKBENCH": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_COMPRESSOR": "Compressor recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_GRIND_STONE": "Grind Stone recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_JUICER": "Juicer recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ORE_CRUSHER": "Ore Crusher recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_PRESSURE_CHAMBER": "Pressure Chamber recipes"
+   },
+   "what": "An Auto Crafter that can hold a stack of the same blueprint.",
+   "how": [
+    "Attach it to the network and put in written blueprints of the same type.",
+    "Every blueprint in the stack is one more craft each time. 64 blueprints means 64 crafts at once."
+   ],
+   "know": [
+    "The results of one round must fit in 1 stack. If a recipe gives 4 items, use at most 16 blueprints.",
+    "Each round uses 640 J in the code. The item text says 7,640 J.",
+    "It keeps crafting while there are ingredients and storage space."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Advanced Auto Crafters (Withholding)",
+   "items": {
+    "NTW_EXPANSION_ADVANCED_AUTO_CRAFTING_WITHHOLDING": "Crafting table recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_MAGIC_WORKBENCH_WITHHOLDING": "Magic Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ARMOR_FORGE_WITHHOLDING": "Armor Forge recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_SMELTERY_WITHHOLDING": "Smeltery recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_QUANTUM_WORKBENCH_WITHHOLDING": "Quantum Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ANCIENT_ALTAR_WITHHOLDING": "Ancient Altar recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_EXPANSION_WORKBENCH_WITHHOLDING": "Networks Expansion Workbench recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_COMPRESSOR_WITHHOLDING": "Compressor recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_GRIND_STONE_WITHHOLDING": "Grind Stone recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_JUICER_WITHHOLDING": "Juicer recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_ORE_CRUSHER_WITHHOLDING": "Ore Crusher recipes",
+    "NTW_EXPANSION_ADVANCED_AUTO_PRESSURE_CHAMBER_WITHHOLDING": "Pressure Chamber recipes"
+   },
+   "what": "Holds a stack of the same blueprint and keeps the results inside.",
+   "how": [
+    "Attach it to the network and put in written blueprints of the same type.",
+    "Take the results with cargo, or with a Grabber."
+   ],
+   "know": [
+    "Results stay in its output slot, up to 1 stack. Then it waits until something takes them.",
+    "The results of one round must fit in 1 stack.",
+    "Each round uses 1,280 J."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Crafter Manager",
+   "items": {
+    "NTW_EXPANSION_CRAFTER_MANAGER": ""
+   },
+   "what": "Lists every Auto Crafter in the network in one menu.",
+   "how": [
+    "Left-click swaps the blueprint of a crafter with the one on your cursor.",
+    "Press the drop key (Q) on a crafter to open it. Right-click shows where the block is.",
+    "Shift-click a blueprint in your inventory to put it in a crafter.",
+    "Shift + left-click pins a crafter to the top. Shift + right-click renames it."
+   ],
+   "know": [
+    "Assembly Drives are not listed here. Use the Assembly Monitor for them."
+   ],
+   "more": "craft"
+  },
+  {
+   "cat": "Craft",
+   "title": "Networks Expansion Workbench",
+   "items": {
+    "NTW_EXPANSION_WORKBENCH": ""
+   },
+   "what": "Crafts the materials and machines of Networks Expansion.",
+   "how": [
+    "Put the recipe in and press the button."
+   ],
+   "know": [
+    "Most items here are made with it. Click an item in this wiki to see its recipe."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Craft",
+   "title": "Crafting Materials",
+   "items": {
+    "NTW_SYNTHETIC_EMERALD_SHARD": "",
+    "NTW_OPTIC_GLASS": "",
+    "NTW_OPTIC_CABLE": "",
+    "NTW_OPTIC_STAR": "",
+    "NTW_RADIOACTIVE_OPTIC_STAR": "",
+    "NTW_SHRINKING_BASE": "",
+    "NTW_SIMPLE_NANOBOTS": "",
+    "NTW_ADVANCED_NANOBOTS": "",
+    "NTW_AI_CORE": "",
+    "NTW_EMPOWERED_AI_CORE": "",
+    "NTW_PRISTINE_AI_CORE": "",
+    "NTW_INTERDIMENSIONAL_PRESENCE": ""
+   },
+   "what": "Ingredients for other Networks items. They do nothing on their own.",
+   "how": [
+    "Click the item picture above to see its recipe. Right-click it to see what it is used for."
+   ],
+   "know": [
+    "The Radioactive Optic Star is safe to carry. Only its name is radioactive."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Rune",
+   "items": {
+    "NTW_EXPANSION_RUNE_COLLECT": ""
+   },
+   "what": "Makes a tool send what it breaks or kills straight to your network.",
+   "how": [
+    "Drop a single sword, pickaxe, axe, hoe or shovel on the ground, then drop the rune next to it.",
+    "Lightning strikes and the tool is marked.",
+    "Sneak and right-click a controller to link the tool to that network.",
+    "Sneak and right-click the air to switch between inventory first and straight to the network."
+   ],
+   "know": [
+    "The area around the network must be loaded.",
+    "Items that do not fit in the network still drop."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Rake",
+   "items": {
+    "NTW_RAKE_1": "250 uses",
+    "NTW_RAKE_2": "1,000 uses",
+    "NTW_RAKE_3": "9,999 uses"
+   },
+   "what": "Breaks network blocks instantly.",
+   "how": [
+    "Right-click a network block."
+   ],
+   "know": [
+    "Also use it to break the Model versions of the Network Drawer."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Configurator",
+   "items": {
+    "NTW_CONFIGURATOR": ""
+   },
+   "what": "Copies the settings of a Grabber, Pusher, Line Transfer and other blocks with a direction.",
+   "how": [
+    "Sneak and right-click a block to copy it.",
+    "Right-click another block of the same kind to paste."
+   ],
+   "know": [
+    "It copies the direction, the template items, the mode and the amount.",
+    "The template items must be in your inventory when you paste."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Probe",
+   "items": {
+    "NTW_PROBE": ""
+   },
+   "what": "Shows how many blocks of each kind the network has.",
+   "how": [
+    "Right-click the controller."
+   ],
+   "know": [
+    "Wait 10 seconds between uses.",
+    "Good for checking the block limit."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Crayon",
+   "items": {
+    "NTW_CRAYON": ""
+   },
+   "what": "Shows particles on network blocks that are working.",
+   "how": [
+    "Right-click the controller. Do it again to turn it off."
+   ],
+   "know": [],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Item Mover",
+   "items": {
+    "NTW_EXPANSION_ITEM_MOVER": ""
+   },
+   "what": "Carries the contents of one storage to another.",
+   "how": [
+    "Right-click a storage to pick up its items.",
+    "Sneak and right-click another storage to put them in."
+   ],
+   "know": [
+    "Works with Quantum Storage and Fluffy Machines Barrels. It does not work with Infinity Expansion storage.",
+    "Network Drawers have a quick transfer button for it in their own menu.",
+    "It holds 1 item type at a time."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Cargo Node Quick Tool",
+   "items": {
+    "NTW_EXPANSION_CARGO_NODE_QUICK_TOOL": ""
+   },
+   "what": "Copies the settings of a Slimefun cargo node.",
+   "how": [
+    "Sneak and right-click a node to copy it.",
+    "Right-click another node of the same type to paste."
+   ],
+   "know": [
+    "Items in the filter are taken from your inventory."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Item Flow Viewer",
+   "items": {
+    "NTW_EXPANSION_ITEM_FLOW_VIEWER": ""
+   },
+   "what": "Shows which items went in and out of the network, and which block moved them.",
+   "how": [
+    "Attach it to the network and open it.",
+    "Click an item to see each block that moved it, where and when."
+   ],
+   "know": [
+    "Use it to find out why an item keeps disappearing."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Item Difference Indicator",
+   "items": {
+    "NTW_EXPANSION_ITEM_DIFFERENTER": ""
+   },
+   "what": "Compares two items and tells you why they do not match.",
+   "how": [
+    "Put one item in each slot."
+   ],
+   "know": [
+    "Useful when two items look the same but do not stack, or when a crafter refuses one."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Debugger",
+   "items": {
+    "NTW_EXPANSION_STATUS_VIEWER": ""
+   },
+   "what": "Sends you messages about what a network block is doing.",
+   "how": [
+    "Right-click a network block to start. Right-click it again to stop."
+   ],
+   "know": [
+    "Try this first when a transfer or crafter does nothing."
+   ],
+   "more": ""
+  },
+  {
+   "cat": "Tools",
+   "title": "Network Info Tool",
+   "items": {
+    "NTW_EXPANSION_INFO_TOOL": ""
+   },
+   "what": "Shows technical details of a network block. For server admins only.",
+   "how": [
+    "Right-click a network block."
+   ],
+   "know": [
+    "It has no recipe."
+   ],
+   "more": ""
+  }
+ ],
+ "pages": {
+  "start": [
+   [
+    "section",
+    "What is a network?"
+   ],
+   [
+    "text",
+    "A network joins all your storage and machines. You see everything in one menu, and items move by themselves."
+   ],
+   [
+    "text",
+    "Every network has one controller. The other blocks connect when they touch it, or touch another block of the network."
+   ],
+   [
+    "section",
+    "Your first network"
+   ],
+   [
+    "step",
+    "1",
+    "NTW_CONTROLLER",
+    "Place a Network Controller",
+    "Only one per network."
+   ],
+   [
+    "step",
+    "2",
+    "NTW_BRIDGE",
+    "Lay Network Bridges",
+    "They work like cables. Every network block must touch a bridge or another network block."
+   ],
+   [
+    "step",
+    "3",
+    "NTW_CELL",
+    "Add storage",
+    "A Network Cell is the easiest start. It has 54 slots and needs no setup."
+   ],
+   [
+    "step",
+    "4",
+    "NTW_GRID",
+    "Add a Network Grid",
+    "Open it to see, take and store items. The Crafting Grid can craft too."
+   ],
+   [
+    "step",
+    "5",
+    "NTW_IMPORT",
+    "Bring items in",
+    "Put items or cargo into a Network Importer. A Grabber takes them straight from a machine."
+   ],
+   [
+    "step",
+    "6",
+    "NTW_CAPACITOR_1",
+    "Give it power",
+    "Connect a Network Capacitor to both your network and your Slimefun energy network. Automatic crafting needs this."
+   ],
+   [
+    "section",
+    "Which storage should I use?"
+   ],
+   [
+    "pick",
+    "NTW_CELL",
+    "Network Cell",
+    "54 slots. Good for a small start."
+   ],
+   [
+    "pick",
+    "NTW_QUANTUM_STORAGE_1",
+    "Quantum Storage",
+    "A lot of one item. Needs a Network Monitor."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_CARGO_STORAGE_UNIT_1",
+    "Network Drawer",
+    "32 item types in one block. Needs a Network Monitor."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_CELL_1",
+    "Storage Cell + Cell Drive",
+    "Up to 64 types in each cell, and 9 cells in each drive. Best for a big network."
+   ],
+   [
+    "pick",
+    "NTW_GREEDY_BLOCK",
+    "Greedy Block",
+    "Puts a limit on one item."
+   ],
+   [
+    "section",
+    "Where do items go first?"
+   ],
+   [
+    "fact",
+    "1st",
+    "Greedy Blocks set to that item"
+   ],
+   [
+    "fact",
+    "2nd",
+    "Quantum Storage and barrels set to that item"
+   ],
+   [
+    "fact",
+    "3rd",
+    "Network Drawers"
+   ],
+   [
+    "fact",
+    "4th",
+    "Cell Drives"
+   ],
+   [
+    "fact",
+    "5th",
+    "Network Cells"
+   ],
+   [
+    "text",
+    "The network may first use the storage that took the same item a moment ago."
+   ],
+   [
+    "section",
+    "Something is not working?"
+   ],
+   [
+    "fact",
+    "Nothing works",
+    "Follow the bridges back to the controller. One missing bridge cuts off everything behind it."
+   ],
+   [
+    "fact",
+    "Items are stuck",
+    "The storage is full, or a Greedy Block for that item is full."
+   ],
+   [
+    "fact",
+    "No storage",
+    "Quantum Storage and Drawers need a Network Monitor that faces them."
+   ],
+   [
+    "fact",
+    "No crafting",
+    "Check the power with a Network Power Display."
+   ],
+   [
+    "fact",
+    "Still no idea",
+    "Right-click the block with the Debugger. It tells you in chat what is wrong."
+   ],
+   [
+    "note",
+    "This wiki is based on the Networks Expansion code of 8 December 2026 and the update notes of 22 December. Your server may use other settings."
+   ]
+  ],
+  "modes": [
+   [
+    "section",
+    "Which transfer do I need?"
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_TRANSFER",
+    "Transmitter",
+    "One machine, right next to it."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_LINE_TRANSFER",
+    "Line Transfer",
+    "A row of machines, up to 32 blocks. Plus: 64 blocks."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER",
+    "Advanced versions",
+    "The same, but you can change the mode and the amount."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_CHAIN_TRANSCEIVER",
+    "Chain Machines",
+    "Like a line, with modules. Can give each machine its own items."
+   ],
+   [
+    "section",
+    "Reading the names"
+   ],
+   [
+    "fact",
+    "[Push]",
+    "Sends items from the network into the machine."
+   ],
+   [
+    "fact",
+    "[Grab]",
+    "Takes items from the machine into the network."
+   ],
+   [
+    "fact",
+    "No tag",
+    "Does both."
+   ],
+   [
+    "fact",
+    "V2 and V3",
+    "More template slots: 9 and 12 instead of 3."
+   ],
+   [
+    "fact",
+    "Locked",
+    "Always uses the mode No Limit."
+   ],
+   [
+    "fact",
+    "Adjustable",
+    "Click the mode button to choose one of the modes below."
+   ],
+   [
+    "section",
+    "All transfer modes"
+   ],
+   [
+    "mode",
+    "No Limit",
+    "Fills every input slot that has room.",
+    "Takes everything.",
+    "Machines with one ingredient."
+   ],
+   [
+    "mode",
+    "Empty Only",
+    "Only fills slots that are empty.",
+    "Takes nothing.",
+    "Sending one stack at a time."
+   ],
+   [
+    "mode",
+    "Non-Empty Only",
+    "Only tops up slots that already hold that item.",
+    "Takes everything.",
+    "Machines with two or more ingredients."
+   ],
+   [
+    "mode",
+    "First Only",
+    "Only uses the first input slot.",
+    "Only takes from the first output slot.",
+    "Machines where the order of the slots matters."
+   ],
+   [
+    "mode",
+    "Last Only",
+    "Only uses the last input slot.",
+    "Only takes from the last output slot.",
+    "Machines where the order of the slots matters."
+   ],
+   [
+    "mode",
+    "First Stop",
+    "Stops after the first slot that it can use.",
+    "Stops after the first slot with items.",
+    "Slow and steady transfers."
+   ],
+   [
+    "mode",
+    "Lazy",
+    "Only sends when the first input slot is empty.",
+    "Only takes when the first output slot has items.",
+    "Large setups. It does less work, so it causes less lag."
+   ],
+   [
+    "mode",
+    "Void",
+    "Items that do not fit in the machine are destroyed.",
+    "Items that do not fit in the network are destroyed.",
+    "Almost never. Be careful with it."
+   ],
+   [
+    "mode",
+    "Specified Quantity",
+    "Fills up to the amount you set.",
+    "Leaves the amount you set and takes the rest.",
+    "Keeping an exact amount in the machine."
+   ],
+   [
+    "mode",
+    "Strong Symmetry (P2P)",
+    "Template slot 1 goes to input slot 1, slot 2 to slot 2, and so on.",
+    "Takes nothing.",
+    "Several ingredients, each in its own slot."
+   ],
+   [
+    "mode",
+    "P2P Specified Quantity",
+    "Like Strong Symmetry, with the amount in the template slot.",
+    "Takes nothing.",
+    "Ingredients with different amounts."
+   ],
+   [
+    "section",
+    "Example: a machine with two ingredients"
+   ],
+   [
+    "text",
+    "A Food Fabricator needs a container and an ingredient. With No Limit, one of them can fill both input slots and the machine gets stuck."
+   ],
+   [
+    "step",
+    "1",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS",
+    "One block: Non-Empty Only",
+    "Put both items in the template slots. Then put 1 of each into the machine by hand. From now on each slot is only topped up with its own item, and the result is taken out."
+   ],
+   [
+    "step",
+    "2",
+    "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS_PUSHER",
+    "Two blocks: Strong Symmetry",
+    "Use [Push] with Strong Symmetry for the ingredients, and a separate [Grab] for the result. You do not need to fill anything by hand."
+   ],
+   [
+    "note",
+    "With Non-Empty Only, a slot that runs empty is not filled again. If the network runs out of an ingredient, add 1 by hand to start it again."
+   ]
+  ],
+  "craft": [
+   [
+    "section",
+    "Which one should I use?"
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_ASSEMBLY_DRIVE",
+    "Assembly Drive",
+    "9 recipes in one block and very fast. Can stop at an amount. Best for most recipes."
+   ],
+   [
+    "pick",
+    "NTW_AUTO_CRAFTER",
+    "Auto Crafter",
+    "1 recipe. Cheap, and there is one for each machine. Never stops by itself."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_ADVANCED_AUTO_CRAFTING",
+    "Advanced Auto Crafter",
+    "1 recipe, but up to 64 crafts at once."
+   ],
+   [
+    "pick",
+    "NTW_EXPANSION_AUTO_COMPRESSOR",
+    "Auto Compressor",
+    "For recipes with more than 1 item in a slot. Assembly Cards cannot store them."
+   ],
+   [
+    "section",
+    "Assembly: step by step"
+   ],
+   [
+    "step",
+    "1",
+    "NTW_EXPANSION_ASSEMBLY_WORKSHOP",
+    "Write a card",
+    "Put the recipe in the 3x3 area of the Assembly Workshop and write it on an Assembly Card. It uses 2,000 J and one set of ingredients."
+   ],
+   [
+    "step",
+    "2",
+    "NTW_EXPANSION_ASSEMBLY_DRIVE",
+    "Put the card in a drive",
+    "The Assembly Drive must be attached to the same network. One drive holds 9 cards."
+   ],
+   [
+    "step",
+    "3",
+    "NTW_EXPANSION_ASSEMBLY_DRIVE",
+    "Choose the speed",
+    "Left-click is faster, right-click is slower. The steps are 1, 4, 8, 16 and so on, up to 3,456 crafts per round. A round is about 1 second."
+   ],
+   [
+    "step",
+    "4",
+    "NTW_EXPANSION_ASSEMBLY_DRIVE",
+    "Choose the mode",
+    "Shift + left-click changes the mode. Shift + right-click sets the amount."
+   ],
+   [
+    "step",
+    "5",
+    "NTW_EXPANSION_ASSEMBLY_MONITOR",
+    "Watch all drives",
+    "The Assembly Monitor shows and controls every drive from one place."
+   ],
+   [
+    "section",
+    "Assembly modes"
+   ],
+   [
+    "fact",
+    "Continuous",
+    "Crafts until the ingredients or the storage run out."
+   ],
+   [
+    "fact",
+    "Crafting plan",
+    "Makes the amount you set, then stops."
+   ],
+   [
+    "fact",
+    "Restock",
+    "Keeps the amount you set in the network. Crafts again when you use some."
+   ],
+   [
+    "section",
+    "What the messages mean"
+   ],
+   [
+    "fact",
+    "Craftable 0",
+    "At least one ingredient is missing or not enough for 1 craft. This is not a bug."
+   ],
+   [
+    "fact",
+    "Craftable 5",
+    "Your stock is enough for 5 more crafts."
+   ],
+   [
+    "fact",
+    "Storage full",
+    "There is no room for the result. Add storage or lower the amount."
+   ],
+   [
+    "note",
+    "Is a drawer without Void Excess safe at full speed? Yes. When there is no room, the line stops and nothing is lost."
+   ],
+   [
+    "section",
+    "Auto Crafter: step by step"
+   ],
+   [
+    "step",
+    "1",
+    "NTW_RECIPE_ENCODER",
+    "Write a blueprint",
+    "Use the Recipe Encoder of the right machine. For Compressor recipes, that is the Compressor Recipe Encoder."
+   ],
+   [
+    "step",
+    "2",
+    "NTW_CRAFTING_BLUEPRINT",
+    "Copy the recipe exactly",
+    "Put the ingredients in the slots with the same amounts as in the real machine. The recipe book can fill them in for you."
+   ],
+   [
+    "step",
+    "3",
+    "NTW_AUTO_CRAFTER",
+    "Put it in the crafter",
+    "The Auto Crafter must be the same type as the blueprint."
+   ],
+   [
+    "step",
+    "4",
+    "NTW_GREEDY_BLOCK",
+    "Set a limit",
+    "It never stops by itself. A Greedy Block set to the result stops it when the block is full."
+   ],
+   [
+    "section",
+    "Good to know"
+   ],
+   [
+    "fact",
+    "Withholding",
+    "Keeps up to 1 stack of the result inside. Take it out with cargo or a Grabber."
+   ],
+   [
+    "fact",
+    "Old cards",
+    "Cards made before the 22 December update still work."
+   ],
+   [
+    "fact",
+    "Used cells",
+    "A Storage Cell that was already used cannot be an ingredient. Use a new one."
+   ],
+   [
+    "fact",
+    "Undo",
+    "Clear a card in the Workshop, or put a blueprint in the Blueprint Decoder, to get the ingredients back."
+   ]
+  ]
+ }
+}

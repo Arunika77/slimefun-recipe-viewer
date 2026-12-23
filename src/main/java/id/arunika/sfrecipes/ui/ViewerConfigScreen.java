@@ -223,6 +223,8 @@ public final class ViewerConfigScreen extends Screen {
 
         int w3 = (totalW - 8) / 3;
         int w3Last = totalW - w3 * 2 - 8;
+        int w4 = (totalW - 12) / 4; // baris empat wiki
+        int w4Last = totalW - w4 * 3 - 12;
 
         Button gceWikiBtn = Button.builder(Component.translatable("sfrecipes.config.open_gce_wiki"), b -> {
                     if (this.minecraft != null
@@ -236,7 +238,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 7, w3, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         gceWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(gceWikiBtn);
@@ -253,7 +255,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + w3 + 4, y + ROW_STEP * 7, w3, BUTTON_H)
+                .bounds(leftX + w4 + 4, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         cltWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(cltWikiBtn);
@@ -270,10 +272,27 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 7, w3Last, BUTTON_H)
+                .bounds(leftX + (w4 + 4) * 2, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         stWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(stWikiBtn);
+
+        Button ntwWikiBtn = Button.builder(Component.translatable("sfrecipes.config.open_ntw_wiki"), b -> {
+                    if (this.minecraft != null
+                            && SlimefunRecipeViewerClient.INDEX != null
+                            && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
+                        this.minecraft.gui.setScreen(new NetworksWikiScreen(
+                                this,
+                                SlimefunRecipeViewerClient.INDEX,
+                                SlimefunRecipeViewerClient.STACK_FACTORY,
+                                null
+                        ));
+                    }
+                })
+                .bounds(leftX + (w4 + 4) * 3, y + ROW_STEP * 7, w4Last, BUTTON_H)
+                .build();
+        ntwWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
+        this.addRenderableWidget(ntwWikiBtn);
 
         // [automake] jalan masuk selain tab AutoMake di planner
         Button autoMakeBtn = Button.builder(Component.translatable("sfrecipes.automake.title"), b -> {

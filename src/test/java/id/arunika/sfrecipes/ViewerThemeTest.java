@@ -97,6 +97,7 @@ class ViewerThemeTest {
                 "GceGeneticsWikiScreen.java",
                 "CultivationBreedingWikiScreen.java",
                 "SlimeTinkerWikiScreen.java",
+                "NetworksWikiScreen.java",
                 "ContainerOverlayController.java",
                 "MinecraftGuiDraw.java"
         )) {

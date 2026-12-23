@@ -3,12 +3,15 @@ package id.arunika.sfrecipes.e2e;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.PlannerState;
+import id.arunika.sfrecipes.data.NetworksWiki;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.CultivationBreedingWikiScreen;
 import id.arunika.sfrecipes.ui.GceGeneticsWikiScreen;
+import id.arunika.sfrecipes.ui.NetworksWikiScreen;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen;
 import id.arunika.sfrecipes.ui.SlimeTinkerWikiScreen;
+import id.arunika.sfrecipes.ui.ViewerConfigScreen;
 import id.arunika.sfrecipes.ui.ViewerTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -31,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * [e2e-wiki] Mode SFR_E2E=wiki: membuka semua tab wiki GCE, Cultivation, dan Tinker, mengklik isinya lewat area klik
+ * [e2e-wiki] Mode SFR_E2E=wiki: membuka semua tab wiki GCE, Cultivation, Tinker, dan Networks, mengklik isinya lewat area klik
  * yang benar-benar digambar di jendela kecil. Mode "wikifoto" memotret tiap tab di jendela besar dan di ketiga tema.
  */
 final class WikiE2e {
@@ -85,6 +88,7 @@ final class WikiE2e {
             gce();
             cultivation();
             tinker();
+            networks();
             return;
         }
         size(1872, 1080);
@@ -113,6 +117,11 @@ final class WikiE2e {
         tabs(name + "_tinker", "Guide", "Builder", "Effects", "Materials");
         steps.add(() -> click("Modifiers", 0));
         steps.add(() -> shot(prefix() + name + "_tinker_modifiers"));
+        steps.add(() -> open(3, null));
+        tabs(name + "_ntw", "Start", "Items", "Modes", "Autocraft");
+        steps.add(() -> mc.gui.setScreen(new ViewerConfigScreen(null)));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + name + "_pengaturan"));
     }
 
     private void tabs(String name, String... tabs) {
@@ -229,6 +238,75 @@ final class WikiE2e {
         });
     }
 
+    private void networks() {
+        for (String t : List.of("Start", "Modes", "Autocraft")) {
+            steps.add(() -> open(3, null));
+            steps.add(() -> click("tab:" + t, 0));
+            for (int i = 2; i <= 6; i++) {
+                String name = "wiki_kecil_ntw_" + t.toLowerCase(java.util.Locale.ROOT) + i;
+                steps.add(() -> wheel(-10));
+                steps.add(() -> shot(name));
+            }
+        }
+        steps.add(() -> open(3, null));
+        steps.add(() -> click("read:", 0));
+        steps.add(() -> check(num("tab") == 1 && "NTW_CONTROLLER".equals(get("selected")), "gambar item di Start membuka tab Items"));
+        steps.add(() -> type("drawer vii"));
+        steps.add(() -> {
+            check(labels("row:Network Drawer VII") > 0, "cari 'drawer vii' menemukan Network Drawer VII");
+            click("row:Network Drawer VII", 0);
+        });
+        steps.add(() -> {
+            check("NTW_EXPANSION_CARGO_STORAGE_UNIT_7".equals(get("selected")), "item yang dipilih: " + get("selected"));
+            shot("wiki_kecil_ntw_drawer");
+        });
+        steps.add(() -> scrollTo("detail", 9999));
+        steps.add(() -> { });
+        steps.add(() -> shot("wiki_kecil_ntw_versi"));
+        steps.add(() -> click("row:Network Drawer XIII", 0));
+        steps.add(() -> check(String.valueOf(get("selected")).startsWith("NTW_EXPANSION_CARGO_STORAGE_UNIT_13"), "klik versi memilih item itu: " + get("selected")));
+        for (String c : List.of("Basics", "Grids", "Storage", "Cells", "Move", "Craft", "Tools")) {
+            steps.add(() -> open(3, null));
+            steps.add(() -> click("tab:Items", 0));
+            steps.add(() -> click(c, 0));
+            steps.add(() -> check(labels("row:") > 0 && c.equals(NetworksWiki.get().familyOf((String) get("selected")).cat()),
+                    "kategori " + c + " ada isinya dan item pertamanya terpilih"));
+        }
+        steps.add(() -> shot("wiki_kecil_ntw_tools"));
+        steps.add(() -> open(3, "NTW_EXPANSION_ADVANCED_LINE_TRANSFER_PLUS"));
+        steps.add(() -> check(num("tab") == 1, "membuka wiki dari item Networks langsung ke tab Items"));
+        steps.add(() -> shot("wiki_kecil_ntw_line"));
+        steps.add(() -> click("Modes", 0));
+        steps.add(() -> check(num("tab") == 2, "tombol Modes membuka tab Modes"));
+        steps.add(() -> open(3, "NTW_EXPANSION_ASSEMBLY_DRIVE"));
+        steps.add(() -> { });
+        steps.add(() -> click("Autocraft", 0));
+        steps.add(() -> check(num("tab") == 3, "tombol Autocraft membuka tab Autocraft"));
+        steps.add(() -> open(3, "NTW_EXPANSION_ASSEMBLY_DRIVE"));
+        steps.add(() -> { });
+        steps.add(() -> click("Recipe", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof RecipeViewerScreen, "tombol Recipe membuka resep");
+            shot("wiki_kecil_ntw_resep");
+            Screen s = mc.gui.screen();
+            Rect r = rect(s, "ntwWikiBtnRect");
+            s.mouseClicked(new MouseButtonEvent(r.x() + 5, r.y() + 5, new MouseButtonInfo(0, 0)), false);
+            check(mc.gui.screen() instanceof NetworksWikiScreen && "NTW_EXPANSION_ASSEMBLY_DRIVE".equals(get("selected")),
+                    "tombol Wiki di halaman resep membuka item yang sama");
+        });
+    }
+
+    private static Rect rect(Screen s, String method) {
+        try {
+            var m = s.getClass().getDeclaredMethod(method);
+            m.setAccessible(true);
+            return (Rect) m.invoke(s);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // ---- alat ----
 
     private void open(int wiki, String item) {
@@ -237,7 +315,8 @@ final class WikiE2e {
         Screen s = switch (wiki) {
             case 0 -> new GceGeneticsWikiScreen(null, index, stacks, item);
             case 1 -> new CultivationBreedingWikiScreen(null, index, stacks, item);
-            default -> new SlimeTinkerWikiScreen(null, index, stacks, item);
+            case 2 -> new SlimeTinkerWikiScreen(null, index, stacks, item);
+            default -> new NetworksWikiScreen(null, index, stacks, item);
         };
         mc.gui.setScreen(s);
     }
