@@ -73,7 +73,7 @@ public final class GuideReader {
                 dyed == null ? null : dyed.rgb(), st.hasFoil());
     }
 
-    private static String slimefunId(ItemStack st) {
+    public static String slimefunId(ItemStack st) {
         CustomData cd = st.get(DataComponents.CUSTOM_DATA);
         if (cd == null || cd.isEmpty()) {
             return null;

@@ -134,6 +134,28 @@ class LearnedRecipesTest {
     }
 
     @Test
+    void networksPageWithoutIdsIsNeverSaved() {
+        LearnedRecipes learned = new LearnedRecipes(DATA, null);
+        GuideItem bench = vanilla("minecraft:bamboo_block", "Networks Expansion Workbench", true, 1);
+        GuideItem cable = vanilla("minecraft:string", "Optic Cable", true, 1);
+        var slots = page(bench, vanilla("minecraft:beacon", "Test Drive", true, 1), cable);
+        slots.set(0, null);
+        slots.set(1, vanilla("minecraft:enchanted_book", "Back", true, 1));
+        assertEquals(Status.NO_ID, learned.read("Test Drive", slots).status());
+        assertEquals(Status.NOT_RECIPE, learned.read("Large Chest", slots).status());
+        assertTrue(learned.keys().isEmpty());
+        // sudah tersimpan lewat pencarian: tidak diminta lagi
+        learned.read(page(WORKBENCH, sf(NEW, "Test Drive", 1), sf("NTW_OPTIC_CABLE", "Optic Cable", 1)));
+        assertEquals(Status.SAVED, learned.read("Test Drive", slots).status());
+        slots.set(16, vanilla("minecraft:beacon", "Assembly Drive", true, 1));
+        assertEquals(Status.BUNDLED, learned.read("Assembly Drive", slots).status());
+        // Slimefun memotong kata cari yang panjang di judul
+        assertTrue(LearnedRecipes.isSearchTitle("Searching for: Machine Asse...", "Machine Assembly Drive"));
+        assertFalse(LearnedRecipes.isSearchTitle("Machine Assembly Drive", "Machine Assembly Drive"));
+        assertFalse(LearnedRecipes.isSearchTitle("Large Chest", "Machine Assembly Drive"));
+    }
+
+    @Test
     void savedFileIsReadBackAndReleaseDataWins(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("guide.json");
         LearnedRecipes learned = new LearnedRecipes(DATA, file);

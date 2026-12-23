@@ -483,6 +483,28 @@ public final class AutoMakeE2e implements ClientModInitializer {
                 && SlimefunRecipeViewerClient.INDEX.getRecipesFor(GuideE2e.LOCKED).isEmpty(),
                 "resep dengan bahan terkunci tidak disimpan"), () -> true, 5);
         add("buka research", () -> cmd("sf research AutoTest all"), () -> ticks > 160, 180);
+        // halaman resep milik Networks (judul = nama item, tanpa ID): satu klik pada tombolnya harus menyimpan resepnya
+        add("telusuri menu Networks", () -> guide.walkFrom(mc), () -> ticks % 10 == 0
+                && guide.walk(mc, "networks expansion", "cell storage", "assembly drive"), 400);
+        add("menu Networks tanpa ID", () -> { }, () -> ticks > 40, 60);
+        add("klik tombol simpan", () -> {
+            shot("guide_networks");
+            var s = mc.gui.screen();
+            check(s != null && s.getTitle().getString().contains("Assembly Drive")
+                    && SlimefunRecipeViewerClient.INDEX.getRecipesFor(drive).isEmpty(),
+                    "halaman Networks terbuka dan belum disimpan: " + (s == null ? "-" : s.getTitle().getString()));
+            if (s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c) {
+                int top = ((id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor) c).sfrecipes$getTopPos();
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(c).invoker().allowMouseClick(c,
+                        new net.minecraft.client.input.MouseButtonEvent(c.width / 2.0, Math.max(1, top - 17) + 7,
+                                new net.minecraft.client.input.MouseButtonInfo(0, 0)));
+            }
+        }, () -> !SlimefunRecipeViewerClient.INDEX.getRecipesFor(drive).isEmpty(), 100);
+        add("cek tombol simpan", () -> {
+            String diff = guide.diff(drive);
+            check(diff.isEmpty(), "satu klik di halaman Networks menyimpan resep yang sama dengan data asli " + diff);
+            shot("guide_networks2");
+        }, () -> true, 5);
         for (String key : guide.hidden) {
             boolean[] ok = {false};
             add("baca " + key, () -> {

@@ -77,6 +77,7 @@ final class GuideE2e {
     void search(Minecraft mc, String key) {
         clicked = false;
         seenAt = 0;
+        mc.player.closeContainer(); // halaman lama bisa memuat item yang sama di slot 16;
         mc.player.connection.sendCommand("sf search " + full.items().get(key).name());
     }
 
@@ -104,6 +105,49 @@ final class GuideE2e {
             return ticks > seenAt + 20; // sesudah digambar, supaya mod sempat membacanya
         }
         return false;
+    }
+
+    private int walkMenu = -1;
+    private int walkAt;
+
+    void walkFrom(Minecraft mc) {
+        walkMenu = mc.player.containerMenu.containerId;
+        walkAt = 0;
+        mc.player.connection.sendCommand("sf open_guide");
+    }
+
+    /** Menelusuri Guide dari menu utama lewat nama ikon, seperti pemain; true kalau ikon terakhir sudah diklik. */
+    boolean walk(Minecraft mc, String... path) {
+        if (walkAt >= path.length) {
+            return true;
+        }
+        if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || s.getMenu().containerId == walkMenu) {
+            return false;
+        }
+        var slots = s.getMenu().slots;
+        int next = -1;
+        int hit = -1;
+        for (int i = 2; i < Math.min(54, slots.size()); i++) {
+            String name = RecipeIndex.normalizeName(slots.get(i).getItem().getHoverName().getString());
+            if (hit < 0 && i >= 9 && name.contains(path[walkAt].toLowerCase(java.util.Locale.ROOT))) {
+                hit = i;
+            }
+            if (name.contains("next")) {
+                next = i;
+            }
+        }
+        org.slf4j.LoggerFactory.getLogger("automake-e2e").info("[e2e] TELUSUR '{}' cari '{}' slot {} berikut {}",
+                s.getTitle().getString(), path[walkAt], hit, next);
+        walkMenu = s.getMenu().containerId;
+        if (hit < 0 && next < 0) { // Guide membuka halaman terakhir: Shift + klik tombol back = menu utama
+            mc.gameMode.handleContainerInput(walkMenu, 0, 0, ContainerInput.QUICK_MOVE, mc.player);
+            return false;
+        }
+        if (hit >= 0) {
+            walkAt++;
+        }
+        mc.gameMode.handleContainerInput(walkMenu, hit >= 0 ? hit : next, 0, ContainerInput.PICKUP, mc.player);
+        return walkAt >= path.length;
     }
 
     private static String id(ItemStack st) {

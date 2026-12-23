@@ -76,6 +76,10 @@ public final class ContainerOverlayController {
     private boolean colorPaletteOpen = false;
     // [resep-guide] hasil baca halaman Guide, null selama menu ini belum dikenali sebagai halaman resep
     private LearnedRecipes.Result guideResult;
+    private Rect guideBtnRect = null;
+    /** Nama item yang sedang dibuka lewat pencarian Guide, dan batas waktunya. */
+    private static String guideSearch;
+    private static long guideSearchUntil;
     private Rect colorPaletteRect = null;
 
     private ContainerOverlayController(
@@ -200,13 +204,15 @@ public final class ContainerOverlayController {
     }
 
     /** [resep-guide] Membaca halaman resep sekali begitu isinya datang, lalu memberi tahu hasilnya di atas menu. */
-    private void renderGuide(GuiGraphicsExtractor graphics) {
+    private void renderGuide(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        guideBtnRect = null;
         if (!config.learnFromGuide || client.player == null) {
             return;
         }
         if (guideResult == null) {
             String title = screen.getTitle().getString();
             var slots = screen.getMenu().slots;
+            openGuideSearchResult(title, slots);
             // pemeriksaan murah dulu: ini jalan tiap frame di semua menu
             if (slots.size() <= LearnedRecipes.OUTPUT || !LearnedRecipes.isGuideTitle(title) && !LearnedRecipes.isItemTitle(
                     title, slots.get(LearnedRecipes.OUTPUT).getItem().getHoverName().getString())) {
@@ -228,6 +234,7 @@ public final class ContainerOverlayController {
             case LOCKED -> "Not saved: research the locked items first";
             case TOO_BIG -> "Not saved: this recipe is bigger than 3x3";
             case NO_RECIPE -> "Not saved: the Guide shows no recipe here";
+            case NO_ID -> "Not saved yet. Click here to save";
             default -> null;
         };
         if (text == null) {
@@ -238,8 +245,46 @@ public final class ContainerOverlayController {
         int w = font.width(text) + 10;
         int x = accessor.sfrecipes$getLeftPos() + (accessor.sfrecipes$getImageWidth() - w) / 2;
         Rect box = new Rect(x, Math.max(1, accessor.sfrecipes$getTopPos() - 17), w, 14);
+        if (guideResult.status() == LearnedRecipes.Status.NO_ID) {
+            guideBtnRect = box;
+            boolean hov = box.contains(mouseX, mouseY);
+            drawChestActionBtn(graphics, font, p, box, text, p.textPrimary(), false, hov, mouseX, mouseY);
+            if (hov) {
+                graphics.setComponentTooltipForNextFrame(font, List.of(
+                        Component.literal("This Networks page hides the item IDs").withStyle(ChatFormatting.YELLOW),
+                        Component.literal("Opens the same item with /sf search,").withStyle(ChatFormatting.GRAY),
+                        Component.literal("where the recipe can be read").withStyle(ChatFormatting.GRAY)
+                ), mouseX, mouseY);
+            }
+            return;
+        }
         drawChestActionBtn(graphics, font, p, box, text,
                 guideResult.status() == LearnedRecipes.Status.SAVED ? p.infoText() : p.dangerText(), false, false, -1, -1);
+    }
+
+    /** [resep-guide] Sesudah tombolnya diklik: memilih item itu di hasil pencarian Guide, sekali saja. */
+    private void openGuideSearchResult(String title, List<Slot> slots) {
+        if (guideSearch == null) {
+            return;
+        }
+        if (System.currentTimeMillis() > guideSearchUntil) {
+            guideSearch = null;
+            return;
+        }
+        if (!LearnedRecipes.isSearchTitle(title, guideSearch)) {
+            return;
+        }
+        String name = RecipeIndex.normalizeName(guideSearch);
+        for (int i = 9; i < Math.min(45, slots.size()); i++) {
+            Slot slot = slots.get(i);
+            if (slot.container != client.player.getInventory() && GuideReader.slimefunId(slot.getItem()) != null
+                    && RecipeIndex.normalizeName(slot.getItem().getHoverName().getString()).equals(name)) {
+                guideSearch = null;
+                client.gameMode.handleContainerInput(screen.getMenu().containerId, i, 0,
+                        net.minecraft.world.inventory.ContainerInput.PICKUP, client.player);
+                return;
+            }
+        }
     }
 
     private void onAfterForeground(Screen s, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
@@ -247,7 +292,7 @@ public final class ContainerOverlayController {
         int cRight = cLeft + accessor.sfrecipes$getImageWidth();
         panels.render(graphics, screen.getFont(), screen.width, screen.height, cLeft, cRight, mouseX, mouseY, tickDelta);
 
-        renderGuide(graphics);
+        renderGuide(graphics, mouseX, mouseY);
         renderStation(graphics, mouseX, mouseY);
         renderBufferButton(graphics, mouseX, mouseY);
 
@@ -502,6 +547,12 @@ public final class ContainerOverlayController {
     }
 
     private boolean onAllowMouseClick(Screen s, MouseButtonEvent event) {
+        if (event.button() == 0 && guideBtnRect != null && guideBtnRect.contains(event.x(), event.y())) {
+            guideSearch = RecipeIndex.normalizeName(guideResult.name());
+            guideSearchUntil = System.currentTimeMillis() + 5000L;
+            client.player.connection.sendCommand("sf search " + guideSearch);
+            return false;
+        }
         if (station != null && event.button() == 0 && stationBtnRect != null
                 && stationBtnRect.contains(event.x(), event.y())) {
             StationEntry marked = AutoMakeStations.find(config, station);

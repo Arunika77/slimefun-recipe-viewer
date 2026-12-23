@@ -72,6 +72,8 @@ public final class LearnedRecipes {
         NO_RECIPE,
         /** Mesinnya memakai resep lebih dari 9 kotak; Guide hanya menampilkan sebagian. */
         TOO_BIG,
+        /** Halaman resep dari menu Networks, yang menghapus ID item. Resep yang sama terbaca lewat pencarian Guide. */
+        NO_ID,
         /** Resep tersimpan. */
         SAVED
     }
@@ -123,6 +125,13 @@ public final class LearnedRecipes {
         return !name.isBlank() && RecipeIndex.normalizeName(title).contains(name);
     }
 
+    /** Judul hasil pencarian Guide memuat awal kata yang dicari; Slimefun memotong yang panjang. */
+    public static boolean isSearchTitle(String title, String name) {
+        String n = RecipeIndex.normalizeName(name);
+        String t = RecipeIndex.normalizeName(title);
+        return !n.isBlank() && !t.equals(n) && t.contains(n.substring(0, Math.min(8, n.length())));
+    }
+
     // ------------------------------------------------------------------ membaca halaman
 
     /** Seperti {@link #read(List)}, tetapi menolak menu yang bukan halaman resep Guide. */
@@ -136,8 +145,37 @@ public final class LearnedRecipes {
                     return Result.NONE;
                 }
             }
+            if (slots.get(OUTPUT).sfId() == null) {
+                return readWithoutId(slots);
+            }
         }
         return read(slots);
+    }
+
+    /** Tanpa ID, resepnya tidak disimpan: ID karangan membuat AutoMake dan ekspornya salah. */
+    private Result readWithoutId(List<GuideItem> slots) {
+        GuideItem out = slots.get(OUTPUT);
+        GuideItem type = slots.get(TYPE);
+        boolean any = false;
+        for (int slot : GRID) {
+            any |= slots.get(slot) != null;
+        }
+        if (!out.named() || type == null || !type.named() || slots.get(1) == null || !any) {
+            return Result.NONE;
+        }
+        String name = RecipeIndex.normalizeName(out.name());
+        for (SlimefunItemDef d : bundled.items().values()) {
+            if (bundledOutputs.contains(d.key()) && RecipeIndex.normalizeName(d.name()).equals(name)) {
+                return new Result(Status.BUNDLED, d.key(), out.name(), false);
+            }
+        }
+        for (String key : recipes.keySet()) {
+            JsonObject d = items.getAsJsonObject(key);
+            if (d != null && RecipeIndex.normalizeName(d.get("name").getAsString()).equals(name)) {
+                return new Result(Status.SAVED, key, out.name(), false);
+            }
+        }
+        return new Result(Status.NO_ID, null, out.name(), false);
     }
 
     /** @param slots isi menu server menurut urutan slot, null untuk slot kosong */
