@@ -20,7 +20,7 @@ class ConfiguratorLogTest {
     }
 
     private static Result fill(Kind kind, String... messages) {
-        return ConfiguratorLog.fill(kind, lines(messages), n -> new Cell(null, n, 1), null);
+        return ConfiguratorLog.fill(kind, lines(messages), n -> new Cell(null, n, 1));
     }
 
     @Test
@@ -49,11 +49,15 @@ class ConfiguratorLogTest {
     }
 
     @Test
-    void keepsPelletsButNotNectar() {
-        Cell old = new Cell(null, "old", 5);
-        List<Line> added = lines("A was successfully added");
-        assertEquals(old, ConfiguratorLog.fill(Kind.AQUARIUM, added, n -> new Cell(null, n, 1), old).supply());
-        assertNull(ConfiguratorLog.fill(Kind.PROPAGATION, added, n -> new Cell(null, n, 1), old).supply());
+    void readsAquariumFromHamaUniverse() {
+        String fish = "Hardened Metal Ingot Fish was successfully added";
+        Result full = fill(Kind.AQUARIUM, fish, fish, "Fish Pellet was successfully added");
+        assertEquals("Fish Pellet", full.supply().name);
+        assertEquals("Hardened Metal Ingot Fish", full.subjects().get(1).name);
+        // pelletnya habis di tas: pellet lama sudah dijatuhkan, jadi mesinnya tanpa pellet
+        Result noPellet = fill(Kind.AQUARIUM, fish, fish, "Not enough items to fill the machine");
+        assertNull(noPellet.supply());
+        assertEquals("Hardened Metal Ingot Fish", noPellet.subjects().get(1).name);
     }
 
     @Test

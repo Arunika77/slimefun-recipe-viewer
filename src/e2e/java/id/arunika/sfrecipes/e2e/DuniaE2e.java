@@ -219,6 +219,8 @@ final class DuniaE2e {
                         + "WF_INPUT_CONFIGURATOR\",\"slimeframe:wf_input_config_machine_id\":\"MF_MAGIC_AQUARIUM\"}}]");
                 cmd(mc, "item replace entity @s hotbar.1 with cod[custom_name=\"Redstone Fish\",custom_data=" + pbv
                         + "MF_FISH_REDSTONE\"}}] 5");
+                cmd(mc, "item replace entity @s hotbar.3 with brown_dye[custom_name=\"Fish Pellet\",custom_data=" + pbv
+                        + "MF_PELLET\"}}] 64");
                 cmd(mc, "item replace entity @s hotbar.2 with light_blue_stained_glass[custom_data=" + pbv + "MF_MAGIC_AQUARIUM\"}}] 3");
             }
             case 550 -> {
@@ -229,11 +231,16 @@ final class DuniaE2e {
                 use(mc, -1);
             }
             case 554 -> use(mc, 0);
-            case 558 -> { // dua klik cepat, semua pesannya tiba bersamaan
-                for (int i = 0; i < 4; i++) {
-                    cmd(mc, "tellraw @s [{\"text\":\"Redstone Fish\"},{\"text\":\" was successfully added\",\"color\":\"green\"}]");
+            case 558 -> { // dua klik cepat, semua pesannya tiba bersamaan; untuk mesin kedua pelletnya sudah habis
+                String added = "{\"text\":\" was successfully added\",\"color\":\"green\"}]";
+                for (int i = 0; i < 2; i++) {
+                    cmd(mc, "tellraw @s [{\"text\":\"Redstone Fish\"}," + added);
+                    cmd(mc, "tellraw @s [{\"text\":\"Redstone Fish\"}," + added);
+                    cmd(mc, i == 0 ? "tellraw @s [{\"text\":\"Fish Pellet\"}," + added
+                            : "tellraw @s {\"text\":\"Not enough items to fill the machine\"}");
                 }
                 cmd(mc, "clear @s cod 4");
+                cmd(mc, "clear @s brown_dye");
             }
             case 575 -> {
                 for (int x = -1; x <= 1; x++) {
@@ -241,7 +248,8 @@ final class DuniaE2e {
                     boolean filled = x < 1;
                     check(e.names().equals(List.of(filled ? "Redstone Fish" : "Lapis Fish"))
                             && (!filled || "Filled".equals(e.how) && e.subjects.get(1).count == 1
-                            && "MF_FISH_REDSTONE".equals(e.subjects.get(0).key) && e.supply.count == 64),
+                            && "MF_FISH_REDSTONE".equals(e.subjects.get(0).key) && (x == -1 ? e.supply != null && e.supply.count == 64
+                            : e.supply == null && "No Fish Pellet".equals(e.problem()))),
                             "akuarium " + x + (filled ? " terisi" : " tidak berubah") + ": " + e.names() + " " + e.how);
                 }
                 use(mc, 1);

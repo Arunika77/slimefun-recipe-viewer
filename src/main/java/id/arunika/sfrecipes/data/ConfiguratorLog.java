@@ -65,11 +65,12 @@ public final class ConfiguratorLog {
 
     /**
      * Isi mesin sesudah ditempel. Pellet dan nectar dikenali dari namanya, sisanya ikan atau tanaman menurut urutan.
-     * Slot nectar termasuk slot yang dikosongkan; slot pellet belum tentu, jadi pellet yang lama dipertahankan.
+     * Slot pellet dan nectar ikut dikosongkan (terbukti dari rekaman di Hama Universe: ikan, ikan, pellet), jadi isi lama
+     * tidak pernah dipertahankan.
      */
-    public static Result fill(Kind kind, List<Line> lines, Function<String, Cell> cell, Cell oldSupply) {
+    public static Result fill(Kind kind, List<Line> lines, Function<String, Cell> cell) {
         Cell[] subjects = new Cell[kind.subjects.length];
-        Cell supply = kind == Kind.PROPAGATION ? null : oldSupply;
+        Cell supply = null;
         int at = 0;
         for (Line l : lines) {
             if (l.type != Type.ADDED) {

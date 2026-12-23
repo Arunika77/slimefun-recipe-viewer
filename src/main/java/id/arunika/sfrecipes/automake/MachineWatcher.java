@@ -152,7 +152,7 @@ public final class MachineWatcher {
                     continue;
                 }
                 Entry old = entry(client, c.pos);
-                ConfiguratorLog.Result r = ConfiguratorLog.fill(kind, part, name -> cell(name, after), old == null ? null : old.supply);
+                ConfiguratorLog.Result r = ConfiguratorLog.fill(kind, part, name -> cell(name, after));
                 save(client, c.pos, kind, def.name(), r.subjects(), r.supply(),
                         old != null && old.outputFull, "Filled");
             }
