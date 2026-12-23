@@ -1,10 +1,13 @@
 package id.arunika.sfrecipes.e2e;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.automake.MachineScanner;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.ChestColor;
 import id.arunika.sfrecipes.data.MinerAreaState;
 import id.arunika.sfrecipes.data.TrackedChestState;
+import id.arunika.sfrecipes.render.MachineLabelRenderer;
+import id.arunika.sfrecipes.ui.MachinesScreen;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -129,8 +132,47 @@ final class DuniaE2e {
                 check(MinerAreaState.bestNextCenter(cfg, mc) != null, "saran letak miner berikutnya ada");
                 shot(mc, "dunia_miner");
             }
+            // [isi-mesin] peti ganda bernama mesin meniru menu Propagation, supaya pencatat dan label teruji di semua versi
             case 230 -> {
                 cfg.minerAreas.clear();
+                String nbt = "{CustomName:\"Propagation\",Items:[{Slot:0b,id:\"minecraft:gray_stained_glass_pane\",count:1},"
+                        + "{Slot:10b,id:\"minecraft:player_head\",count:1,components:{\"minecraft:custom_name\":\"Cultivation Plant: Coal\"}},"
+                        + "{Slot:16b,id:\"minecraft:player_head\",count:1,components:{\"minecraft:custom_name\":\"Primal Plant: Earth\"}}]}";
+                cmd(mc, "fill -4 " + Y + " 0 4 " + Y + " 0 air");
+                cmd(mc, "setblock 0 " + Y + " 0 chest[facing=south,type=right]" + nbt);
+                cmd(mc, "setblock 1 " + Y + " 0 chest[facing=south,type=left]{CustomName:\"Propagation\"}");
+                cmd(mc, "setblock -2 " + Y + " 0 pink_concrete");
+                cmd(mc, "tp @s 0.5 " + Y + " 2.6 180 25");
+            }
+            case 260 -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                    new Vec3(0.5, Y + 0.5, 0.94), Direction.SOUTH, new BlockPos(0, Y, 0), false));
+            case 280 -> {
+                check(mc.gui.screen() instanceof AbstractContainerScreen<?>, "mesin tiruan terbuka");
+                mc.player.closeContainer();
+            }
+            case 310 -> {
+                var e = SlimefunRecipeViewerClient.MACHINES.get(TrackedChestState.resolveServerId(mc),
+                        mc.level.dimension().identifier().toString(), 0, Y, 0);
+                check(e != null && e.names().equals(java.util.List.of("Coal", "Earth"))
+                        && "No Genetic Nectar".equals(e.problem()), "isi mesin tercatat: " + (e == null ? null : e.names() + " " + e.problem()));
+                check(e != null && "CLT_PLANT_COAL".equals(e.subjects.get(0).key), "tanaman dikenali");
+                check(MachineLabelRenderer.shown()[0] == 1, "label mesin tampil");
+                MachineLabelRenderer.highlight("coal", x -> x.matches("coal"));
+            }
+            case 330 -> {
+                check(MachineLabelRenderer.shown()[1] == 1, "mesin tersorot");
+                shot(mc, "dunia_mesin");
+            }
+            case 335 -> mc.gui.setScreen(new MachinesScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
+            case 350 -> shot(mc, "dunia_mesin_daftar");
+            case 355 -> {
+                mc.gui.setScreen(null);
+                MachineLabelRenderer.clearHighlight();
+                MachineScanner.start(mc, cfg, false);
+                check(MachineScanner.isRunning(), "pemindai jalan");
+            }
+            case 480 -> {
+                check(!MachineScanner.isRunning() && MachineScanner.readCount() == 0, "blok hiasan dilewati pemindai");
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }

@@ -4,12 +4,18 @@ import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
+import id.arunika.sfrecipes.automake.MachineReader;
+import id.arunika.sfrecipes.automake.MachineScanner;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
+import id.arunika.sfrecipes.data.MachineMemory.Entry;
+import id.arunika.sfrecipes.data.MachineMemory.State;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.mixin.AbstractContainerScreenAccessor;
+import id.arunika.sfrecipes.render.MachineLabelRenderer;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
+import id.arunika.sfrecipes.ui.MachinesScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -157,6 +163,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
 
         if ("nama".equals(System.getenv("SFR_E2E"))) {
             nameScript();
+            return;
+        }
+        if ("mesin".equals(System.getenv("SFR_E2E"))) {
+            machineScript();
             return;
         }
         if ("grid".equals(System.getenv("SFR_E2E"))) {
@@ -1183,6 +1193,179 @@ public final class AutoMakeE2e implements ClientModInitializer {
             int wire = count("COPPER_WIRE") + chest("COPPER_WIRE");
             check(wire == (glass == 160 ? 768 : 0), "Copper Wire utuh (" + wire + ")");
             check(count("minecraft:dirt") == 64 * 6, "barang pemain tidak ikut disimpan");
+        });
+    }
+
+    /** [e2e-mesin] Mode singkat (SFR_E2E=mesin): label isi mesin, daftar, sorotan, dan pemindai di mesin sungguhan. */
+    private void machineScript() {
+        add("bersihkan catatan", () -> {
+            cfg.overlayVisible = false;
+            cfg.plannerHudVisible = false;
+            cfg.autoMakeWalkRange = 16;
+            cmd("gamerule send_command_feedback false");
+            cmd("time set noon");
+            cmd("setblock 12 " + Y + " -1 stone");
+            for (Entry e : new ArrayList<>(MachineReader.here(mc))) {
+                SlimefunRecipeViewerClient.MACHINES.remove(e);
+            }
+        }, () -> ticks > 10, 20);
+        place("MF_FISH_REFINERY_1", -3, 0);
+        place("MF_FISH_REFINERY_3_X64", -2, 0);
+        place("MF_MAGIC_AQUARIUM", -1, 0);
+        place("CLT_PROPAGATION", 0, 0);
+        place("CLT_GARDEN_CLOCHE", 1, 0);
+        place("CLT_GARDEN_CLOCHE_X8", 2, 0);
+        place("MF_MAGIC_AQUARIUM", 3, 0);
+        fillMachine(-3, "MF_FISH_REDSTONE 20", 10);
+        fillMachine(-1, "MF_FISH_COAL 1", 10, "MF_FISH_REDSTONE 1", 16, "MF_PELLET 5", 13);
+        fillMachine(0, "CLT_PLANT_COAL 1", 10, "CLT_PLANT_EARTH 1", 16);
+        fillMachine(1, "CLT_PLANT_REDSTONE 1", 20);
+        fillMachine(3, "MF_FISH_REDSTONE 1", 10);
+        fillMachine(3, "MF_FISH_REDSTONE 1", 16, "MF_PELLET 9", 13);
+        openAt(-2, 0, "refinery kosong", () -> { }, () -> ticks > 40);
+        openAt(2, 0, "cloche kosong", () -> { }, () -> ticks > 10);
+        add("periksa catatan", () -> machineContents("dibuka"), () -> true, 5);
+        // mesin jauh, hiasan sejenis, dan satu mesin tertutup dari atas
+        add("jalan ke mesin jauh", () -> cmd("tp AutoTest 12.5 " + Y + " 2.6 180 0"), () -> ticks > 20, 40);
+        place("CLT_GARDEN_CLOCHE", 12, 0);
+        add("hiasan", () -> {
+            cmd("clear");
+            cmd("setblock 1 " + (Y + 1) + " 0 stone");
+            cmd("fill -4 " + Y + " 5 3 " + Y + " 5 prismarine_bricks");
+            cmd("tp AutoTest 0.5 " + Y + " 3.6 180 12");
+        }, () -> ticks > 60, 80);
+        add("label tampil", () -> {
+            int[] shown = MachineLabelRenderer.shown();
+            check(shown[0] == 7 && shown[1] == 0, "7 label tampil, tanpa sorotan (" + shown[0] + ", " + shown[1] + ")");
+            check(mc.gui.screen() == null, "tidak ada layar yang terbuka");
+        }, () -> {
+            if (ticks == 5) {
+                shot("mesin_label");
+            }
+            return ticks > 15;
+        }, 30);
+        add("dekat", () -> cmd("tp AutoTest -0.5 " + Y + " 2.2 180 25"), () -> {
+            if (ticks == 30) {
+                shot("mesin_rincian");
+            }
+            return ticks > 40;
+        }, 60);
+        add("dekat propagation", () -> cmd("tp AutoTest 0.5 " + Y + " 2.2 180 25"), () -> {
+            if (ticks == 30) {
+                shot("mesin_rincian2");
+            }
+            return ticks > 40;
+        }, 60);
+        add("tombol J mati", () -> {
+            KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(InputConstants.KEY_J));
+        }, () -> ticks > 15, 20);
+        add("label mati", () -> check(!cfg.machineLabels && MachineLabelRenderer.shown()[0] == 0, "tombol J mematikan label"),
+                () -> true, 5);
+        add("cari redstone", () -> MachineLabelRenderer.highlight("redstone", e -> e.matches("redstone")), () -> {
+            if (ticks == 20) {
+                shot("mesin_sorot");
+            }
+            return ticks > 30;
+        }, 40);
+        add("sorotan", () -> {
+            int[] shown = MachineLabelRenderer.shown();
+            check(shown[0] == 4 && shown[1] == 4, "4 mesin berisi redstone tersorot walau label mati (" + shown[1] + ")");
+            KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(InputConstants.KEY_J));
+        }, () -> ticks > 15, 20);
+        add("hapus sorotan", () -> {
+            check(MachineLabelRenderer.highlighted() == null && !cfg.machineLabels, "tombol J menghapus sorotan dulu");
+            KeyMapping.click(InputConstants.Type.values()[0].getOrCreate(InputConstants.KEY_J));
+        }, () -> ticks > 15, 20);
+        add("daftar", () -> {
+            check(cfg.machineLabels, "tombol J menyalakan label lagi");
+            mc.gui.setScreen(new MachinesScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
+        }, () -> {
+            if (ticks == 20) {
+                shot("mesin_daftar");
+            }
+            return ticks > 30;
+        }, 40);
+        add("pindai yang baru", () -> {
+            mc.gui.setScreen(null);
+            MachineScanner.start(mc, cfg, false);
+            check(MachineScanner.isRunning(), "pemindai jalan");
+        }, () -> {
+            if (ticks == 40) {
+                shot("mesin_pindai");
+            }
+            return !MachineScanner.isRunning();
+        }, 20 * 60);
+        add("hasil pindai baru", () -> {
+            check(MachineScanner.readCount() == 1, "hanya mesin yang belum tercatat dibuka (" + MachineScanner.readCount() + ")");
+            Entry far = machine(12);
+            check(far != null && far.state() == State.EMPTY, "cloche jauh tercatat kosong");
+            for (Entry e : new ArrayList<>(MachineReader.here(mc))) {
+                SlimefunRecipeViewerClient.MACHINES.remove(e);
+            }
+            cmd("tp AutoTest 0.5 " + Y + " 3.6 180 12");
+        }, () -> ticks > 20, 40);
+        add("pindai semua", () -> MachineScanner.start(mc, cfg, true), () -> !MachineScanner.isRunning(), 20 * 90);
+        add("hasil pindai semua", () -> {
+            check(MachineScanner.readCount() == 8, "delapan mesin terbaca (" + MachineScanner.readCount() + ")");
+            machineContents("dipindai");
+            check(mc.gui.screen() == null && mc.player.containerMenu == mc.player.inventoryMenu, "menu tertutup");
+            check(!mc.options.keyUp.isDown() && !mc.options.keyJump.isDown(), "tombol jalan dilepas");
+        }, () -> ticks > 5, 20);
+        add("pindai lalu berhenti", () -> MachineScanner.start(mc, cfg, true), () -> {
+            if (MachineScanner.readCount() == 2 && MachineScanner.isRunning()) {
+                MachineScanner.stop(mc, "Stopped by you");
+            }
+            return !MachineScanner.isRunning();
+        }, 20 * 30);
+        add("sesudah berhenti", () -> { }, () -> ticks > 40, 60);
+        add("mesin dibongkar", () -> {
+            check(MachineScanner.readCount() == 2 && mc.gui.screen() == null, "berhenti di tengah jalan, menu tertutup");
+            cmd("setblock 2 " + Y + " 0 air");
+        }, () -> ticks > 60, 80);
+        add("catatan terhapus", () -> check(machine(2) == null && machine(1) != null, "mesin yang dibongkar dilupakan"),
+                () -> true, 5);
+        add("selesai", this::finish, () -> true, 5);
+    }
+
+    private Entry machine(int x) {
+        return SlimefunRecipeViewerClient.MACHINES.get(TrackedChestState.resolveServerId(mc),
+                mc.level.dimension().identifier().toString(), x, Y, 0);
+    }
+
+    private void machineContents(String how) {
+        String[] want = {"-3 REFINERY OK [Redstone Fish] null", "-2 REFINERY EMPTY [] Empty",
+                "-1 AQUARIUM WARN [Coal Fish, Redstone Fish] Two different fish",
+                "0 PROPAGATION WARN [Coal, Earth] No Genetic Nectar", "1 CLOCHE OK [Redstone] null", "2 CLOCHE EMPTY [] Empty",
+                "3 AQUARIUM OK [Redstone Fish] null"};
+        for (int i = 0; i < want.length; i++) {
+            Entry e = machine(i - 3);
+            // mesin uji tidak diberi listrik; masalah itu saja yang diabaikan
+            String problem = e == null ? null : "Not enough energy".equals(e.problem()) || "No Power".equals(e.problem())
+                    ? null : e.problem();
+            String got = e == null ? "tidak ada" : (i - 3) + " " + e.kind + " "
+                    + (problem == null ? State.OK : e.state()) + " " + e.names() + " " + problem;
+            LOG.info("[e2e] {} -> {} status={}", how, got, e == null ? null : e.trouble);
+            check(got.equals(want[i]), how + ": " + got);
+        }
+        check(machine(-3) != null && machine(-3).subjects.get(0).count == 20, how + ": jumlah ikan 20");
+    }
+
+    /** Isi: pasangan "ID jumlah" dan nomor slot di menu mesin. */
+    private void fillMachine(int x, Object... pairs) {
+        int n = pairs.length / 2;
+        add("bahan mesin " + x, () -> {
+            cmd("clear");
+            for (int i = 0; i < n; i++) {
+                cmd("sf give AutoTest " + pairs[i * 2]);
+            }
+        }, () -> ticks > 15 && !mc.player.getInventory().getItem(n - 1).isEmpty(), 60);
+        openAt(x, 0, "isi mesin " + x, () -> { }, () -> {
+            int step = ticks / 4 - 1;
+            if (ticks % 4 == 0 && step >= 0 && step < n * 2) {
+                int hotbar = mc.player.containerMenu.slots.size() - 9;
+                clickSlot(step % 2 == 0 ? hotbar + step / 2 : (Integer) pairs[step / 2 * 2 + 1]);
+            }
+            return ticks > n * 8 + 40;
         });
     }
 
