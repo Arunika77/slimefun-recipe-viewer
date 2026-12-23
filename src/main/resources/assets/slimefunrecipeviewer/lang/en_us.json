@@ -171,7 +171,7 @@
   "sfrecipes.config.hud_anchor.tooltip": "Screen corner or side edge where the Planner HUD overlay appears.",
   "sfrecipes.config.hud_mode": "HUD View",
   "sfrecipes.config.hud_mode.tooltip": "Choose what the HUD shows: Next Steps, Missing Raw Materials, both, or the recipe of the current step.",
-  "sfrecipes.config.open_planner": "Open Crafting Planner",
+  "sfrecipes.config.open_planner": "Craft Planner",
   "sfrecipes.config.open_miner_areas": "Miner Areas (11x11)",
   "sfrecipes.config.miner_areas.tooltip": "Manage mined 11x11 / 7x7 Industrial Miner footprints and view Next Suggested Center coordinates ([N] Mark).",
   "sfrecipes.config.miner_overlay.tooltip": "Show or hide 3D bounding boxes over recorded Industrial Miner zones in-world.",
@@ -188,5 +188,5 @@
   "sfrecipes.config.theme.tooltip": "Minecraft UI uses native Minecraft containers and active GUI resource packs; Neo Brutalism themes remain available.",
   "sfrecipes.config.columns": "Panel Cols",
   "sfrecipes.config.columns.tooltip": "Maximum columns shown in the right-hand item list panel.",
-  "sfrecipes.config.hint": "Keybinds: V=Planner | H=HUD | K=Chest | N=Mark Miner | Ctrl+O=Overlay"
+  "sfrecipes.config.hint": "Keybinds: V=Planner | H=HUD | K=Chest | N=Miner | J=Machines | Ctrl+O=Overlay"
 }
