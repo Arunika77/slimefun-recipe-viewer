@@ -2,6 +2,15 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.40.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("Lihat isi mesin tanpa membukanya", "See what is inside your machines"), [
+        ("**Isi mesin tampil di atas bloknya** untuk Magic Fish Refinery, Magic Aquarium, Propagation, dan Garden Cloche, termasuk versi compressed. Cukup buka mesinnya sekali.", "**Machine contents show on the block** for the Magic Fish Refinery, Magic Aquarium, Propagation and Garden Cloche, compressed versions included. Open the machine once."),
+        ("Merah berarti kosong. Kuning berarti ada masalah, misalnya dua ikan yang berbeda, Genetic Nectar habis, atau hasilnya penuh.", "Red means empty. Yellow means something is wrong, such as two different fish, no Genetic Nectar or a full output."),
+        ("Bidik mesinnya untuk melihat isi lengkap, kemungkinan hasil silangan di Propagation, dan kapan terakhir dibuka.", "Aim at a machine to see everything inside, what a Propagation pair can make and when you last opened it."),
+        ("**Cari mesin** dengan [[Shift]] + [[J]]: ketik nama ikan, tanaman, atau `empty`, lalu klik barisnya. Mesinnya menyala di dunia.", "**Find machines** with [[Shift]] + [[J]]: type a fish, a plant or `empty` and click the row. Those machines light up in the world."),
+        ("**Scan new** berjalan dan membuka mesin yang belum tercatat satu per satu. Ini klik otomatis, jadi cek dulu aturan server Anda.", "**Scan new** walks to the machines that are not recorded yet and opens them one by one. These are automated clicks, so check your server's rules first."),
+        ("Tombol [[J]] menyalakan atau mematikan label, dan menghentikan pemindaian.", "[[J]] turns the labels on or off and stops a scan."),
+     ]),
     ("1.39.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
      ("Wiki Networks dan resep dari Guide", "Networks wiki and recipes from the Guide"), [
         ("**Wiki Networks di dalam game** untuk 315 item: cara mulai, arti setiap mode transfer, dan cara autocraft.", "**An in-game Networks wiki** for 315 items: how to start, what each transfer mode does and how to autocraft."),

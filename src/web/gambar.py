@@ -29,6 +29,8 @@ DAFTAR = {
     "tanaman": (S + "16-cultivation-wiki-tree.png", (456, 186, 1416, 894)),
     "tinker": (S + "18-slimetinker-builder.png", (456, 186, 1416, 894)),
     "networks": (S + "30-networks-wiki.png", None),
+    "mesin-label": (S + "31-machine-labels.png", None),
+    "mesin-daftar": (S + "32-machine-list.png", None),
 }
 KE.mkdir(exist_ok=True)
 
