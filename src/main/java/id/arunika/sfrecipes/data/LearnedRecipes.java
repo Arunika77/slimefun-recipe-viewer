@@ -45,7 +45,9 @@ public final class LearnedRecipes {
     /** Letak di menu, dari SurvivalSlimefunGuide.displayItem. */
     private static final int[] GRID = {3, 4, 5, 12, 13, 14, 21, 22, 23};
     private static final int TYPE = 10;
-    private static final int OUTPUT = 16;
+    public static final int OUTPUT = 16;
+    /** Kotak hias di sekitar resep; di menu mesin biasa kotak ini bisa berisi item Slimefun. */
+    private static final int[] BLANK = {2, 6, 9, 11, 15, 17};
 
     /**
      * Satu slot menu, tanpa kelas Minecraft supaya bisa diuji.
@@ -115,7 +117,28 @@ public final class LearnedRecipes {
         return t.contains("slimefun") && (t.contains("guide") || t.contains("指南"));
     }
 
+    /** Sebagian server (Hama Universe) memberi judul halaman resep dengan nama itemnya, bukan "Slimefun Guide". */
+    public static boolean isItemTitle(String title, String outputName) {
+        String name = RecipeIndex.normalizeName(outputName);
+        return !name.isBlank() && RecipeIndex.normalizeName(title).contains(name);
+    }
+
     // ------------------------------------------------------------------ membaca halaman
+
+    /** Seperti {@link #read(List)}, tetapi menolak menu yang bukan halaman resep Guide. */
+    public Result read(String title, List<GuideItem> slots) {
+        if (!isGuideTitle(title)) {
+            if (slots.size() <= GRID[8] || slots.get(OUTPUT) == null || !isItemTitle(title, slots.get(OUTPUT).name())) {
+                return Result.NONE;
+            }
+            for (int slot : BLANK) {
+                if (slots.get(slot) != null && slots.get(slot).sfId() != null) {
+                    return Result.NONE;
+                }
+            }
+        }
+        return read(slots);
+    }
 
     /** @param slots isi menu server menurut urutan slot, null untuk slot kosong */
     public Result read(List<GuideItem> slots) {

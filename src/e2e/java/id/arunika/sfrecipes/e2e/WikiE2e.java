@@ -253,6 +253,18 @@ final class WikiE2e {
         steps.add(() -> shot(prefix() + "guide_terkunci"));
         steps.add(() -> check(SlimefunRecipeViewerClient.INDEX.getItem(id) != null
                 && SlimefunRecipeViewerClient.INDEX.getRecipesFor(id).isEmpty(), "bahan terkunci: item dikenal, resep tidak disimpan"));
+        steps.add(() -> SlimefunRecipeViewerClient.CONFIG.learnFromGuide = false);
+        steps.add(() -> guidePage(id, false));
+        steps.add(() -> { });
+        steps.add(() -> check(SlimefunRecipeViewerClient.INDEX.getRecipesFor(id).isEmpty(), "Read Guide OFF: tidak ada yang disimpan"));
+        steps.add(() -> mc.gui.setScreen(new id.arunika.sfrecipes.ui.GuideRecipesScreen(null,
+                SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY)));
+        steps.add(() -> { });
+        steps.add(() -> {
+            shot(prefix() + "guide_mati");
+            click("Read Guide: OFF", 0);
+            check(SlimefunRecipeViewerClient.CONFIG.learnFromGuide, "klik Read Guide menyalakannya lagi");
+        });
         steps.add(() -> guidePage(id, false));
         steps.add(() -> { });
         steps.add(() -> shot(prefix() + "guide_tersimpan"));
@@ -294,7 +306,13 @@ final class WikiE2e {
     }
 
     private void guidePage(String id, boolean locked) {
-        var box = new net.minecraft.world.SimpleContainer(27);
+        // tersimpan: susunan Hama Universe (6 baris, judul = nama item); terkunci: susunan Slimefun biasa
+        int rows = locked ? 3 : 6;
+        var box = new net.minecraft.world.SimpleContainer(rows * 9);
+        if (!locked) {
+            box.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_DOOR));
+            box.setItem(36, slimefun("NTW_OPTIC_CABLE", "Optic Cable", net.minecraft.world.item.Items.STRING, 1));
+        }
         var cable = slimefun("NTW_OPTIC_CABLE", "Optic Cable", net.minecraft.world.item.Items.STRING, 4);
         box.setItem(3, locked ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BARRIER) : cable);
         box.setItem(5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
@@ -302,9 +320,10 @@ final class WikiE2e {
                 net.minecraft.world.item.Items.BAMBOO_BLOCK, 1));
         box.setItem(16, slimefun(id, "Test Drive", net.minecraft.world.item.Items.BEACON, 2));
         var inv = mc.player.getInventory();
-        var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3, 77, inv, box, 3);
+        var menu = new net.minecraft.world.inventory.ChestMenu(locked ? net.minecraft.world.inventory.MenuType.GENERIC_9x3
+                : net.minecraft.world.inventory.MenuType.GENERIC_9x6, 77, inv, box, rows);
         mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, inv,
-                net.minecraft.network.chat.Component.literal("Slimefun Guide")));
+                net.minecraft.network.chat.Component.literal(locked ? "Slimefun Guide" : "Test Drive")));
     }
 
     private static net.minecraft.world.item.ItemStack slimefun(String id, String name, net.minecraft.world.item.Item base, int count) {

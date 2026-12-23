@@ -118,6 +118,22 @@ class LearnedRecipesTest {
     }
 
     @Test
+    void pageTitledWithItemNameIsAlsoRead() {
+        LearnedRecipes learned = new LearnedRecipes(DATA, null);
+        var slots = page(WORKBENCH, sf(NEW, "Test Drive", 1), sf("NTW_OPTIC_CABLE", "Optic Cable", 1));
+        assertEquals(Status.NOT_RECIPE, learned.read("Large Chest", slots).status());
+        // menu mesin dengan item Slimefun di kotak hias bukan halaman resep
+        slots.set(9, sf("NTW_OPTIC_CABLE", "Optic Cable", 1));
+        assertEquals(Status.NOT_RECIPE, learned.read("Test Drive", slots).status());
+        assertTrue(learned.keys().isEmpty());
+        slots.set(9, null);
+        assertEquals(Status.SAVED, learned.read("\u00a73Test Drive", slots).status());
+        // nama kosong tidak boleh cocok dengan semua judul
+        assertFalse(LearnedRecipes.isItemTitle("Large Chest", ""));
+        assertFalse(LearnedRecipes.isItemTitle("Large Chest", "Air"));
+    }
+
+    @Test
     void savedFileIsReadBackAndReleaseDataWins(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("guide.json");
         LearnedRecipes learned = new LearnedRecipes(DATA, file);

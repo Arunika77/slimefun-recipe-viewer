@@ -74,8 +74,7 @@ public final class ContainerOverlayController {
     private Rect untrackBtnRect = null;
     private Rect chestInfoBtnRect = null;
     private boolean colorPaletteOpen = false;
-    // [resep-guide] terisi kalau menu ini Slimefun Guide
-    private final boolean guide;
+    // [resep-guide] hasil baca halaman Guide, null selama menu ini belum dikenali sebagai halaman resep
     private LearnedRecipes.Result guideResult;
     private Rect colorPaletteRect = null;
 
@@ -92,7 +91,6 @@ public final class ContainerOverlayController {
         this.stackFactory = stackFactory;
         this.config = SlimefunRecipeViewerClient.CONFIG;
         this.panels = new ItemPanelsRenderer(client, index, stackFactory, screen.getFont());
-        this.guide = LearnedRecipes.isGuideTitle(screen.getTitle().getString());
         this.station = screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen
                 ? null
                 : AutoMakeStations.identify(client, screen.getTitle().getString(), screen.getMenu());
@@ -203,11 +201,18 @@ public final class ContainerOverlayController {
 
     /** [resep-guide] Membaca halaman resep sekali begitu isinya datang, lalu memberi tahu hasilnya di atas menu. */
     private void renderGuide(GuiGraphicsExtractor graphics) {
-        if (!guide || !config.learnFromGuide || client.player == null) {
+        if (!config.learnFromGuide || client.player == null) {
             return;
         }
         if (guideResult == null) {
-            LearnedRecipes.Result r = SlimefunRecipeViewerClient.LEARNED.read(
+            String title = screen.getTitle().getString();
+            var slots = screen.getMenu().slots;
+            // pemeriksaan murah dulu: ini jalan tiap frame di semua menu
+            if (slots.size() <= LearnedRecipes.OUTPUT || !LearnedRecipes.isGuideTitle(title) && !LearnedRecipes.isItemTitle(
+                    title, slots.get(LearnedRecipes.OUTPUT).getItem().getHoverName().getString())) {
+                return;
+            }
+            LearnedRecipes.Result r = SlimefunRecipeViewerClient.LEARNED.read(title,
                     GuideReader.slots(screen.getMenu(), client.player.getInventory()));
             if (r.status() == LearnedRecipes.Status.NOT_RECIPE) {
                 return;
@@ -221,7 +226,8 @@ public final class ContainerOverlayController {
         String text = switch (guideResult.status()) {
             case SAVED -> "Recipe saved to Recipe Viewer";
             case LOCKED -> "Not saved: research the locked items first";
-            case TOO_BIG -> "Not saved: this recipe is bigger than 3x3"; case NO_RECIPE -> "Not saved: the Guide shows no recipe here";
+            case TOO_BIG -> "Not saved: this recipe is bigger than 3x3";
+            case NO_RECIPE -> "Not saved: the Guide shows no recipe here";
             default -> null;
         };
         if (text == null) {

@@ -68,7 +68,8 @@ public final class GuideRecipesScreen extends WikiScreen {
         Rect view = new Rect(b.x(), y, b.w(), b.y() + b.h() - y);
         int at = begin(list, view);
         if (!any) {
-            at = wrap("Nothing here yet.", innerX(view), at, innerW(view), p.textMuted());
+            at = wrap(config.learnFromGuide ? "Nothing here yet."
+                    : "Reading is OFF. Click the Read Guide button above to turn it on, then open the recipe again.", innerX(view), at, innerW(view), p.textMuted());
         }
         for (String key : keys) {
             if (visible(at, 26)) {
