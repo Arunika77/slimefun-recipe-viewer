@@ -2,6 +2,13 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.38.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("AutoMake membuat alatnya sendiri", "AutoMake crafts the tools for you"), [
+        ("**AutoMake mendukung Fast Crafting Table** untuk alat, senjata, dan armor vanilla. Diamond Hoe dibuat langsung dari Diamond dan Stick, tidak perlu dikumpulkan satu per satu.", "**AutoMake supports the Fast Crafting Table** for vanilla tools, weapons and armor. Diamond Hoes are made from Diamonds and Sticks, so you no longer collect them one by one."),
+        ("Caranya: tandai mejanya, lalu klik **+1** di sebelah alat itu pada Raw Materials.", "How to: mark the table, then click **+1** next to the tool under Raw Materials."),
+        ("Alat dibuat sedikit-sedikit lalu langsung dipakai, jadi inventori tidak penuh.", "Tools are made a few at a time and used right away, so they do not fill your inventory."),
+        ("Alat yang pernah dipakai atau di-enchant tidak lagi dihitung sebagai bahan.", "Worn or enchanted tools no longer count as materials."),
+     ]),
     ("1.37.0", "22 Desember 2026", "22 December 2026", ["26.2", "26.3", "1.21.11"],
      ("Tiga wiki yang lebih mudah dibaca", "Three wikis that are easier to read"), [
         ("**Wiki GCE, Cultivation, dan SlimeTinker ditata ulang**, dengan judul bagian, langkah bernomor, dan gambar itemnya.", "**The GCE, Cultivation and SlimeTinker wikis have a new layout** with clear sections, numbered steps and item icons."),
