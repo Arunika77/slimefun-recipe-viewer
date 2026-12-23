@@ -24,6 +24,12 @@
   "key.slimefunrecipeviewer.toggle_planner_hud": "Toggle Planner HUD Overlay",
   "key.slimefunrecipeviewer.hud_next_step": "HUD Recipe: Next Step (Shift = Previous)",
   "key.slimefunrecipeviewer.track_chest": "Track Aimed Chest (Shift = Chest Info)",
+  "key.slimefunrecipeviewer.machines": "Machine Labels On/Off (Shift = Machine List)",
+  "sfrecipes.machines.on": "Machine labels: ON",
+  "sfrecipes.machines.off": "Machine labels: OFF (%s to show)",
+  "sfrecipes.machines.cleared": "Machine highlight cleared",
+  "sfrecipes.config.machines": "Machine Contents",
+  "sfrecipes.config.machines.tooltip": "What is inside your refineries, aquariums, propagations and cloches: list, search and scan.",
   "key.slimefunrecipeviewer.mark_miner_area": "Mark/Toggle Miner Area (Shift = Manager)",
 
   "sfrecipes.search.placeholder": "Search Slimefun (@group, #lore)...",

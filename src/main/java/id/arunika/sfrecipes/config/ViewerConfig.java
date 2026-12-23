@@ -141,6 +141,9 @@ public final class ViewerConfig {
     public Map<String, String> preferredRecipes = new LinkedHashMap<>();
     public ViewerTheme theme = ViewerTheme.VANILLA;
     public boolean keepSearchQuery = true;
+    /** [isi-mesin] Label isi di mesin yang pernah dibuka, sampai jarak sekian blok. */
+    public boolean machineLabels = true;
+    public int machineLabelRange = 20;
     /** [resep-guide] Simpan resep baru dari Slimefun Guide yang dibuka pemain. */
     public boolean learnFromGuide = true;
     public int maxColumns = 9;
@@ -149,6 +152,11 @@ public final class ViewerConfig {
 
     public static Path learnedPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("slimefun-recipe-viewer-guide.json");
+    }
+
+    /** [isi-mesin] Berkas sendiri: ditulis tiap mesin ditutup, dan isinya bisa ratusan mesin. */
+    public static Path machinesPath() {
+        return FabricLoader.getInstance().getConfigDir().resolve("slimefun-recipe-viewer-machines.json");
     }
 
     public static Path defaultPath() {
@@ -294,6 +302,7 @@ public final class ViewerConfig {
                     loaded.autoMakeActionDelay = Math.max(2, Math.min(200, loaded.autoMakeActionDelay));
                     loaded.autoMakeMoveDelay = Math.max(1, Math.min(40, loaded.autoMakeMoveDelay));
                     loaded.autoMakeWalkRange = Math.max(0, Math.min(64, loaded.autoMakeWalkRange));
+                    loaded.machineLabelRange = Math.max(4, Math.min(64, loaded.machineLabelRange));
                     return loaded;
                 }
             } catch (Exception ignored) {

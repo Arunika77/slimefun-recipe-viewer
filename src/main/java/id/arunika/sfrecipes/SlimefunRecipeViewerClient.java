@@ -3,9 +3,12 @@ package id.arunika.sfrecipes;
 import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
+import id.arunika.sfrecipes.automake.MachineReader;
+import id.arunika.sfrecipes.automake.MachineScanner;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.MinerAreaEntry;
 import id.arunika.sfrecipes.data.LearnedRecipes;
+import id.arunika.sfrecipes.data.MachineMemory;
 import id.arunika.sfrecipes.data.MinerAreaState;
 import id.arunika.sfrecipes.data.MinerAreaState.MinerDetection;
 import id.arunika.sfrecipes.data.MinerAreaState.NextSuggestion;
@@ -16,10 +19,13 @@ import id.arunika.sfrecipes.data.SlimefunData;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.render.ColoredChestRenderer;
+import id.arunika.sfrecipes.render.MachineLabelRenderer;
 import id.arunika.sfrecipes.render.MinerAreaRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
+import id.arunika.sfrecipes.ui.MachineHud;
+import id.arunika.sfrecipes.ui.MachinesScreen;
 import id.arunika.sfrecipes.ui.MinerAreasScreen;
 import id.arunika.sfrecipes.ui.PlannerHudMode;
 import id.arunika.sfrecipes.ui.PlannerHudOverlay;
@@ -56,6 +62,8 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static LearnedRecipes LEARNED;
     public static RecipeIndex INDEX;
     public static SlimefunStackFactory STACK_FACTORY;
+    /** [isi-mesin] */
+    public static MachineMemory MACHINES;
 
     public static KeyMapping.Category KEY_CATEGORY;
     public static KeyMapping SHOW_RECIPES_KEY;
@@ -67,6 +75,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
     public static KeyMapping NEXT_STEP_KEY;
     public static KeyMapping TRACK_CHEST_KEY;
     public static KeyMapping MARK_MINER_AREA_KEY;
+    public static KeyMapping MACHINES_KEY;
 
     /** [automake-henti] Planner yang dibuka saat AutoMake dihentikan, dijaga sebentar dari menu yang telat terbuka. */
     private static final int LATE_MENU_TICKS = 40;
@@ -86,6 +95,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         LEARNED = new LearnedRecipes(SlimefunData.loadFromClasspath(), ViewerConfig.learnedPath());
         INDEX = new RecipeIndex(LEARNED.merged());
         STACK_FACTORY = new SlimefunStackFactory(INDEX);
+        MACHINES = new MachineMemory(ViewerConfig.machinesPath());
 
         KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "category"));
 
@@ -135,6 +145,12 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_N,
                 KEY_CATEGORY
         ));
+        // [isi-mesin] label nyala atau mati, Shift untuk daftar dan pencarian
+        MACHINES_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.slimefunrecipeviewer.machines",
+                InputConstants.KEY_J,
+                KEY_CATEGORY
+        ));
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof AbstractContainerScreen<?> containerScreen) {
                 ContainerOverlayController.attach(client, containerScreen, INDEX, STACK_FACTORY);
@@ -148,7 +164,13 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         );
 
         LevelRenderEvents.COLLECT_SUBMITS.register(ColoredChestRenderer::onCollectSubmits);
+        HudElementRegistry.attachElementAfter(
+                VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath(MOD_ID, "machine_hud"),
+                MachineHud::extractRenderState
+        );
         LevelRenderEvents.COLLECT_SUBMITS.register(MinerAreaRenderer::onCollectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(MachineLabelRenderer::onCollectSubmits);
 
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) {
@@ -165,10 +187,14 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
+                MachineScanner.leave(client);
                 return;
             }
             ContainerOverlayController.tickActiveTracked(client);
             AutoMakeController.tick(client, CONFIG, INDEX, STACK_FACTORY);
+            MachineReader.tick(client);
+            MachineScanner.tick(client, CONFIG);
+            MachineLabelRenderer.tick(client);
             ColoredChestRenderer.tickWorldSync(client);
             closeLateMenu(client);
             if (client.gui.screen() != null) {
@@ -182,6 +208,8 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 }
                 while (MARK_MINER_AREA_KEY.consumeClick()) {
                 }
+                while (MACHINES_KEY.consumeClick()) {
+                }
                 return;
             }
             while (OPEN_PLANNER_MENU_KEY.consumeClick()) {
@@ -190,6 +218,9 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 } else {
                     client.gui.setScreen(new CraftPlannerScreen(null, INDEX, STACK_FACTORY, null, 1));
                 }
+            }
+            while (MACHINES_KEY.consumeClick()) {
+                machinesKey(client);
             }
             while (TOGGLE_PLANNER_HUD_KEY.consumeClick()) {
                 CONFIG.plannerHudVisible = !CONFIG.plannerHudVisible;
@@ -345,6 +376,27 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         if (lateMenuTicks == 0) {
             stoppedPlanner = null;
         }
+    }
+
+    /** [isi-mesin] Menghentikan pemindai, lalu menghapus sorotan, lalu baru menyalakan atau mematikan label. */
+    private static void machinesKey(Minecraft client) {
+        if (MachineScanner.isRunning()) {
+            MachineScanner.stop(client, "Stopped by you");
+        } else if (client.player.isShiftKeyDown()) {
+            client.gui.setScreen(new MachinesScreen(null, INDEX, STACK_FACTORY));
+        } else if (MachineLabelRenderer.highlighted() != null) {
+            MachineLabelRenderer.clearHighlight();
+            client.gui.hud.setOverlayMessage(Component.translatable("sfrecipes.machines.cleared"), false);
+        } else {
+            CONFIG.machineLabels = !CONFIG.machineLabels;
+            CONFIG.saveDefault();
+            client.gui.hud.setOverlayMessage(Component.translatable(CONFIG.machineLabels
+                    ? "sfrecipes.machines.on" : "sfrecipes.machines.off", MACHINES_KEY.getTranslatedKeyMessage()), false);
+        }
+    }
+
+    public static boolean isMachinesKey(KeyEvent event) {
+        return MACHINES_KEY != null && !MACHINES_KEY.isUnbound() && MACHINES_KEY.matches(event);
     }
 
     public static boolean isShowRecipesKey(KeyEvent event) {

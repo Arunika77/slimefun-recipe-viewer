@@ -3,6 +3,7 @@ package id.arunika.sfrecipes.ui;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.automake.AutoMakeController;
 import id.arunika.sfrecipes.automake.AutoMakeStations;
+import id.arunika.sfrecipes.automake.MachineScanner;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.config.ViewerConfig.StationEntry;
 import id.arunika.sfrecipes.config.ViewerConfig.TrackedChestEntry;
@@ -665,6 +666,11 @@ public final class ContainerOverlayController {
     private boolean onAllowKeyPress(Screen s, KeyEvent event) {
         if (colorPaletteOpen && event.isEscape()) {
             colorPaletteOpen = false;
+            return false;
+        }
+        // [pindai-mesin] menu mesin sering terbuka saat memindai, jadi tombol berhentinya juga harus jalan di sini
+        if (MachineScanner.isRunning() && SlimefunRecipeViewerClient.isMachinesKey(event)) {
+            MachineScanner.stop(client, "Stopped by you");
             return false;
         }
         if (panels.handleKeyPressed(event, screen)) {

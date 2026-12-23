@@ -186,6 +186,7 @@ public final class ViewerConfigScreen extends Screen {
                                 })
         );
 
+        int w3 = (totalW - 8) / 3; // planner, area miner, isi mesin
         Button openPlannerBtn = Button.builder(Component.translatable("sfrecipes.config.open_planner"), b -> {
                     if (this.minecraft != null
                             && SlimefunRecipeViewerClient.INDEX != null
@@ -199,7 +200,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 6, colW, BUTTON_H)
+                .bounds(leftX, y + ROW_STEP * 6, w3, BUTTON_H)
                 .build();
         openPlannerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(openPlannerBtn);
@@ -216,10 +217,23 @@ public final class ViewerConfigScreen extends Screen {
                     }
                 })
                 .tooltip(Tooltip.create(Component.translatable("sfrecipes.config.miner_areas.tooltip")))
-                .bounds(rightX, y + ROW_STEP * 6, colW, BUTTON_H)
+                .bounds(leftX + w3 + 4, y + ROW_STEP * 6, w3, BUTTON_H)
                 .build();
         openMinerBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(openMinerBtn);
+
+        // [isi-mesin]
+        Button machinesBtn = Button.builder(Component.translatable("sfrecipes.config.machines"), b -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.gui.setScreen(new MachinesScreen(
+                                this, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
+                    }
+                })
+                .tooltip(Tooltip.create(Component.translatable("sfrecipes.config.machines.tooltip")))
+                .bounds(leftX + (w3 + 4) * 2, y + ROW_STEP * 6, totalW - (w3 + 4) * 2, BUTTON_H)
+                .build();
+        machinesBtn.active = this.minecraft != null && this.minecraft.player != null;
+        this.addRenderableWidget(machinesBtn);
 
         // baris terakhir: AutoMake, resep vanilla (teksnya paling panjang), resep Guide, Done
         int wAuto = (totalW - 12) * 20 / 100;

@@ -58,6 +58,12 @@ public final class AutoMakeStations {
         lastMs = System.currentTimeMillis();
     }
 
+    /** [isi-mesin] Blok yang baru saja diklik kanan di dimensi ini, null kalau sudah lewat 5 detik. */
+    static BlockPos recentClick(Minecraft client) {
+        return lastPos != null && client.level != null && System.currentTimeMillis() - lastMs <= 5000L
+                && client.level.dimension().identifier().toString().equals(lastDim) ? lastPos : null;
+    }
+
     /** Mengenali menu dari judulnya dan mencocokkannya dengan blok yang baru diklik. */
     public static Candidate identify(Minecraft client, String title, AbstractContainerMenu menu) {
         if (lastPos == null || client.level == null || System.currentTimeMillis() - lastMs > 5000L

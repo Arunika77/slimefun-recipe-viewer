@@ -201,6 +201,7 @@ public final class AutoMakeController {
         if (client.player == null || client.level == null || isRunning()) {
             return;
         }
+        MachineScanner.stop(client, "Stopped: AutoMake started"); // [pindai-mesin] keduanya membuka menu
         lastRunOk = false;
         totalCrafts = 0;
         rounds = 0;
