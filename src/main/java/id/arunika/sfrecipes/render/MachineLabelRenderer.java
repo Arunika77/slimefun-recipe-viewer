@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -135,7 +136,7 @@ public final class MachineLabelRenderer {
             add(client.font, lines, problem, 2, e.state() == State.EMPTY ? RED : YELLOW);
         }
         BlockPos pos = new BlockPos(e.x, e.y, e.z);
-        return new Label(pos, icons, lines, !client.level.getBlockState(pos.above()).canOcclude(),
+        return new Label(pos, icons, lines, !covers(client, pos.above()),
                 search != null && search.test(e));
     }
 
@@ -189,6 +190,17 @@ public final class MachineLabelRenderer {
         }
     }
 
+    /** Blok penuh, termasuk kaca: label di dalamnya tampak seperti label blok itu, bukan label mesinnya. */
+    private static boolean covers(Minecraft client, BlockPos pos) {
+        BlockState state = client.level.getBlockState(pos);
+        return state.canOcclude() || state.isCollisionShapeFullBlock(client.level, pos);
+    }
+
+    /** Letak label: UP di atas mesin, atau sisi yang menghadap kamera kalau di atasnya ada blok, null kalau tertutup. */
+    public static Direction place(Minecraft client, BlockPos pos, Vec3 cam) {
+        return covers(client, pos.above()) ? side(client, pos, cam) : Direction.UP;
+    }
+
     /** Sisi datar yang terbuka dan paling menghadap kamera, null kalau tidak ada. */
     private static Direction side(Minecraft client, BlockPos pos, Vec3 cam) {
         double dx = cam.x() - pos.getX() - 0.5;
@@ -197,7 +209,7 @@ public final class MachineLabelRenderer {
         double bestFacing = 0.5;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             double facing = dx * d.getStepX() + dz * d.getStepZ();
-            if (facing > bestFacing && !client.level.getBlockState(pos.relative(d)).canOcclude()) {
+            if (facing > bestFacing && !covers(client, pos.relative(d))) {
                 best = d;
                 bestFacing = facing;
             }

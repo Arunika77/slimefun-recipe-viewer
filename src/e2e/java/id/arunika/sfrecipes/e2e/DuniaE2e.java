@@ -4,6 +4,7 @@ import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.automake.MachineScanner;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.ChestColor;
+import id.arunika.sfrecipes.data.MachineMemory;
 import id.arunika.sfrecipes.data.MinerAreaState;
 import id.arunika.sfrecipes.data.TrackedChestState;
 import id.arunika.sfrecipes.render.MachineLabelRenderer;
@@ -173,6 +174,43 @@ final class DuniaE2e {
             }
             case 480 -> {
                 check(!MachineScanner.isRunning() && MachineScanner.readCount() == 0, "blok hiasan dilewati pemindai");
+                // akuarium bertumpuk dari kaca: tiap label harus menempel di mesinnya sendiri, bukan di kaca di atasnya
+                cmd(mc, "fill -4 " + Y + " 0 4 " + Y + " 0 air");
+                cmd(mc, "fill -1 " + Y + " 0 1 " + (Y + 2) + " 0 light_blue_stained_glass");
+                cmd(mc, "tp @s 0.5 " + Y + " 4.2 180 -5");
+            }
+            case 500 -> {
+                String[][] fish = {{"LAPIS", "Lapis"}, {"REDSTONE", "Redstone"}, {"COAL", "Coal"}};
+                for (int x = -1; x <= 1; x++) {
+                    for (int y = 0; y < 3; y++) {
+                        var e = new MachineMemory.Entry();
+                        e.serverId = TrackedChestState.resolveServerId(mc);
+                        e.dimension = mc.level.dimension().identifier().toString();
+                        e.x = x;
+                        e.y = Y + y;
+                        e.z = 0;
+                        e.kind = MachineMemory.Kind.AQUARIUM;
+                        e.title = "Magic Aquarium";
+                        e.block = "minecraft:light_blue_stained_glass";
+                        for (int i = 0; i < 2; i++) {
+                            e.subjects.add(new MachineMemory.Cell(null, fish[y][1] + " Fish", 1));
+                        }
+                        e.supply = new MachineMemory.Cell(null, "Fish Pellet", 64);
+                        e.seenMs = System.currentTimeMillis();
+                        SlimefunRecipeViewerClient.MACHINES.put(e);
+                    }
+                }
+            }
+            case 530 -> {
+                Vec3 eye = mc.player.getEyePosition();
+                check(MachineLabelRenderer.shown()[0] == 9, "sembilan label akuarium: " + MachineLabelRenderer.shown()[0]);
+                check(MachineLabelRenderer.place(mc, new BlockPos(0, Y, 0), eye) == Direction.SOUTH
+                        && MachineLabelRenderer.place(mc, new BlockPos(0, Y + 1, 0), eye) == Direction.SOUTH,
+                        "di bawah kaca, label menempel di sisi depan mesinnya");
+                check(MachineLabelRenderer.place(mc, new BlockPos(0, Y + 2, 0), eye) == Direction.UP, "tumpukan teratas berlabel di atas");
+                shot(mc, "dunia_akuarium");
+            }
+            case 540 -> {
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }
