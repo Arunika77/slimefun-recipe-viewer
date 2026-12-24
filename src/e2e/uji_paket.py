@@ -3,6 +3,7 @@
     py -3.14 -I src/e2e/uji_paket.py <Slimefun-ResourcePack.zip dari xMikux> <zip To Infinity> [versi mc]
 
 Pack disalin ke run/e2e/resourcepacks dengan nama tetap, klien memuatnya bergantian, lalu salinannya dihapus.
+SFR_SODIUM=<jar Sodium> ikut memasang Sodium, seperti klien pemain, dan menyalakan batas beban animasi per halaman.
 """
 import os
 import re
@@ -21,6 +22,10 @@ if "SFR_PACK26" in os.environ:  # [e2e-paket26] argumen: <pack> - [versi], SFR_P
     copies = [packs / "uji-nama.zip"]
 for a, b in zip(sys.argv[1:3], copies):
     shutil.copyfile(a, b)
+if "SFR_SODIUM" in os.environ:  # [beban-animasi]
+    (run / "mods").mkdir(exist_ok=True)
+    copies.append(run / "mods" / "uji-sodium.jar")
+    shutil.copyfile(os.environ["SFR_SODIUM"], copies[-1])
 mc = [f"-Pmc={sys.argv[3]}"] if len(sys.argv) > 3 else []
 env = dict(os.environ, SFR_E2E="paket", JAVA_HOME=r"C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot")
 log = run / "uji-paket.log"

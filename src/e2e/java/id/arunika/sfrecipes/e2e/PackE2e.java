@@ -36,8 +36,9 @@ final class PackE2e {
     /** [e2e-paket26] Pack 26.x yang memilih lewat nama; diuji kalau SFR_PACK26 menunjuk berkas .check.json-nya. */
     private static final String N = "file/uji-nama.zip";
     private static final String CHECK = System.getenv("SFR_PACK26");
-    /** [tangan] SFR_TANGAN=1: hanya alat dan mesin Supreme di pack To Infinity, lalu foto saat dipegang. */
+    /** [tangan] SFR_TANGAN=1: hanya alat, mesin, dan Tech Mob Supreme di pack To Infinity, lalu foto saat dipegang. */
     private static final boolean HAND = System.getenv("SFR_TANGAN") != null;
+    private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
     private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N)) : HAND ? List.of(List.of(T))
             : List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
     private final Map<String, String> vanilla = new LinkedHashMap<>();
@@ -74,6 +75,22 @@ final class PackE2e {
             new Hold("SUPREME_SPEAR_SUPREME", false, false, EYE), new Hold("SUPREME_SPEAR_SUPREME", false, false, FRONT),
             new Hold("SUPREME_TRIDENT_RARE", false, false, FRONT), new Hold("SUPREME_SWORD_SUPREME", false, false, EYE),
             new Hold("SUPREME_FISHING_ROD_MAGIC", false, false, EYE), new Hold("SUPREME_MACE_EPIC", false, false, FRONT));
+
+    private long animated;
+    private int samples;
+
+    /** [beban-animasi] Dipanggil di awal tick, saat tanda "terlihat" milik Sodium dari frame terakhir masih utuh. Panggilan kedua tidak
+     *  dihitung: ia hanya menggeser fase, supaya tick yang mengganti gambar (tiap dua tick) dan yang tidak sama-sama terukur. */
+    void before(Minecraft mc) {
+        if (pages == null || loading == null || hold >= 0 || ticks < 10 || ticks >= 58) {
+            return;
+        }
+        long from = System.nanoTime();
+        mc.getTextureManager().tick();
+        animated += System.nanoTime() - from;
+        samples++;
+        mc.getTextureManager().tick();
+    }
 
     void tick(Minecraft mc) {
         if (!world) {
@@ -122,13 +139,14 @@ final class PackE2e {
             } else if (HAND) {
                 measureGear(mc);
                 measureEnchantments(mc, true);
+                measureAnimation(mc);
             } else {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             slotFrom = HAND ? 0 : 8;
-            pages = HAND ? List.of(gear(), supremeMachines()) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines()) : List.of(List.of());
+            pages = HAND ? List.of(gear(), supremeMachines(), supreme().subList(260, 422)) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines(), supreme().subList(260, 422)) : List.of(List.of());
             page = 0;
             if (HAND) {
                 mc.getWindow().setGuiScale(3);
@@ -138,6 +156,14 @@ final class PackE2e {
             Screenshot.grab(mc.gameDirectory, "paket_" + at + (page > 0 ? "_" + page : "") + ".png",
                     mc.gameRenderer.mainRenderTarget(), 1, m -> { });
         } else if (ticks == 60) {
+            double ms = animated / 1e6 / Math.max(1, samples);
+            LOG.info("[e2e] halaman {} ({} barang): animasi {} ms per tick dari {} tick", page, pages.get(page).size(),
+                    String.format(java.util.Locale.ROOT, "%.3f", ms), samples);
+            if (SODIUM && !pages.get(page).isEmpty()) { // sesudah pack dimuat Sodium mengunggah semua gambar sekali, itu tidak dihitung
+                check(samples > 0 && ms < 1, "animasi halaman " + page + " ringan (di bawah 1 dari 50 ms per tick)");
+            }
+            animated = 0;
+            samples = 0;
             if (++page < pages.size()) {
                 // [ukuran-slot] halaman terakhir: ukuran slot asli pada GUI scale 3, tanpa diperbesar
                 mc.getWindow().setGuiScale(page >= slotFrom ? 3 : 2);
@@ -231,6 +257,7 @@ final class PackE2e {
             measureGear(mc);
             measureResources(mc);
             measureRecorded(mc);
+            measureAnimation(mc);
         }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
@@ -566,6 +593,17 @@ final class PackE2e {
                         "Fortune enchantment.level.30", "Fortune enchantment.level.255")), "tulisan enchantment " + got);
     }
 
+    /** [beban-animasi] Waktu satu tick untuk memajukan semua tekstur bergerak, rata-rata dua putaran penuh (96 tick). Tanpa Sodium semua
+     *  tekstur diunggah walau tidak terlihat (sekitar 6 ms), jadi di sini hanya dicatat; batasnya ada di tiap halaman. */
+    private void measureAnimation(Minecraft mc) {
+        long from = System.nanoTime();
+        for (int i = 0; i < 96; i++) {
+            mc.getTextureManager().tick();
+        }
+        double ms = (System.nanoTime() - from) / 96e6;
+        LOG.info("[e2e] animasi semua tekstur {} ms per tick, Sodium {}", String.format(java.util.Locale.ROOT, "%.3f", ms), SODIUM);
+    }
+
     private static List<ItemStack> supreme() {
         return supremeDefs().stream().map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
                 .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
@@ -886,9 +924,10 @@ final class PackE2e {
             g.fill(0, 0, width, height, 0xFF8B8B8B);
             if (slot) {
                 for (int i = 0; i < large.size(); i++) {
-                    int row = i / 9; // alat Supreme (135 petak): tujuh baris per kolom besar
+                    int row = i / 9; // alat Supreme (135 petak): tujuh baris per kolom besar; Tech Mob (162): sembilan
+                    int rows = large.size() > 140 ? 9 : 7;
                     boolean wide = large.size() > 100;
-                    g.item(large.get(i), (i % 9 + (wide ? row / 7 * 9 : 0)) * 18 + 1, (wide ? row % 7 : row) * 18 + 1);
+                    g.item(large.get(i), (i % 9 + (wide ? row / rows * 9 : 0)) * 18 + 1, (wide ? row % rows : row) * 18 + 1);
                 }
                 return;
             }
