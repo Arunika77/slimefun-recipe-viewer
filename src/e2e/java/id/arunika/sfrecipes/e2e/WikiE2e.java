@@ -4,12 +4,15 @@ import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.NetworksWiki;
+import id.arunika.sfrecipes.data.PonderScene;
+import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.WikiText;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.CultivationBreedingWikiScreen;
 import id.arunika.sfrecipes.ui.GceGeneticsWikiScreen;
 import id.arunika.sfrecipes.ui.NetworksWikiScreen;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
+import id.arunika.sfrecipes.ui.PonderScreen;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen;
 import id.arunika.sfrecipes.ui.SlimeTinkerWikiScreen;
 import id.arunika.sfrecipes.ui.ViewerConfigScreen;
@@ -90,6 +93,10 @@ final class WikiE2e {
             indonesian(cfg);
             return;
         }
+        if ("ponder".equals(System.getenv("SFR_E2E"))) {
+            ponder(cfg);
+            return;
+        }
         if ("wikiguide".equals(System.getenv("SFR_E2E"))) {
             size(854, 480);
             guide();
@@ -114,6 +121,203 @@ final class WikiE2e {
             }
         }
         steps.add(() -> cfg.theme = ViewerTheme.VANILLA);
+    }
+
+    /** [ponder] Memotret setiap langkah setiap adegan, lalu menguji tombol, daftar, dan tahan W di tooltip. */
+    private void ponder(ViewerConfig cfg) {
+        size(1280, 720); // skala GUI 2: seluas layar 1920x1080 dengan skala 3
+        String film = System.getenv("SFR_PONDER_FILM");
+        if (film != null) {
+            film(cfg, film);
+            return;
+        }
+        for (PonderScene s : PonderScenes.all()) {
+            steps.add(() -> mc.gui.setScreen(new PonderScreen(null, SlimefunRecipeViewerClient.INDEX,
+                    SlimefunRecipeViewerClient.STACK_FACTORY, s)));
+            for (int i = 0; i < s.steps().size(); i++) {
+                String name = String.format("ponder_%s_%02d", s.id(), i + 1);
+                float at = s.steps().get(i).span().until() - 6;
+                steps.add(() -> {
+                    unhover();
+                    set("playing", false);
+                    set("time", at);
+                });
+                steps.add(() -> shot(name));
+            }
+        }
+        size(854, 480);
+        steps.add(() -> open(3, null));
+        steps.add(() -> click("tab:Ponder", 0));
+        steps.add(() -> shot("ponder_kecil_tab"));
+        steps.add(() -> click("row:Big storage", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof PonderScreen, "kartu di tab Ponder membuka adegan");
+            check((float) get("time") > 0, "adegan langsung berjalan");
+            click("Pause", 0);
+            set("time", 0f);
+        });
+        steps.add(() -> click(">", 0));
+        steps.add(() -> {
+            PonderScene s = (PonderScene) get("scene");
+            check((float) get("time") == s.steps().get(1).span().from(), "tombol > melompat ke langkah 2");
+            shot("ponder_kecil_adegan");
+            click("List", 0);
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            shot("ponder_kecil_daftar");
+            scrollTo("list", 9999);
+        });
+        steps.add(() -> { });
+        steps.add(() -> click("row:Network power", 0));
+        steps.add(() -> {
+            check("power".equals(((PonderScene) get("scene")).id()) && !(boolean) get("listOpen"), "daftar berpindah adegan");
+            set("time", ((PonderScene) get("scene")).length() - 1);
+        });
+        steps.add(() -> { });
+        steps.add(() -> { });
+        steps.add(() -> check(!(boolean) get("playing") && labels("Replay") == 1, "adegan habis: berhenti dan tombolnya Replay"));
+        steps.add(() -> click("Next scene", 0));
+        steps.add(() -> check("assembly".equals(((PonderScene) get("scene")).id()), "Next scene membuka adegan berikutnya"));
+        steps.add(() -> click("<-", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof NetworksWikiScreen, "tombol kembali ke wiki"));
+        steps.add(() -> open(3, "NTW_EXPANSION_CELL_DRIVE"));
+        steps.add(() -> { });
+        steps.add(() -> shot("ponder_kecil_rinci"));
+        steps.add(() -> click("Ponder", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "cells".equals(((PonderScene) get("scene")).id()),
+                "tombol Ponder di rincian item membuka adegan item itu"));
+        hold();
+        size(1280, 720);
+        for (ViewerTheme theme : ViewerTheme.values()) {
+            if (theme != ViewerTheme.AUTO) {
+                steps.add(() -> {
+                    cfg.theme = theme;
+                    mc.gui.setScreen(new PonderScreen(null, SlimefunRecipeViewerClient.INDEX,
+                            SlimefunRecipeViewerClient.STACK_FACTORY, PonderScenes.all().get(1)));
+                    set("playing", false);
+                    set("time", 700f);
+                });
+                steps.add(() -> { });
+                steps.add(() -> shot("ponder_tema_" + theme.name().toLowerCase(java.util.Locale.ROOT)));
+            }
+        }
+        steps.add(() -> {
+            cfg.theme = ViewerTheme.VANILLA;
+            cfg.wikiLanguage = "id";
+            WikiText.recordMissing();
+        });
+        for (PonderScene s : PonderScenes.all()) {
+            steps.add(() -> {
+                mc.gui.setScreen(new PonderScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY, s));
+                set("playing", false);
+                set("time", s.length() / 2);
+            });
+            steps.add(() -> { });
+            steps.add(() -> shot("ponder_id_" + s.id()));
+        }
+        steps.add(() -> {
+            var missing = new java.util.TreeSet<>(WikiText.missing());
+            missing.removeIf(s -> s.length() < 3 || s.equals("English")); // tombol "<", "x", dan pilihan bahasanya
+            check(missing.isEmpty(), "semua teks ponder diterjemahkan: " + missing);
+            cfg.wikiLanguage = "auto";
+        });
+    }
+
+    /** SFR_PONDER_FILM=machine,id merekam satu adegan jadi foto berurutan, satu foto tiap 3 tick adegan. */
+    private void film(ViewerConfig cfg, String wanted) {
+        String[] want = wanted.split(",");
+        PonderScene s = PonderScenes.all().stream().filter(x -> x.id().equals(want[0])).findFirst().orElseThrow();
+        steps.add(() -> {
+            cfg.wikiLanguage = want.length > 1 ? want[1] : "en";
+            mc.gui.setScreen(new PonderScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY, s));
+            unhover();
+            set("playing", false);
+        });
+        steps.add(() -> { });
+        for (int t = 0; t < s.length(); t += 3) {
+            int now = t;
+            steps.add(() -> {
+                if (now > 0) {
+                    shot(String.format("film_%s_%04d", s.id(), now / 3)); // gambar dari waktu yang dipasang sebelumnya
+                }
+                set("time", (float) now);
+            });
+        }
+        steps.add(() -> cfg.wikiLanguage = "auto");
+    }
+
+    /** Tahan W pada item Networks di inventory. */
+    private void hold() {
+        boolean[] down = {false};
+        steps.add(() -> {
+            try {
+                Field f = Class.forName("id.arunika.sfrecipes.ui.PonderHint").getDeclaredField("pressed");
+                f.setAccessible(true);
+                f.set(null, (java.util.function.Predicate<Object>) k -> down[0]);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            mc.player.getInventory().setItem(0, slimefun("NTW_CONTROLLER", "Network Controller", net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                    net.minecraft.resources.Identifier.parse("minecraft:black_stained_glass")), 1));
+            mc.player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(new net.minecraft.world.inventory.ChestMenu(
+                    net.minecraft.world.inventory.MenuType.GENERIC_9x3, 78, mc.player.getInventory(),
+                    new net.minecraft.world.SimpleContainer(27), 3), mc.player.getInventory(),
+                    net.minecraft.network.chat.Component.literal("Chest")));
+        });
+        steps.add(() -> hotbar(1));
+        steps.add(() -> { });
+        steps.add(() -> {
+            down[0] = true;
+            hotbar(0);
+        });
+        steps.add(() -> { });
+        for (int i = 0; i < 5; i++) {
+            steps.add(() -> { });
+        }
+        steps.add(() -> {
+            check(!(mc.gui.screen() instanceof PonderScreen), "W yang sudah tertekan sejak sebelum menunjuk item tidak dihitung");
+            down[0] = false;
+        });
+        steps.add(() -> { });
+        steps.add(() -> shot("ponder_kecil_tooltip"));
+        steps.add(() -> down[0] = true);
+        steps.add(() -> { });
+        steps.add(() -> shot("ponder_kecil_tahan"));
+        for (int i = 0; i < 5; i++) {
+            steps.add(() -> { });
+        }
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof PonderScreen && "first".equals(((PonderScene) get("scene")).id()), "tahan W membuka adegan item itu");
+            down[0] = false;
+            mc.gui.screen().onClose();
+            check(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen, "ditutup: kembali ke peti");
+        });
+    }
+
+    /** Tunjuk slot hotbar ke-i di layar peti 3 baris. */
+    private void hotbar(int i) {
+        double s = mc.getWindow().getGuiScale();
+        mouse((mc.gui.screen().width / 2 - 88 + 8 + i * 18 + 8) * s, (mc.gui.screen().height / 2 - 83 + 142 + 8) * s);
+    }
+
+    private void set(String name, Object value) {
+        Object from = mc.gui.screen();
+        for (Class<?> c = from.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(from, value);
+                return;
+            } catch (NoSuchFieldException e) {
+                // cari di kelas induk
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException(name);
     }
 
     /** [wiki-bahasa] */
