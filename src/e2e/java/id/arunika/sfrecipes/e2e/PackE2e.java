@@ -145,8 +145,8 @@ final class PackE2e {
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             slotFrom = HAND ? 0 : 8;
-            pages = HAND ? List.of(gear(), supremeMachines(), supreme().subList(260, 422)) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines(), supreme().subList(260, 422)) : List.of(List.of());
+            pages = HAND ? List.of(gear(), supremeMachines(), supreme().subList(260, 422), supreme().subList(64, 133)) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines(), supreme().subList(260, 422), supreme().subList(64, 133)) : List.of(List.of());
             page = 0;
             if (HAND) {
                 mc.getWindow().setGuiScale(3);
