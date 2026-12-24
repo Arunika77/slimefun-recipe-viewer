@@ -59,6 +59,7 @@
 
 ### Built-In Addon Wikis
 - **English and Indonesian** (from v1.42.0): the wikis follow your Minecraft language, and a button in the top right corner switches it. Item, effect and mode names stay in English to match the server.
+- **Ponder scenes for Networks** (from v1.45.0): 11 short 3D animations that show, step by step, how a network works: storage, transfers, power and automatic crafting. Hold **W** on a Networks item, or open the Ponder tab in the Networks Wiki.
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
 - **Cultivation:** Crop breeding, cross-pollination, and propagation reference.
 - **SlimeTinker:** Tool and armor material trait browser and part combiner reference.

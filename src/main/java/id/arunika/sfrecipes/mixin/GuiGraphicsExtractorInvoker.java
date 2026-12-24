@@ -4,8 +4,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
@@ -26,4 +28,8 @@ public interface GuiGraphicsExtractorInvoker {
             Identifier background,
             boolean replaceExisting
     );
+
+    /** [ponder] Tempat menitipkan gambar 3D ke GUI. */
+    @Accessor("guiRenderState")
+    GuiRenderState sfrecipes$guiRenderState();
 }

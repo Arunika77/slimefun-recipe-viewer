@@ -22,6 +22,7 @@ import id.arunika.sfrecipes.data.TrackedChestState.ChestTarget;
 import id.arunika.sfrecipes.render.ColoredChestRenderer;
 import id.arunika.sfrecipes.render.MachineLabelRenderer;
 import id.arunika.sfrecipes.render.MinerAreaRenderer;
+import id.arunika.sfrecipes.render.PonderRenderer;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.ContainerOverlayController;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
@@ -30,13 +31,16 @@ import id.arunika.sfrecipes.ui.MachinesScreen;
 import id.arunika.sfrecipes.ui.MinerAreasScreen;
 import id.arunika.sfrecipes.ui.PlannerHudMode;
 import id.arunika.sfrecipes.ui.PlannerHudOverlay;
+import id.arunika.sfrecipes.ui.PonderHint;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.ChatFormatting;
@@ -152,6 +156,9 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
                 InputConstants.KEY_J,
                 KEY_CATEGORY
         ));
+        PictureInPictureRendererRegistry.register(context -> new PonderRenderer());
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> PonderHint.onTooltip(stack, lines));
+
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof AbstractContainerScreen<?> containerScreen) {
                 ContainerOverlayController.attach(client, containerScreen, INDEX, STACK_FACTORY);
@@ -189,6 +196,7 @@ public final class SlimefunRecipeViewerClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            PonderHint.tick(client);
             if (client.player == null || client.level == null) {
                 MachineScanner.leave(client);
                 return;

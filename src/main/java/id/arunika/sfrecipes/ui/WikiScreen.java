@@ -112,6 +112,15 @@ abstract class WikiScreen extends Screen {
 
     protected abstract String hint();
 
+    protected String heading() {
+        return this.title.getString();
+    }
+
+    /** [ponder] Layar lebar: tanpa daftar item di samping, tanpa tab, dan tanpa kotak cari. */
+    protected boolean wide() {
+        return false;
+    }
+
     protected abstract void drawTab();
 
     protected abstract void panelItemClicked(String key, boolean rightClick);
@@ -142,8 +151,9 @@ abstract class WikiScreen extends Screen {
         this.addWidget(this.filterBox);
 
         // Sisakan sekitar 117 piksel di tiap sisi untuk daftar item
-        this.boxW = Math.max(306, Math.min(460, Math.max(Math.min(390, this.width - 24), this.width - 234)));
-        this.boxH = Math.max(204, Math.min(330, this.height - 24));
+        this.boxW = wide() ? Math.min(720, this.width - 12)
+                : Math.max(306, Math.min(460, Math.max(Math.min(390, this.width - 24), this.width - 234)));
+        this.boxH = wide() ? Math.min(440, this.height - 10) : Math.max(204, Math.min(330, this.height - 24));
         this.boxX = (this.width - this.boxW) / 2;
         this.boxY = (this.height - this.boxH) / 2;
     }
@@ -162,7 +172,9 @@ abstract class WikiScreen extends Screen {
         scrolls.clear();
 
         g.fill(0, 0, this.width, this.height, config.transparentOverlay ? 0x44000000 : 0x77000000);
-        panels.render(g, this.font, this.width, this.height, boxX, boxX + boxW, mouseX, mouseY, tickDelta);
+        if (!wide()) {
+            panels.render(g, this.font, this.width, this.height, boxX, boxX + boxW, mouseX, mouseY, tickDelta);
+        }
         ItemPanelsRenderer.drawPanelBox(g, p, new Rect(boxX, boxY, boxW, boxH), new Rect(boxX + 4, boxY + 4, boxW - 8, 19));
 
         button(new Rect(boxX + 6, boxY + 6, 16, 14), "<-", p.textPrimary(), b -> onClose(), "Back");
@@ -171,10 +183,10 @@ abstract class WikiScreen extends Screen {
         button(new Rect(boxX + boxW - 79, boxY + 6, 55, 14), WikiText.isIndonesian() ? "English" : "Indonesia", p.infoText(),
                 b -> switchLanguage(), WikiText.isIndonesian() ? "Read this wiki in English" : "Baca wiki ini dalam bahasa Indonesia");
         icon(iconKey(), boxX + 26, boxY + 5);
-        sayFit(this.title.getString(), boxX + 46, boxY + 9, boxW - 130, p.accentText());
+        sayFit(heading(), boxX + 46, boxY + 9, boxW - 130, p.accentText());
 
         String[] names = tabs();
-        int tabW = (boxW - 12 - 3 * (names.length - 1)) / names.length;
+        int tabW = (boxW - 12 - 3 * (names.length - 1)) / Math.max(1, names.length);
         for (int i = 0; i < names.length; i++) {
             int at = i;
             Rect r = new Rect(boxX + 6 + i * (tabW + 3), boxY + 26, tabW, 16);
@@ -190,7 +202,7 @@ abstract class WikiScreen extends Screen {
         }
         sayFit(hint(), boxX + 7, boxY + boxH - 12, boxW - 14, p.hintColor());
 
-        String panelItem = panels.getHoveredKey(mouseX, mouseY);
+        String panelItem = wide() ? null : panels.getHoveredKey(mouseX, mouseY);
         if (panelItem != null) {
             panels.renderItemTooltip(g, this.font, stack(panelItem), panelItem, mouseX, mouseY);
         } else if (tip != null) {
@@ -481,7 +493,7 @@ abstract class WikiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
-        if (panels.handleMouseClick(event, this, this::panelItemClicked,
+        if (!wide() && panels.handleMouseClick(event, this, this::panelItemClicked,
                 () -> this.minecraft.gui.setScreen(new ViewerConfigScreen(this)),
                 () -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, null, 1)))) {
             blurFilter();
@@ -532,7 +544,7 @@ abstract class WikiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (panels.handleMouseScroll(x, y, scrollY)) {
+        if (!wide() && panels.handleMouseScroll(x, y, scrollY)) {
             return true;
         }
         for (Scroll s : scrolls) {
@@ -555,7 +567,7 @@ abstract class WikiScreen extends Screen {
             }
             return true;
         }
-        if (panels.handleKeyPressed(event, this)) {
+        if (!wide() && panels.handleKeyPressed(event, this)) {
             return true;
         }
         if (event.key() == InputConstants.KEY_ESCAPE || event.key() == InputConstants.KEY_BACKSPACE) {
@@ -565,7 +577,7 @@ abstract class WikiScreen extends Screen {
         boolean uses = SlimefunRecipeViewerClient.isShowUsesKey(event);
         boolean bookmark = SlimefunRecipeViewerClient.isBookmarkKey(event);
         boolean plan = SlimefunRecipeViewerClient.isPlanItemKey(event);
-        if (uses || bookmark || plan || SlimefunRecipeViewerClient.isShowRecipesKey(event)) {
+        if (!wide() && (uses || bookmark || plan || SlimefunRecipeViewerClient.isShowRecipesKey(event))) {
             String hov = panels.getHoveredKey(this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow()),
                     this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow()));
             if (hov != null) {
@@ -587,7 +599,7 @@ abstract class WikiScreen extends Screen {
         if (filterBox.isFocused()) {
             return filterBox.charTyped(event);
         }
-        return panels.handleCharTyped(event, this) || super.charTyped(event);
+        return !wide() && panels.handleCharTyped(event, this) || super.charTyped(event);
     }
 
     @Override

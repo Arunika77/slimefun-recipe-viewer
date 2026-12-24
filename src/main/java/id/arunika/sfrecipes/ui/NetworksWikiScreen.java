@@ -2,6 +2,8 @@ package id.arunika.sfrecipes.ui;
 
 import id.arunika.sfrecipes.data.NetworksWiki;
 import id.arunika.sfrecipes.data.NetworksWiki.Family;
+import id.arunika.sfrecipes.data.PonderScene;
+import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
@@ -21,6 +23,7 @@ public final class NetworksWikiScreen extends WikiScreen {
     private static final int ITEMS = 1;
     private static final int MODES = 2;
     private static final int CRAFT = 3;
+    private static final int PONDER = 4;
     private static final int ROW = 20;
     private static final String[] CATS = {"All", "Basics", "Grids", "Storage", "Cells", "Move", "Craft", "Tools"};
 
@@ -34,7 +37,7 @@ public final class NetworksWikiScreen extends WikiScreen {
     private boolean reveal;
     private List<Entry> rows;
 
-    private final Scroll[] pages = {new Scroll(), null, new Scroll(), new Scroll()};
+    private final Scroll[] pages = {new Scroll(), null, new Scroll(), new Scroll(), new Scroll()};
     private final Scroll list = new Scroll();
     private final Scroll detail = new Scroll();
 
@@ -53,12 +56,13 @@ public final class NetworksWikiScreen extends WikiScreen {
 
     @Override
     protected String[] tabs() {
-        return new String[]{"Start", "Items", "Modes", "Autocraft"};
+        return new String[]{"Start", "Items", "Modes", "Autocraft", "Ponder"};
     }
 
     @Override
     protected String hint() {
-        return tab == ITEMS ? "Pick an item on the left. Click its picture to see the recipe."
+        return tab == PONDER ? "Click a scene to watch it."
+                : tab == ITEMS ? "Pick an item on the left. Click its picture to see the recipe."
                 : "Scroll to read. Click any item to read more about it.";
     }
 
@@ -68,6 +72,7 @@ public final class NetworksWikiScreen extends WikiScreen {
             case START -> page("start");
             case MODES -> page("modes");
             case CRAFT -> page("craft");
+            case PONDER -> drawPonder();
             default -> drawItems();
         }
     }
@@ -115,6 +120,10 @@ public final class NetworksWikiScreen extends WikiScreen {
         int w = innerW(view);
         int nameW = Math.min(92, w / 3);
         boolean first = true;
+        if (tab == START) {
+            button(new Rect(x, y, w, 17), "Ponder: watch how it works", p.okColor(), b -> openTab(PONDER), "Short 3D scenes, step by step");
+            y += 22;
+        }
         for (List<String> b : wiki.page(name)) {
             y = switch (b.get(0)) {
                 case "section" -> section(b.get(1), x, first ? y : y + 5, w);
@@ -150,6 +159,24 @@ public final class NetworksWikiScreen extends WikiScreen {
         y = fact("Push", b.get(2), 50, x + 6, y, w - 6);
         y = fact("Grab", b.get(3), 50, x + 6, y, w - 6);
         return fact("Good for", b.get(4), 50, x + 6, y, w - 6) + 5;
+    }
+
+    /** [ponder] Daftar adegan. */
+    private void drawPonder() {
+        Rect view = body();
+        int y = begin(pages[PONDER], view);
+        int x = innerX(view);
+        int w = innerW(view);
+        y = wrap("Short 3D scenes that show how a network works. New to Networks? Start with the first one.", x, y, w, p.textPrimary()) + 4;
+        for (PonderScene s : PonderScenes.all()) {
+            card(new Rect(x, y, w, 24), s.icon(), s.title(), s.about(), b -> ponder(s));
+            y += 26;
+        }
+        end(pages[PONDER], y);
+    }
+
+    private void ponder(PonderScene scene) {
+        this.minecraft.gui.setScreen(new PonderScreen(this, index, stackFactory, scene));
     }
 
     // ---- daftar item ----
@@ -245,6 +272,11 @@ public final class NetworksWikiScreen extends WikiScreen {
         y = Math.max(nameEnd, y + 20) + 4;
         y = wrap(f.what(), x, y, w, p.textPrimary()) + 5;
 
+        PonderScene scene = PonderScenes.forItem(selected);
+        if (scene != null) {
+            button(new Rect(x, y, w, 15), "Ponder", p.okColor(), b -> ponder(scene), "Watch how it works", scene.title());
+            y += 18;
+        }
         int bw = f.more().isEmpty() ? w : (w - 4) / 2;
         button(new Rect(x, y, bw, 15), "Recipe", p.okColor(), b -> openRecipe(selected, false), "Show how to craft it");
         if (!f.more().isEmpty()) {

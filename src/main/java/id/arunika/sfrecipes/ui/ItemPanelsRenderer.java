@@ -392,6 +392,10 @@ public final class ItemPanelsRenderer {
         var sf = index.getItem(itemKey);
         List<Component> lines = new ArrayList<>();
         lines.add(SlimefunStackFactory.tooltipTitle(stack, sf));
+        Component ponder = PonderHint.line(itemKey);
+        if (ponder != null) {
+            lines.add(ponder);
+        }
         var lore = stack.get(net.minecraft.core.component.DataComponents.LORE);
         if (lore != null) {
             lines.addAll(lore.lines());
