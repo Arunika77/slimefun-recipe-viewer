@@ -54,6 +54,8 @@ final class PackE2e {
     private int fail;
     private boolean done;
     private CompletableFuture<Void> loading;
+    private List<List<ItemStack>> pages = List.of();
+    private int page;
 
     void tick(Minecraft mc) {
         if (!world) {
@@ -98,10 +100,19 @@ final class PackE2e {
             } else {
                 measure(mc);
             }
-            mc.gui.setScreen(new Sheet(CHECK == null && CASES.get(at).equals(List.of(T)) ? tools() : List.of()));
+            boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
+            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), recorded()) : List.of(List.of());
+            page = 0;
+            mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
-            Screenshot.grab(mc.gameDirectory, "paket_" + at + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
+            Screenshot.grab(mc.gameDirectory, "paket_" + at + (page > 0 ? "_" + page : "") + ".png",
+                    mc.gameRenderer.mainRenderTarget(), 1, m -> { });
         } else if (ticks == 60) {
+            if (++page < pages.size()) {
+                mc.gui.setScreen(new Sheet(pages.get(page)));
+                ticks = 5;
+                return;
+            }
             loading = null;
             ticks = 0;
         }
@@ -149,6 +160,9 @@ final class PackE2e {
             measureMaterials(mc);
             measureFish(mc);
             measureTools(mc);
+            measureCultivation(mc);
+            measureCompressed(mc);
+            measureRecorded(mc);
         }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
@@ -265,6 +279,167 @@ final class PackE2e {
             }
         }
         check(i == 19 && wrong.isEmpty(), i + " alat dan mesin Magic Fishing bergambar sendiri " + wrong);
+    }
+
+    /** Item seperti kiriman server: ID saja, tanpa nama. */
+    private static ItemStack server(net.minecraft.world.item.Item base, String id, boolean seed) {
+        var values = new net.minecraft.nbt.CompoundTag();
+        values.putString("slimefun:slimefun_item", id);
+        if (seed) {
+            var level = new net.minecraft.nbt.CompoundTag();
+            level.putInt("cultivation:drop_rate", 7);
+            values.put("cultivation:seed_instance", level);
+        }
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("PublicBukkitValues", values);
+        ItemStack st = new ItemStack(base);
+        st.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return st;
+    }
+
+    private static List<ItemStack> sample(List<ItemStack> all, int n) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(n, all.size()); i++) {
+            out.add(all.get((int) ((long) i * all.size() / Math.min(n, all.size()))));
+        }
+        return out;
+    }
+
+    private static List<ItemStack> cultivation() {
+        return ITEMS.stream().filter(d -> d.key().startsWith("CLT_")).map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+    }
+
+    private static final java.util.regex.Pattern PACKED = java.util.regex.Pattern.compile(".+ \\((8|16|32|64)\\)");
+
+    private static List<SlimefunData.SlimefunItemDef> compressedDefs() {
+        return ITEMS.stream().filter(d -> !d.key().startsWith("CLT_") && !d.key().startsWith("MF_") && !d.key().startsWith("NTW_")
+                && PACKED.matcher(d.name()).matches()
+                && d.key().endsWith(d.name().substring(d.name().lastIndexOf('(') + 1, d.name().length() - 1))).toList();
+    }
+
+    private static List<ItemStack> compressed() {
+        return compressedDefs().stream().map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+    }
+
+    /** [cultivation] Tiap item bergambar sendiri lewat ID, nama, dan (bibit) ID dengan data tambahan. */
+    private void measureCultivation(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        java.util.Set<net.minecraft.world.item.Item> bases = new java.util.LinkedHashSet<>();
+        int n = 0;
+        int seeds = 0;
+        for (var d : ITEMS) {
+            if (!d.key().startsWith("CLT_")) {
+                continue;
+            }
+            n++;
+            String name = d.key().substring(4).toLowerCase(java.util.Locale.ROOT);
+            boolean block = d.group().equals("clt_machines") || d.group().equals("clt_compressed_machines");
+            String want = "slimefun:item/cultivation/" + (block ? name.replaceAll("_x\\d+$", "_compressed") + "_side" : name);
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            bases.add(listed.getItem());
+            boolean seed = d.group().equals("clt_plants") || d.group().equals("clt_bushes") || d.group().equals("clt_trees");
+            seeds += seed ? 1 : 0;
+            ItemStack byId = server(listed.getItem(), d.key(), false);
+            ItemStack byPart = server(listed.getItem(), d.key(), seed);
+            for (ItemStack st : List.of(listed, byId, byPart)) {
+                java.util.Set<String> got = sprites(mc, st, ItemDisplayContext.GROUND);
+                if (!got.contains(want) || got.stream().anyMatch(s -> !s.startsWith("slimefun:item/cultivation/"))) {
+                    wrong.add(d.key() + (st == listed ? " nama" : st == byId ? " id" : " bibit") + "=" + got);
+                }
+            }
+        }
+        check(n == 1396 && seeds == 186 && wrong.isEmpty(), n + " item Cultivation bergambar sendiri, " + seeds + " bibit; salah "
+                + wrong.size() + " " + wrong.stream().limit(6).toList());
+        List<String> plain = new ArrayList<>();
+        for (var i : bases) {
+            String got = sprite(mc, new ItemStack(i));
+            if (!got.startsWith("minecraft:") || got.contains("missing")) {
+                plain.add(i + "=" + got);
+            }
+        }
+        check(plain.isEmpty(), bases.size() + " item vanilla bahan Cultivation tetap " + plain);
+        ItemStack other = server(net.minecraft.world.item.Items.PLAYER_HEAD, "CLT_PLANT_TIDAK_ADA", true);
+        check(sprites(mc, other, ItemDisplayContext.GROUND).stream().noneMatch(s -> s.contains("cultivation")), "bibit asing tidak diberi gambar lain");
+    }
+
+    /** [mesin-padat] Tiap mesin compressed memuat angkanya di slot, lewat ID maupun nama. */
+    private void measureCompressed(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        java.util.Set<net.minecraft.world.item.Item> bases = new java.util.LinkedHashSet<>();
+        var defs = compressedDefs();
+        java.util.Set<String> hives = new java.util.HashSet<>();
+        for (var d : defs) {
+            String count = d.name().substring(d.name().lastIndexOf('(') + 1, d.name().length() - 1);
+            String badge = "slimefun:item/compressed/badge_" + count;
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            bases.add(listed.getItem());
+            for (ItemStack st : List.of(listed, server(listed.getItem(), d.key(), false))) {
+                var got = sprites(mc, st, ItemDisplayContext.GUI);
+                if (!(got.contains(badge) || got.contains(badge + "_flat")) || got.stream().anyMatch(s -> s.contains("missing"))) {
+                    wrong.add(d.key() + "=" + got);
+                } else if (d.name().endsWith("Mineralized Apiary (64)")) {
+                    hives.add(got.toString());
+                }
+            }
+        }
+        check(defs.size() > 650 && wrong.isEmpty(), defs.size() + " mesin compressed berangka; salah " + wrong.size() + " "
+                + wrong.stream().limit(6).toList());
+        check(hives.size() == 44, hives.size() + " jenis Mineralized Apiary terlihat berbeda");
+        List<String> plain = new ArrayList<>();
+        for (var i : bases) {
+            var got = sprites(mc, new ItemStack(i), ItemDisplayContext.GUI);
+            if (got.stream().anyMatch(s -> s.contains("compressed") || s.contains("missing"))) {
+                plain.add(i + "=" + got);
+            }
+        }
+        check(plain.isEmpty(), bases.size() + " blok vanilla tidak ikut berangka " + plain);
+    }
+
+    /** Item asli dari rekaman Client Bridge (SFR_REKAM = json id, item, name, data); berkasnya tidak ikut repo. */
+    private static List<ItemStack> recorded() {
+        List<ItemStack> out = new ArrayList<>();
+        if (System.getenv("SFR_REKAM") == null) {
+            return out;
+        }
+        try {
+            for (var el : com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
+                    java.nio.file.Path.of(System.getenv("SFR_REKAM")))).getAsJsonArray()) {
+                var row = el.getAsJsonObject();
+                ItemStack st = new ItemStack(item(row.get("item").getAsString()));
+                st.set(DataComponents.CUSTOM_NAME, Component.literal(row.get("name").getAsString()));
+                st.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(
+                        net.minecraft.nbt.TagParser.parseCompoundFully(row.get("data").getAsString())));
+                String id = GuideReader.slimefunId(st);
+                if (!id.startsWith("CLT_") && !id.contains("APIARY")) {
+                    out.addFirst(st);
+                } else {
+                    out.add(st);
+                }
+            }
+        } catch (java.io.IOException | com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        return out;
+    }
+
+    private void measureRecorded(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        List<ItemStack> all = recorded();
+        for (ItemStack st : all) {
+            String id = GuideReader.slimefunId(st);
+            var got = sprites(mc, st, ItemDisplayContext.GUI);
+            var m = PACKED.matcher(st.getHoverName().getString());
+            boolean ok = m.matches() ? got.stream().anyMatch(s -> s.matches("slimefun:item/compressed/badge_" + m.group(1) + "(_flat)?"))
+                    : id.startsWith("CLT_") ? got.stream().allMatch(s -> s.startsWith("slimefun:item/cultivation/"))
+                    : got.stream().allMatch(s -> s.startsWith("slimefun:"));
+            if (!ok || got.stream().anyMatch(s -> s.contains("missing"))) {
+                wrong.add(id + "=" + got);
+            }
+        }
+        check(wrong.isEmpty(), all.size() + " item asli rekaman server memakai gambar pack; salah " + wrong.size() + " "
+                + wrong.stream().limit(8).toList());
     }
 
     /** [bahan-baru] Item yang bahannya diganti server; dikenali lewat nama maupun lewat ID saja (bahan_baru.py). */
@@ -402,6 +577,19 @@ final class PackE2e {
         return m == null ? "kosong" : m.sprite().contents().name().toString();
     }
 
+    /** Semua sprite yang mungkin terpilih; model gabungan memilih lapisannya acak. */
+    private static java.util.Set<String> sprites(Minecraft mc, ItemStack st, ItemDisplayContext context) {
+        ItemStackRenderState state = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(state, st, context, null, null, 0);
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        RandomSource random = RandomSource.create(1);
+        for (int i = 0; i < 60; i++) {
+            var m = state.pickParticleMaterial(random);
+            out.add(m == null ? "kosong" : m.sprite().contents().name().toString());
+        }
+        return out;
+    }
+
     private void check(boolean ok, String what) {
         if (ok) {
             pass++;
@@ -432,6 +620,16 @@ final class PackE2e {
         @Override
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.fill(0, 0, width, height, 0xFF8B8B8B);
+            if (large.size() > 19) {
+                int cols = width / 38;
+                g.pose().pushMatrix();
+                g.pose().scale(2, 2);
+                for (int i = 0; i < Math.min(large.size(), cols * (height / 38)); i++) {
+                    g.item(large.get(i), i % cols * 19 + 1, i / cols * 19 + 1);
+                }
+                g.pose().popMatrix();
+                return;
+            }
             if (!large.isEmpty()) { // [alat-ajaib] ukuran slot di atas, diperbesar di bawah
                 for (int i = 0; i < large.size(); i++) {
                     g.item(large.get(i), i * 18 + 4, 4);
