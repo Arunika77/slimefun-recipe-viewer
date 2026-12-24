@@ -101,7 +101,7 @@ final class PackE2e {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
-            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme(), recorded()) : List.of(List.of());
+            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme(), resources(), recorded()) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -163,6 +163,7 @@ final class PackE2e {
             measureCultivation(mc);
             measureCompressed(mc);
             measureSupreme(mc);
+            measureResources(mc);
             measureRecorded(mc);
         }
         missing.removeAll(NO_PARTICLE);
@@ -399,7 +400,7 @@ final class PackE2e {
     }
 
     private static List<SlimefunData.SlimefunItemDef> supremeDefs() {
-        return ITEMS.stream().filter(d -> d.group().equals("supreme_components")).toList();
+        return ITEMS.stream().filter(d -> d.group().equals("supreme_components") || d.group().equals("supreme_cards")).toList();
     }
 
     private static List<ItemStack> supreme() {
@@ -407,7 +408,7 @@ final class PackE2e {
                 .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
     }
 
-    /** [supreme] Tiap item Components bergambar sendiri lewat ID maupun nama (supreme.py); bahan vanillanya tidak ikut. */
+    /** [supreme] Tiap item Components dan Cards bergambar sendiri lewat ID maupun nama (supreme.py); bahan vanillanya tidak ikut. */
     private void measureSupreme(Minecraft mc) {
         List<String> wrong = new ArrayList<>();
         var defs = supremeDefs();
@@ -435,8 +436,41 @@ final class PackE2e {
                 wrong.add(listed.getItem() + " polos=" + plain);
             }
         }
-        check(defs.size() == 64 && wrong.isEmpty(), defs.size() + " item Components Supreme bergambar sendiri; salah "
+        check(defs.size() == 133 && wrong.isEmpty(), defs.size() + " item Components dan Cards Supreme bergambar sendiri; salah "
                 + wrong.size() + " " + wrong.stream().limit(6).toList());
+    }
+
+    /** [singkatan] Resource Slimefun yang diberi singkatan logam (singkatan.py): semua ingot, debu, dan karbon di grup resources. */
+    private static List<SlimefunData.SlimefunItemDef> labelled() {
+        return ITEMS.stream().filter(d -> d.group().equals("resources") && d.key().matches("(?!BLISTERING_INGOT_3).*(INGOT.*|_DUST|CARBON.*)"
+                + "|FERROSILICON|GILDED_IRON|REDSTONE_ALLOY|SULFATE|MAGNESIUM_SALT|SILICON")
+                && !d.key().contains("CARBONADO")).toList();
+    }
+
+    private static List<ItemStack> resources() {
+        return labelled().stream().map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+    }
+
+    private void measureResources(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        var defs = labelled();
+        for (var d : defs) {
+            String want = "[slimefun:item/resource/" + d.key().toLowerCase(java.util.Locale.ROOT) + "]";
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            for (ItemStack st : List.of(listed, server(listed.getItem(), d.key(), false))) {
+                String got = sprites(mc, st, ItemDisplayContext.GUI).toString();
+                if (!got.equals(want)) {
+                    wrong.add(d.key() + (st == listed ? " nama" : " id") + "=" + got);
+                }
+            }
+            var plain = sprites(mc, new ItemStack(listed.getItem()), ItemDisplayContext.GUI);
+            if (plain.stream().anyMatch(s -> s.contains("item/resource/") || s.contains("missing"))) {
+                wrong.add(listed.getItem() + " polos=" + plain);
+            }
+        }
+        check(defs.size() == 41 && wrong.isEmpty(), defs.size() + " resource Slimefun bersingkatan; salah " + wrong.size() + " "
+                + wrong.stream().limit(6).toList());
     }
 
     /** Item asli dari rekaman Client Bridge (SFR_REKAM = json id, item, name, data); berkasnya tidak ikut repo. */
