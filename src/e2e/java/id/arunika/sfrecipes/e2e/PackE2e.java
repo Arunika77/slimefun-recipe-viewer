@@ -36,7 +36,9 @@ final class PackE2e {
     /** [e2e-paket26] Pack 26.x yang memilih lewat nama; diuji kalau SFR_PACK26 menunjuk berkas .check.json-nya. */
     private static final String N = "file/uji-nama.zip";
     private static final String CHECK = System.getenv("SFR_PACK26");
-    private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N))
+    /** [tangan] SFR_TANGAN=1: hanya alat Supreme di pack To Infinity, lalu foto saat dipegang. */
+    private static final boolean HAND = System.getenv("SFR_TANGAN") != null;
+    private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N)) : HAND ? List.of(List.of(T))
             : List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
     private final Map<String, String> vanilla = new LinkedHashMap<>();
 
@@ -56,6 +58,22 @@ final class PackE2e {
     private CompletableFuture<Void> loading;
     private List<List<ItemStack>> pages = List.of();
     private int page;
+    /** [ukuran-slot] halaman mulai nomor ini digambar pada ukuran slot asli. */
+    private int slotFrom;
+    private int hold = -1;
+
+    /** [tangan] Barang yang dipegang di dunia: tangan kiri atau kanan, sedang dipakai atau tidak, dan kameranya. */
+    private record Hold(String key, boolean off, boolean use, net.minecraft.client.CameraType camera) {
+    }
+
+    private static final net.minecraft.client.CameraType EYE = net.minecraft.client.CameraType.FIRST_PERSON;
+    private static final net.minecraft.client.CameraType FRONT = net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+    private static final List<Hold> HOLDS = List.of(new Hold("SUPREME_BOW_EPIC", false, true, EYE), new Hold("SUPREME_BOW_EPIC", false, true, FRONT),
+            new Hold("SUPREME_SHIELD_LEGENDARY", true, false, EYE), new Hold("SUPREME_SHIELD_LEGENDARY", true, true, EYE),
+            new Hold("SUPREME_SHIELD_LEGENDARY", false, false, FRONT), new Hold("SUPREME_SHIELD_LEGENDARY", false, true, FRONT),
+            new Hold("SUPREME_SPEAR_SUPREME", false, false, EYE), new Hold("SUPREME_SPEAR_SUPREME", false, false, FRONT),
+            new Hold("SUPREME_TRIDENT_RARE", false, false, FRONT), new Hold("SUPREME_SWORD_SUPREME", false, false, EYE),
+            new Hold("SUPREME_FISHING_ROD_MAGIC", false, false, EYE), new Hold("SUPREME_MACE_EPIC", false, false, FRONT));
 
     void tick(Minecraft mc) {
         if (!world) {
@@ -94,30 +112,72 @@ final class PackE2e {
         if (!loading.isDone()) {
             return;
         }
+        if (hold >= 0) {
+            holdTick(mc);
+            return;
+        }
         if (++ticks == 5) {
             if (CHECK != null) {
                 measureNames(mc);
+            } else if (HAND) {
+                measureGear(mc);
             } else {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
-            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize()) : List.of(List.of());
+            slotFrom = HAND ? 0 : 8;
+            pages = HAND ? List.of(gear()) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear()) : List.of(List.of());
             page = 0;
-            mc.gui.setScreen(new Sheet(pages.getFirst()));
+            if (HAND) {
+                mc.getWindow().setGuiScale(3);
+            }
+            mc.gui.setScreen(new Sheet(pages.getFirst(), HAND));
         } else if (ticks == 40) {
             Screenshot.grab(mc.gameDirectory, "paket_" + at + (page > 0 ? "_" + page : "") + ".png",
                     mc.gameRenderer.mainRenderTarget(), 1, m -> { });
         } else if (ticks == 60) {
             if (++page < pages.size()) {
                 // [ukuran-slot] halaman terakhir: ukuran slot asli pada GUI scale 3, tanpa diperbesar
-                mc.getWindow().setGuiScale(page == 8 ? 3 : 2);
-                mc.gui.setScreen(new Sheet(pages.get(page), page == 8));
+                mc.getWindow().setGuiScale(page >= slotFrom ? 3 : 2);
+                mc.gui.setScreen(new Sheet(pages.get(page), page >= slotFrom));
                 ticks = 5;
                 return;
             }
-            loading = null;
             ticks = 0;
+            if (HAND) {
+                hold = 0;
+                return;
+            }
+            loading = null;
+        }
+    }
+
+    private void holdTick(Minecraft mc) {
+        Hold h = HOLDS.get(hold);
+        if (++ticks == 1) {
+            mc.gui.setScreen(null);
+            mc.options.setCameraType(h.camera());
+            ItemStack st = server(SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(h.key(), 1).getItem(), h.key(), false);
+            var host = mc.getSingleplayerServer();
+            host.execute(() -> {
+                var p = host.getPlayerList().getPlayers().getFirst();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, h.off() ? ItemStack.EMPTY : st.copy());
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, h.off() ? st.copy() : ItemStack.EMPTY);
+            });
+        }
+        mc.options.keyUse.setDown(h.use() && ticks > 14);
+        if (ticks == 50) {
+            check(mc.player.isUsingItem() == h.use(), h.key() + (h.use() ? " sedang dipakai" : " dipegang") + " " + h.camera());
+            Screenshot.grab(mc.gameDirectory, "tangan_" + hold + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
+        } else if (ticks == 56) {
+            mc.options.keyUse.setDown(false);
+        } else if (ticks == 64) {
+            ticks = 0;
+            if (++hold == HOLDS.size()) {
+                hold = -1;
+                loading = null;
+            }
         }
     }
 
@@ -166,6 +226,7 @@ final class PackE2e {
             measureCultivation(mc);
             measureCompressed(mc);
             measureSupreme(mc);
+            measureGear(mc);
             measureResources(mc);
             measureRecorded(mc);
         }
@@ -435,6 +496,61 @@ final class PackE2e {
                         SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)));
         check(l.size() == 83, "halaman ukuran slot asli berisi " + l.size() + " item Supreme");
         return l;
+    }
+
+    private static final List<String> SHAPES = List.of("SWORD", "AXE", "PICKAXE", "SHOVEL", "MACE", "TRIDENT", "SPEAR", "BOW", "FISHING_ROD", "SHIELD",
+            "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS", "MOB_COLLECTOR_TOOL");
+    private static final List<String> TIERS = List.of("TITANIUM", "AURUM", "ADAMANTIUM", "THORNIUM", "MAGIC", "RARE", "EPIC", "LEGENDARY", "SUPREME");
+
+    /** [senjata-supreme] Weapons, Tools, Armor Supreme (supreme_senjata.py). */
+    private static List<SlimefunData.SlimefunItemDef> gearDefs() {
+        return ITEMS.stream().filter(d -> d.group().matches("supreme_(weapons|tools|armor)")).toList();
+    }
+
+    /** Satu bentuk = sembilan petak berurutan menurut tingkat; yang tidak ada dibiarkan kosong. */
+    private static List<ItemStack> gear() {
+        List<ItemStack> l = new ArrayList<>(java.util.Collections.nCopies(SHAPES.size() * 9, ItemStack.EMPTY));
+        for (var d : gearDefs()) {
+            String k = d.key().replaceFirst("^SUPREME_", "");
+            String tier = TIERS.stream().filter(v -> k.startsWith(v + "_") || k.endsWith("_" + v)).findFirst().orElse("");
+            int shape = SHAPES.indexOf(tier.isEmpty() ? "MOB_COLLECTOR_TOOL" : k.startsWith(tier) ? k.substring(tier.length() + 1) : k.substring(0, k.length() - tier.length() - 1));
+            l.set(shape * 9 + (tier.isEmpty() ? k.length() - k.lastIndexOf('_') - 2 : TIERS.indexOf(tier)), server(
+                    SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem(), d.key(), false));
+        }
+        return l;
+    }
+
+    /** Tiap alat bergambar sendiri lewat nama, ID, dan ID dengan data tambahan (daya listrik), di inventori maupun di tangan. */
+    private void measureGear(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        var defs = gearDefs();
+        for (var d : defs) {
+            String n = d.key().replaceFirst("^SUPREME_", "").toLowerCase(java.util.Locale.ROOT);
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            ItemStack charged = server(listed.getItem(), d.key(), false);
+            net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, charged,
+                    tag -> tag.getCompoundOrEmpty("PublicBukkitValues").putFloat("slimefun:item_charge", 120F));
+            for (ItemStack st : List.of(listed, server(listed.getItem(), d.key(), false), charged)) {
+                String kind = st == listed ? " nama" : st == charged ? " berdaya" : " id";
+                String gui = sprites(mc, st, ItemDisplayContext.GUI).toString();
+                String hand = sprites(mc, st, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND).toString();
+                if (!gui.equals("[slimefun:item/supreme/" + n + "]")) {
+                    wrong.add(d.key() + kind + "=" + gui);
+                }
+                if (!hand.equals("[slimefun:item/supreme/" + n + (d.key().contains("SPEAR") ? "_tangan]" : "]"))) {
+                    wrong.add(d.key() + kind + " di tangan=" + hand);
+                }
+            }
+            for (var c : List.of(ItemDisplayContext.GUI, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)) {
+                var plain = sprites(mc, new ItemStack(listed.getItem()), c);
+                if (plain.stream().anyMatch(s -> s.contains("supreme") || s.contains("missing"))) {
+                    wrong.add(listed.getItem() + " polos=" + plain);
+                }
+            }
+        }
+        check(defs.size() == 123 && wrong.isEmpty(), defs.size() + " Weapons, Tools, Armor Supreme bergambar sendiri; salah " + wrong.size() + " "
+                + wrong.stream().limit(6).toList());
+        check(gear().stream().filter(s -> !s.isEmpty()).count() == 123, "halaman alat Supreme lengkap");
     }
 
     private static List<ItemStack> supreme() {
@@ -757,7 +873,9 @@ final class PackE2e {
             g.fill(0, 0, width, height, 0xFF8B8B8B);
             if (slot) {
                 for (int i = 0; i < large.size(); i++) {
-                    g.item(large.get(i), i % 9 * 18 + 1, i / 9 * 18 + 1);
+                    int row = i / 9; // alat Supreme (135 petak): tujuh baris per kolom besar
+                    boolean wide = large.size() > 100;
+                    g.item(large.get(i), (i % 9 + (wide ? row / 7 * 9 : 0)) * 18 + 1, (wide ? row % 7 : row) * 18 + 1);
                 }
                 return;
             }
