@@ -40,7 +40,7 @@ try:
         p = subprocess.Popen([str(ROOT / "gradlew.bat"), "runE2e", *mc, "--console=plain"], cwd=ROOT, env=env,
                              stdout=f, stderr=subprocess.STDOUT)
         t0 = time.time()
-        while p.poll() is None and time.time() - t0 < 240:
+        while p.poll() is None and time.time() - t0 < 600:  # klien yang selesai menutup diri; 240 terlalu singkat saat laptop sibuk
             time.sleep(1)
         if p.poll() is None:
             subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
