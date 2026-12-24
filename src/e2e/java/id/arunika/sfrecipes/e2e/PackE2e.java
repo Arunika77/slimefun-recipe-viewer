@@ -36,7 +36,7 @@ final class PackE2e {
     /** [e2e-paket26] Pack 26.x yang memilih lewat nama; diuji kalau SFR_PACK26 menunjuk berkas .check.json-nya. */
     private static final String N = "file/uji-nama.zip";
     private static final String CHECK = System.getenv("SFR_PACK26");
-    /** [tangan] SFR_TANGAN=1: hanya alat Supreme di pack To Infinity, lalu foto saat dipegang. */
+    /** [tangan] SFR_TANGAN=1: hanya alat dan mesin Supreme di pack To Infinity, lalu foto saat dipegang. */
     private static final boolean HAND = System.getenv("SFR_TANGAN") != null;
     private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N)) : HAND ? List.of(List.of(T))
             : List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
@@ -121,13 +121,14 @@ final class PackE2e {
                 measureNames(mc);
             } else if (HAND) {
                 measureGear(mc);
+                measureEnchantments(mc, true);
             } else {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             slotFrom = HAND ? 0 : 8;
-            pages = HAND ? List.of(gear()) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear()) : List.of(List.of());
+            pages = HAND ? List.of(gear(), supremeMachines()) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines()) : List.of(List.of());
             page = 0;
             if (HAND) {
                 mc.getWindow().setGuiScale(3);
@@ -219,6 +220,7 @@ final class PackE2e {
             check(packs.size() > 1 || changed == 0, "To Infinity tidak berubah oleh nomor (" + changed + ")");
         }
         measureCards(mc);
+        measureEnchantments(mc, packs.contains(T));
         if (packs.getLast().equals(T)) {
             measureMaterials(mc);
             measureFish(mc);
@@ -551,6 +553,17 @@ final class PackE2e {
         check(defs.size() == 123 && wrong.isEmpty(), defs.size() + " Weapons, Tools, Armor Supreme bergambar sendiri; salah " + wrong.size() + " "
                 + wrong.stream().limit(6).toList());
         check(gear().stream().filter(s -> !s.isEmpty()).count() == 123, "halaman alat Supreme lengkap");
+    }
+
+    /** [bahasa] Tingkat di atas X ditulis angka biasa (bahasa.py); tanpa pack, game menampilkan nama kuncinya. */
+    private void measureEnchantments(Minecraft mc, boolean pack) {
+        var fortune = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE);
+        List<String> got = java.util.stream.IntStream.of(3, 10, 11, 20, 30, 255)
+                .mapToObj(i -> net.minecraft.world.item.enchantment.Enchantment.getFullname(fortune, i).getString()).toList();
+        check(got.equals(pack ? List.of("Fortune III", "Fortune X", "Fortune 11", "Fortune 20", "Fortune 30", "Fortune 255")
+                : List.of("Fortune III", "Fortune X", "Fortune enchantment.level.11", "Fortune enchantment.level.20",
+                        "Fortune enchantment.level.30", "Fortune enchantment.level.255")), "tulisan enchantment " + got);
     }
 
     private static List<ItemStack> supreme() {
