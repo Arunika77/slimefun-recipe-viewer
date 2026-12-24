@@ -53,6 +53,8 @@ public final class PonderScreen extends WikiScreen {
     private final Map<String, Look> looks = new HashMap<>();
     private final PonderCamera camera = new PonderCamera();
     private final Scroll list = new Scroll();
+    /** Alas barang: cukup terang supaya kaca gelap seperti Network Pusher tetap kelihatan. */
+    private static final int SLOT = 0xFF7D8694;
     private final List<Rect> plates = new ArrayList<>();
     private PonderScene scene;
     private float time;
@@ -448,6 +450,7 @@ public final class PonderScreen extends WikiScreen {
     private void tagPlate(PonderScene.Tag tag, Rect in) {
         String name = (tag.text().isEmpty() ? "" : tag.text() + ". ") + index.getDisplayName(tag.item());
         Rect r = plate(tag.x(), tag.y(), tag.z(), this.font.width(name) + 27, 20, in);
+        g.fill(r.x() + 2, r.y() + 2, r.x() + 20, r.y() + 18, SLOT);
         icon(tag.item(), r.x() + 3, r.y() + 2);
         plateText(name, r.x() + 22, r.y() + 6, PLATE_TEXT);
     }
@@ -481,8 +484,8 @@ public final class PonderScreen extends WikiScreen {
             int x = r.x() + 4 + i % s.columns() * 18;
             int y = r.y() + 14 + i / s.columns() * 18;
             boolean bad = PonderScene.slotBad(slot);
-            g.fill(x, y, x + 17, y + 17, bad ? RED : 0xFF5B6473);
-            g.fill(x + 1, y + 1, x + 16, y + 16, bad ? 0xFF6B2A2A : 0xFF333A46);
+            g.fill(x, y, x + 17, y + 17, bad ? RED : 0xFFA9B1BD);
+            g.fill(x + 1, y + 1, x + 16, y + 16, bad ? 0xFF6B2A2A : SLOT);
             String key = PonderScene.slotKey(slot);
             if (key.isEmpty()) {
                 continue;
