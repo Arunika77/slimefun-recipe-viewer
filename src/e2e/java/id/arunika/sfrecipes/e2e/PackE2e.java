@@ -101,7 +101,7 @@ final class PackE2e {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
-            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), recorded()) : List.of(List.of());
+            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme(), recorded()) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -162,6 +162,7 @@ final class PackE2e {
             measureTools(mc);
             measureCultivation(mc);
             measureCompressed(mc);
+            measureSupreme(mc);
             measureRecorded(mc);
         }
         missing.removeAll(NO_PARTICLE);
@@ -395,6 +396,47 @@ final class PackE2e {
             }
         }
         check(plain.isEmpty(), bases.size() + " blok vanilla tidak ikut berangka " + plain);
+    }
+
+    private static List<SlimefunData.SlimefunItemDef> supremeDefs() {
+        return ITEMS.stream().filter(d -> d.group().equals("supreme_components")).toList();
+    }
+
+    private static List<ItemStack> supreme() {
+        return supremeDefs().stream().map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+    }
+
+    /** [supreme] Tiap item Components bergambar sendiri lewat ID maupun nama (supreme.py); bahan vanillanya tidak ikut. */
+    private void measureSupreme(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        var defs = supremeDefs();
+        for (var d : defs) {
+            String want = "[slimefun:item/supreme/" + d.key().substring("SUPREME_".length()).toLowerCase(java.util.Locale.ROOT) + "]";
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            var tag = new net.minecraft.nbt.CompoundTag(); // MobTech dari server juga menyimpan tier dan tipenya
+            var values = new net.minecraft.nbt.CompoundTag();
+            values.putString("slimefun:slimefun_item", d.key());
+            if (d.key().startsWith("SUPREME_SIMPLE_")) {
+                values.putInt("supreme:mob_tech_tier", 0);
+                values.putString("supreme:mob_tech_type", "SIMPLE");
+            }
+            tag.put("PublicBukkitValues", values);
+            ItemStack real = new ItemStack(listed.getItem());
+            real.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            for (ItemStack st : List.of(listed, server(listed.getItem(), d.key(), false), real)) {
+                var got = sprites(mc, st, ItemDisplayContext.GUI);
+                if (!got.toString().equals(want)) {
+                    wrong.add(d.key() + (st == listed ? " nama" : " id") + "=" + got);
+                }
+            }
+            var plain = sprites(mc, new ItemStack(listed.getItem()), ItemDisplayContext.GUI);
+            if (plain.stream().anyMatch(s -> s.contains("supreme") || s.contains("missing"))) {
+                wrong.add(listed.getItem() + " polos=" + plain);
+            }
+        }
+        check(defs.size() == 64 && wrong.isEmpty(), defs.size() + " item Components Supreme bergambar sendiri; salah "
+                + wrong.size() + " " + wrong.stream().limit(6).toList());
     }
 
     /** Item asli dari rekaman Client Bridge (SFR_REKAM = json id, item, name, data); berkasnya tidak ikut repo. */
