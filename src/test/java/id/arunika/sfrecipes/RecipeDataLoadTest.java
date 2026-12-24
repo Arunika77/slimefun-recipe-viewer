@@ -85,7 +85,7 @@ class RecipeDataLoadTest {
         assertEquals(59, egCount);
 
         long withWhen = db.items().values().stream().filter(i -> i.whenComponent() != null).count();
-        assertEquals(846, withWhen, "Expected 846 items with exact To Infinity custom_name JSON");
+        assertEquals(855, withWhen, "Expected 855 items with exact To Infinity custom_name JSON");
 
         for (var it : db.items().values()) {
             assertFalse(CJK_PATTERN.matcher(it.name()).find(), "CJK in item name: " + it.key());

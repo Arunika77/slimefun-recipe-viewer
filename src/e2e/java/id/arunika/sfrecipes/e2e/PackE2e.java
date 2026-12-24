@@ -175,6 +175,10 @@ final class PackE2e {
         }
         check(cards == 26 && wrong.isEmpty(), cards + " kartu server bergambar sama dengan daftar mod " + wrong);
         check(custom > 10, custom + " kartu server memakai gambar pack");
+        ItemStack empty = serverCard(net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE, "", "IE_MOB_DATA_CARD_EMPTY");
+        check(sprite(mc, empty).equals(sprite(mc, SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun("IE_MOB_DATA_CARD_EMPTY", 1))) && !sprite(mc, empty).startsWith("minecraft:"),
+                "kartu kosong memakai gambar pack: " + sprite(mc, empty));
         ItemStack plain = new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
         check(sprite(mc, serverCard(plain.getItem(), "tidak_ada")).equals(sprite(mc, plain)), "kartu mob asing tidak diubah");
     }

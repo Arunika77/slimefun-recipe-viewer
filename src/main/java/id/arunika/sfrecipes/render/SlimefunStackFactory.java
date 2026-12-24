@@ -193,8 +193,12 @@ public final class SlimefunStackFactory {
 
     private String mobCardKey(CompoundTag pbv) {
         // kartu di daftar Guide ber-id lengkap (IE_MOB_DATA_CARD_COW), kartu jadi hanya IE_MOB_DATA_CARD
-        return pbv.getStringOr("slimefun:slimefun_item", "").startsWith(RecipeIndex.MOB_CARD_ID)
-                ? index.mobCardKey(pbv.getStringOr("infinityexpansion2:mob_data_id", "")) : null;
+        String id = pbv.getStringOr("slimefun:slimefun_item", "");
+        if (!id.startsWith(RecipeIndex.MOB_CARD_ID)) {
+            return null;
+        }
+        // kartu kosong tidak punya mob_data_id
+        return index.mobCardKey(id.endsWith("_EMPTY") ? "empty" : pbv.getStringOr("infinityexpansion2:mob_data_id", ""));
     }
 
     /**
@@ -204,7 +208,8 @@ public final class SlimefunStackFactory {
      */
     public ItemStack displayStack(ItemStack stack) {
         Item item = stack.getItem();
-        if (item != Items.DIAMOND_CHESTPLATE && item != Items.IRON_CHESTPLATE && item != Items.NETHERITE_CHESTPLATE) {
+        if (item != Items.DIAMOND_CHESTPLATE && item != Items.IRON_CHESTPLATE && item != Items.NETHERITE_CHESTPLATE
+                && item != Items.CHAINMAIL_CHESTPLATE) {
             return stack;
         }
         CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
