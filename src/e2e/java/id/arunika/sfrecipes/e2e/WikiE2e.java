@@ -210,6 +210,7 @@ final class WikiE2e {
         });
         for (PonderScene s : PonderScenes.all()) {
             steps.add(() -> {
+                unhover();
                 mc.gui.setScreen(new PonderScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY, s));
                 set("playing", false);
                 set("time", s.length() / 2);
@@ -220,6 +221,10 @@ final class WikiE2e {
         steps.add(() -> {
             var missing = new java.util.TreeSet<>(WikiText.missing());
             missing.removeIf(s -> s.length() < 3 || s.equals("English")); // tombol "<", "x", dan pilihan bahasanya
+            // mouse asli bisa berada di atas jendela uji; nama item di tooltip bloknya memang tetap Inggris
+            for (PonderScene s : PonderScenes.all()) {
+                s.blocks().forEach(b -> missing.remove(SlimefunRecipeViewerClient.INDEX.getDisplayName(b.key())));
+            }
             check(missing.isEmpty(), "semua teks ponder diterjemahkan: " + missing);
             cfg.wikiLanguage = "auto";
         });
