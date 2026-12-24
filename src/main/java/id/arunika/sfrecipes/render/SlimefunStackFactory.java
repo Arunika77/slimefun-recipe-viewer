@@ -192,7 +192,8 @@ public final class SlimefunStackFactory {
     }
 
     private String mobCardKey(CompoundTag pbv) {
-        return RecipeIndex.MOB_CARD_ID.equals(pbv.getStringOr("slimefun:slimefun_item", ""))
+        // kartu di daftar Guide ber-id lengkap (IE_MOB_DATA_CARD_COW), kartu jadi hanya IE_MOB_DATA_CARD
+        return pbv.getStringOr("slimefun:slimefun_item", "").startsWith(RecipeIndex.MOB_CARD_ID)
                 ? index.mobCardKey(pbv.getStringOr("infinityexpansion2:mob_data_id", "")) : null;
     }
 

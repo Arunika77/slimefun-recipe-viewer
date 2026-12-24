@@ -2,6 +2,7 @@ package id.arunika.sfrecipes.e2e;
 
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.data.SlimefunData;
+import id.arunika.sfrecipes.render.GuideReader;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -162,6 +163,11 @@ final class PackE2e {
             ItemStack server = serverCard(listed.getItem(), d.key().substring("IE_MOB_DATA_CARD_".length()));
             String got = sprite(mc, server);
             custom += got.startsWith("minecraft:") ? 0 : 1;
+            ItemStack guide = serverCard(listed.getItem(), d.key().substring("IE_MOB_DATA_CARD_".length()), d.key());
+            if (!got.equals(sprite(mc, guide)) || !d.key().equals(GuideReader.slimefunId(guide))
+                    || !d.key().equals(GuideReader.slimefunId(server))) {
+                wrong.add("guide " + d.key() + "=" + sprite(mc, guide));
+            }
             if (!got.equals(sprite(mc, listed)) || !d.key().equals(SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(server))
                     || !"Mob Data Card".equals(server.getHoverName().getString())) {
                 wrong.add(d.key() + "=" + got);
@@ -174,10 +180,15 @@ final class PackE2e {
     }
 
     private static ItemStack serverCard(net.minecraft.world.item.Item base, String mob) {
+        return serverCard(base, mob, "IE_MOB_DATA_CARD");
+    }
+
+    /** @param id kartu di daftar Guide ber-id lengkap, kartu jadi ber-id umum */
+    private static ItemStack serverCard(net.minecraft.world.item.Item base, String mob, String id) {
         ItemStack st = new ItemStack(base);
         st.set(DataComponents.CUSTOM_NAME, Component.literal("Mob Data Card"));
         var values = new net.minecraft.nbt.CompoundTag();
-        values.putString("slimefun:slimefun_item", "IE_MOB_DATA_CARD");
+        values.putString("slimefun:slimefun_item", id);
         values.putString("infinityexpansion2:mob_data_id", mob.toLowerCase(java.util.Locale.ROOT));
         var tag = new net.minecraft.nbt.CompoundTag();
         tag.put("PublicBukkitValues", values);

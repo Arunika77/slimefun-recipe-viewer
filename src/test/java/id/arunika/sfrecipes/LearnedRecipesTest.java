@@ -80,6 +80,22 @@ class LearnedRecipesTest {
     }
 
     @Test
+    void mobCardSavedUnderTheSharedIdIsDropped(@TempDir Path dir) {
+        Path file = dir.resolve("guide.json");
+        GuideItem infuser = sf("IE_MOB_DATA_INFUSER", "Mob Data Infuser", 1);
+        GuideItem beef = vanilla("minecraft:beef", "Raw Beef", false, 64);
+        LearnedRecipes old = new LearnedRecipes(DATA, file);
+        old.read(page(infuser, sf(RecipeIndex.MOB_CARD_ID, "Mob Data Card", 1), beef));
+        old.read(page(WORKBENCH, sf(NEW, "Test Drive", 1), beef));
+        assertEquals(2, old.keys().size());
+        LearnedRecipes loaded = new LearnedRecipes(DATA, file);
+        assertEquals(List.of(NEW), loaded.keys());
+        assertNull(new RecipeIndex(loaded.merged()).getItem(RecipeIndex.MOB_CARD_ID));
+        assertEquals(Status.BUNDLED,
+                loaded.read(page(infuser, sf("IE_MOB_DATA_CARD_COW", "Mob Data Card", 1), beef)).status());
+    }
+
+    @Test
     void lockedIngredientIsNeverSavedAsBarrier() {
         LearnedRecipes learned = new LearnedRecipes(DATA, null);
         var r = learned.read(page(WORKBENCH, sf(NEW, "Test Drive", 1),

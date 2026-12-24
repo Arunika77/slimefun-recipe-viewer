@@ -453,6 +453,9 @@ public final class LearnedRecipes {
                 JsonObject r = el.getAsJsonObject();
                 recipes.put(r.getAsJsonObject("output").get("id").getAsString(), r);
             }
+            // [kartu-mob] sampai 1.43.0 resep semua Mob Data Card tersimpan di satu id umum ini
+            items.remove(RecipeIndex.MOB_CARD_ID);
+            recipes.remove(RecipeIndex.MOB_CARD_ID);
         } catch (IOException | RuntimeException e) {
             items = new JsonObject();
             types = new JsonObject();

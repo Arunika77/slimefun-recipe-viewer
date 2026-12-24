@@ -23,6 +23,8 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 
+import id.arunika.sfrecipes.data.RecipeIndex;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -78,8 +80,12 @@ public final class GuideReader {
         if (cd == null || cd.isEmpty()) {
             return null;
         }
-        String id = cd.copyTag().getCompound("PublicBukkitValues")
-                .map(t -> t.getStringOr("slimefun:slimefun_item", "")).orElse("");
+        var values = cd.copyTag().getCompound("PublicBukkitValues");
+        String id = values.map(t -> t.getStringOr("slimefun:slimefun_item", "")).orElse("");
+        if (RecipeIndex.MOB_CARD_ID.equals(id)) { // [kartu-mob] tanpa jenis mobnya, resep semua kartu saling menimpa
+            String mob = values.get().getStringOr("infinityexpansion2:mob_data_id", "");
+            return mob.isEmpty() ? null : id + "_" + mob.toUpperCase(java.util.Locale.ROOT);
+        }
         return id.isEmpty() ? null : id;
     }
 
