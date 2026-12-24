@@ -266,7 +266,7 @@ final class PackE2e {
                 case "MF_PELLET" -> "pellet";
                 case "MF_AQUA_CORE" -> "aqua_core";
                 case "MF_MAGIC_ROD" -> "magic_rod";
-                case "MF_MAGIC_AQUARIUM" -> "aquarium_a";
+                case "MF_MAGIC_AQUARIUM" -> "magic_aquarium";
                 default -> "refinery_" + d.key().charAt("MF_FISH_REFINERY_".length()) + (d.key().contains("_X") ? "_compressed" : "");
             };
             ItemStack byId = server.get(i++);
@@ -336,7 +336,7 @@ final class PackE2e {
             n++;
             String name = d.key().substring(4).toLowerCase(java.util.Locale.ROOT);
             boolean block = d.group().equals("clt_machines") || d.group().equals("clt_compressed_machines");
-            String want = "slimefun:item/cultivation/" + (block ? name.replaceAll("_x\\d+$", "_compressed") + "_side" : name);
+            String want = "slimefun:item/cultivation/" + (block ? name.replaceAll("_x\\d+$", "_compressed") : name);
             ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
             bases.add(listed.getItem());
             boolean seed = d.group().equals("clt_plants") || d.group().equals("clt_bushes") || d.group().equals("clt_trees");
