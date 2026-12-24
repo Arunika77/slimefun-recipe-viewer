@@ -101,7 +101,8 @@ final class PackE2e {
                 measure(mc);
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
-            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme(), resources(), recorded()) : List.of(List.of());
+            pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+                    resources(), recorded(), supremeMachines()) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -379,7 +380,8 @@ final class PackE2e {
             bases.add(listed.getItem());
             for (ItemStack st : List.of(listed, server(listed.getItem(), d.key(), false))) {
                 var got = sprites(mc, st, ItemDisplayContext.GUI);
-                if (!(got.contains(badge) || got.contains(badge + "_flat")) || got.stream().anyMatch(s -> s.contains("missing"))) {
+                if (!(got.contains(badge) || got.contains(badge + "_flat")) || got.stream().anyMatch(s -> s.contains("missing"))
+                        || d.group().startsWith("supreme_compressed") && got.stream().noneMatch(s -> s.contains("item/supreme/"))) {
                     wrong.add(d.key() + "=" + got);
                 } else if (d.name().endsWith("Mineralized Apiary (64)")) {
                     hives.add(got.toString());
@@ -400,7 +402,17 @@ final class PackE2e {
     }
 
     private static List<SlimefunData.SlimefunItemDef> supremeDefs() {
-        return ITEMS.stream().filter(d -> d.group().equals("supreme_components") || d.group().equals("supreme_cards")).toList();
+        return ITEMS.stream().filter(d -> List.of("supreme_components", "supreme_cards", "supreme_machines", "supreme_electric")
+                .contains(d.group())) // mesin di belakang, supaya 133 yang pertama selalu Components dan Cards
+                .sorted(java.util.Comparator.comparing(d -> d.group().matches("supreme_(machines|electric)"))).toList();
+    }
+
+    /** Mesin dan alat listrik Supreme, lalu sebagian versi compressed-nya. */
+    private static List<ItemStack> supremeMachines() {
+        List<ItemStack> l = new ArrayList<>(supreme().subList(133, supremeDefs().size()));
+        l.addAll(sample(compressedDefs().stream().filter(d -> d.group().startsWith("supreme_compressed")).map(d -> server(
+                SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList(), 60));
+        return l;
     }
 
     private static List<ItemStack> supreme() {
@@ -413,7 +425,7 @@ final class PackE2e {
         List<String> wrong = new ArrayList<>();
         var defs = supremeDefs();
         for (var d : defs) {
-            String want = "[slimefun:item/supreme/" + d.key().substring("SUPREME_".length()).toLowerCase(java.util.Locale.ROOT) + "]";
+            String want = "[slimefun:item/supreme/" + d.key().replaceFirst("^SUPREME_", "").toLowerCase(java.util.Locale.ROOT) + "]";
             ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
             var tag = new net.minecraft.nbt.CompoundTag(); // MobTech dari server juga menyimpan tier dan tipenya
             var values = new net.minecraft.nbt.CompoundTag();
@@ -436,7 +448,7 @@ final class PackE2e {
                 wrong.add(listed.getItem() + " polos=" + plain);
             }
         }
-        check(defs.size() == 133 && wrong.isEmpty(), defs.size() + " item Components dan Cards Supreme bergambar sendiri; salah "
+        check(defs.size() == 206 && wrong.isEmpty(), defs.size() + " item Components, Cards, Machines, Electric Supreme bergambar sendiri; salah "
                 + wrong.size() + " " + wrong.stream().limit(6).toList());
     }
 
