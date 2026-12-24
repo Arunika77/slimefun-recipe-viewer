@@ -66,6 +66,11 @@ if (isMc12111) {
 	}
 }
 
+// [mc-26.3] kode yang bentuk API-nya beda antara 26.2 dan 26.3; nama kelasnya sama di kedua folder
+if (!isMc12111) {
+	sourceSets.main.java.srcDir "src/mc${mcVersion}/main"
+}
+
 // [automake-e2e] kode uji di game sungguhan, tidak ikut ke jar
 sourceSets {
 	maybeCreate("e2e")

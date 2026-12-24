@@ -2,6 +2,7 @@ package id.arunika.sfrecipes.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
+import id.arunika.sfrecipes.compat.Keys;
 import id.arunika.sfrecipes.data.PonderScene;
 import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.WikiText;
@@ -32,8 +33,7 @@ public final class PonderHint {
     private static boolean armed;
     private static PonderScene pending;
     /** Uji klien menggantinya, karena keadaan keyboard asli tidak bisa dipalsukan. */
-    private static Predicate<InputConstants.Key> pressed =
-            key -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key.getValue());
+    private static Predicate<InputConstants.Key> pressed = Keys::isDown;
 
     private PonderHint() {
     }

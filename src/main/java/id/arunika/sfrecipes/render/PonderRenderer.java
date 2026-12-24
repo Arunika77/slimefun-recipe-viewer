@@ -49,7 +49,7 @@ public final class PonderRenderer extends PictureInPictureRenderer<PonderView> {
         Minecraft mc = Minecraft.getInstance();
         mc.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
         pose.translate(view.shiftX() / view.scale(), view.shiftY() / view.scale(), 0);
-        pose.mulPose(view.rotation());
+        pose.rotateAround(view.rotation(), 0, 0, 0); // mulPose(Quaternionf) tidak ada lagi di 26.3
         pose.translate(-view.center().x, -view.center().y, -view.center().z);
         // barang pipih menghadap penonton, bukan lampu, jadi gelap; pakai cahaya sisi atas blok
         Matrix3f lit = new Matrix3f(pose.last().normal()).rotateX((float) -Math.PI / 2);
@@ -79,7 +79,7 @@ public final class PonderRenderer extends PictureInPictureRenderer<PonderView> {
         for (PonderView.Loose l : view.loose()) {
             pose.pushPose();
             pose.translate(l.x(), l.y(), l.z());
-            pose.mulPose(face);
+            pose.rotateAround(face, 0, 0, 0);
             pose.scale(l.size(), l.size(), l.size());
             item(mc, l.stack(), ItemDisplayContext.GUI, pose, lit, early);
             pose.popPose();
