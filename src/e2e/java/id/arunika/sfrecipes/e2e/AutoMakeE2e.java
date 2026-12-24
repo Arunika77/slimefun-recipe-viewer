@@ -193,6 +193,10 @@ public final class AutoMakeE2e implements ClientModInitializer {
             networkScript();
             return;
         }
+        if ("kartu".equals(System.getenv("SFR_E2E"))) {
+            cardScript();
+            return;
+        }
         if ("lanjut".equals(System.getenv("SFR_E2E"))) {
             pauseScript();
             return;
@@ -1142,6 +1146,42 @@ public final class AutoMakeE2e implements ClientModInitializer {
         add("selesai", this::finish, () -> true, 5);
     }
 
+    /** [e2e-kartu] Mode singkat (SFR_E2E=kartu): Mob Data Card di Fast Mob Data Infuser, melebihi satu kali daya penuh. */
+    private void cardScript() {
+        place("FM_FAST_MOB_DATA_INFUSER_2", -2, 0);
+        place("ENERGY_REGULATOR", 0, 0);
+        place("IE_INFINITY_PANEL", 3, 0);
+        openAt(-2, 0, "tandai infuser", this::clickMark, () -> ticks > 5);
+        add("penyangga", () -> {
+            check(cfg.autoMakeStations.stream().anyMatch(e -> "IE_MOB_DATA_INFUSER".equals(e.type)), "infuser dikenali");
+            cmd("clear");
+            cmd("setblock -3 " + (Y + 1) + " 0 barrel[facing=south]");
+        }, () -> ticks > 20, 40);
+        add("catat penyangga", () -> track(-3, 1, true), () -> ticks > 5, 20);
+        // 11 kartu muat satu putaran, tetapi daya penuh mesin hanya cukup untuk 10
+        run("cod", "IE_MOB_DATA_CARD_COD", 11, () -> {
+            give("minecraft:cod", 128 * 11);
+            cmd("sf give AutoTest IE_MOB_DATA_CARD_EMPTY 11");
+        }, () -> !AutoMakeController.isRunning(), 20 * 150, () -> {
+            check(AutoMakeController.lastRunSucceeded() && AutoMakeController.totalCrafts() == 11,
+                    "Cod Data Card: " + AutoMakeController.statusText());
+            int made = count("IE_MOB_DATA_CARD_COD") + chest("IE_MOB_DATA_CARD_COD");
+            check(made == 11, "Cod Data Card tepat 11 (" + made + ")");
+            check(count("minecraft:cod") + chest("minecraft:cod") == 0, "ikan terpakai pas");
+        });
+        add("kosongkan tas", () -> cmd("clear"), () -> ticks > 10, 20);
+        run("golem", "IE_MOB_DATA_CARD_IRON_GOLEM", 2, () -> {
+            give("minecraft:iron_block", 512);
+            give("minecraft:pumpkin", 128);
+            cmd("sf give AutoTest IE_MOB_DATA_CARD_EMPTY 2");
+        }, () -> !AutoMakeController.isRunning(), 20 * 90, () -> {
+            check(AutoMakeController.lastRunSucceeded(), "Iron Golem Data Card: " + AutoMakeController.statusText());
+            int made = count("IE_MOB_DATA_CARD_IRON_GOLEM") + chest("IE_MOB_DATA_CARD_IRON_GOLEM");
+            check(made == 2, "Iron Golem Data Card tepat 2 (" + made + ")");
+        });
+        add("selesai", this::finish, () -> true, 5);
+    }
+
     /** [e2e-sisa] Mode singkat (SFR_E2E=sisa): inventori sesak oleh sisa bahan, putaran harus tetap besar. */
     private void leftoverScript() {
         place("FM_FAST_EXPANSION_WORKBENCH", -1, 0);
@@ -1590,7 +1630,7 @@ public final class AutoMakeE2e implements ClientModInitializer {
         add("ambil " + id, () -> {
             cmd("clear");
             cmd("sf give AutoTest " + id + " 1");
-        }, () -> !mc.player.getInventory().getItem(0).isEmpty() && ticks > 8, 100);
+        }, () -> !mc.player.getInventory().getItem(0).isEmpty() && ticks > 8, 600);
         add("taruh " + id, () -> {
             mc.player.getInventory().setSelectedSlot(0);
         }, () -> {

@@ -152,6 +152,10 @@ public final class SlimefunStackFactory {
                     if (!sfItem.isEmpty()) {
                         explicitSf = sfItem;
                     }
+                    String card = mobCardKey(pbv);
+                    if (card != null) {
+                        return card;
+                    }
                 }
             }
         }
@@ -185,6 +189,33 @@ public final class SlimefunStackFactory {
         }
 
         return index.identifyItemKey(regStr, customNamePlain, loreLines, explicitSf);
+    }
+
+    private String mobCardKey(CompoundTag pbv) {
+        return RecipeIndex.MOB_CARD_ID.equals(pbv.getStringOr("slimefun:slimefun_item", ""))
+                ? index.mobCardKey(pbv.getStringOr("infinityexpansion2:mob_data_id", "")) : null;
+    }
+
+    /**
+     * [kartu-mob] Pengganti gambar untuk Mob Data Card dari server. Namanya di server hanya "Mob Data Card", sedangkan
+     * pack memilih gambar lewat nama lengkap ("Iron Golem Data Card"), jadi yang digambar kartu versi mod ini.
+     * Item aslinya tidak berubah. Dipanggil tiap kali item digambar, jadi pemeriksaan termurah didahulukan.
+     */
+    public ItemStack displayStack(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item != Items.DIAMOND_CHESTPLATE && item != Items.IRON_CHESTPLATE && item != Items.NETHERITE_CHESTPLATE) {
+            return stack;
+        }
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        if (cd == null || cd.isEmpty() || stack.has(DataComponents.CUSTOM_MODEL_DATA)) {
+            return stack;
+        }
+        String key = cd.copyTag().getCompound("PublicBukkitValues").map(this::mobCardKey).orElse(null);
+        if (key == null) {
+            return stack;
+        }
+        ItemStack card = sfCache.computeIfAbsent(key, this::buildSlimefunPrototype);
+        return card.getItem() == item ? card : stack;
     }
 
     /**
@@ -273,6 +304,11 @@ public final class SlimefunStackFactory {
         if (modelId != null) {
             stack.set(DataComponents.CUSTOM_MODEL_DATA,
                     new CustomModelData(List.of(modelId.floatValue()), List.of(), List.of(), List.of()));
+        }
+
+        // [kartu-mob] bahan dasarnya baju zirah, tetapi server membuat kartu yang sudah terisi bisa ditumpuk 64
+        if (def.key().startsWith(RecipeIndex.MOB_CARD_ID + "_") && !def.key().endsWith("_EMPTY")) {
+            stack.set(DataComponents.MAX_STACK_SIZE, 64);
         }
 
         CompoundTag tag = new CompoundTag();

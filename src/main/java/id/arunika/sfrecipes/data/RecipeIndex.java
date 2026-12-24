@@ -305,6 +305,18 @@ public final class RecipeIndex {
      * Identifies an in-game ItemStack into a Slimefun key (e.g. "PORTABLE_CRAFTER") or vanilla ID ("minecraft:oak_log")
      * if it participates in any recipe or use. Returns null if unknown and unrelated to any recipe.
      */
+    /** [kartu-mob] Semua Mob Data Card InfinityExpansion2 ber-id sama; jenis mobnya hanya ada di data tambahan. */
+    public static final String MOB_CARD_ID = "IE_MOB_DATA_CARD";
+
+    /** Kunci kartu untuk satu mob, atau null kalau mobnya tidak ada di data. */
+    public String mobCardKey(String mobId) {
+        if (mobId == null || mobId.isBlank()) {
+            return null;
+        }
+        SlimefunItemDef hit = bySfIdLower.get((MOB_CARD_ID + "_" + mobId.trim()).toLowerCase(Locale.ROOT));
+        return hit != null ? hit.key() : null;
+    }
+
     public String identifyItemKey(
             String registryId,
             String customNamePlain,

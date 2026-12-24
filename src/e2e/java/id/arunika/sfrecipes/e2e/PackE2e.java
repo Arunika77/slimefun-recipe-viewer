@@ -143,8 +143,46 @@ final class PackE2e {
         } else {
             check(packs.size() > 1 || changed == 0, "To Infinity tidak berubah oleh nomor (" + changed + ")");
         }
+        measureCards(mc);
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
+    }
+
+    /** [kartu-mob] Kartu seperti kiriman server (nama umum, id sama) harus bergambar sama dengan kartu di daftar mod. */
+    private void measureCards(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        int custom = 0;
+        int cards = 0;
+        for (var d : ITEMS) {
+            if (!d.key().startsWith("IE_MOB_DATA_CARD_") || d.key().endsWith("_EMPTY")) {
+                continue;
+            }
+            cards++;
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            ItemStack server = serverCard(listed.getItem(), d.key().substring("IE_MOB_DATA_CARD_".length()));
+            String got = sprite(mc, server);
+            custom += got.startsWith("minecraft:") ? 0 : 1;
+            if (!got.equals(sprite(mc, listed)) || !d.key().equals(SlimefunRecipeViewerClient.STACK_FACTORY.identifyStack(server))
+                    || !"Mob Data Card".equals(server.getHoverName().getString())) {
+                wrong.add(d.key() + "=" + got);
+            }
+        }
+        check(cards == 26 && wrong.isEmpty(), cards + " kartu server bergambar sama dengan daftar mod " + wrong);
+        check(custom > 10, custom + " kartu server memakai gambar pack");
+        ItemStack plain = new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
+        check(sprite(mc, serverCard(plain.getItem(), "tidak_ada")).equals(sprite(mc, plain)), "kartu mob asing tidak diubah");
+    }
+
+    private static ItemStack serverCard(net.minecraft.world.item.Item base, String mob) {
+        ItemStack st = new ItemStack(base);
+        st.set(DataComponents.CUSTOM_NAME, Component.literal("Mob Data Card"));
+        var values = new net.minecraft.nbt.CompoundTag();
+        values.putString("slimefun:slimefun_item", "IE_MOB_DATA_CARD");
+        values.putString("infinityexpansion2:mob_data_id", mob.toLowerCase(java.util.Locale.ROOT));
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("PublicBukkitValues", values);
+        st.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return st;
     }
 
     private void measureNames(Minecraft mc) {

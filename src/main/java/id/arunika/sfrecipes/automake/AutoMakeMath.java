@@ -42,6 +42,8 @@ public final class AutoMakeMath {
         MACHINE_TITLES.put("NTW_EXPANSION_WORKBENCH", "Fast Expansion Workbench");
         // [automake-drawer] beda dari meja manualnya: drawer yang sudah terikat data ditolak, jadi hanya membuat yang baru
         MACHINE_TITLES.put("NTW_STORAGE_UNIT_UPGRADE_TABLE", "Fast Storage Upgrade Table");
+        // [kartu-mob] daya penuhnya hanya cukup 10 craft, sisanya menunggu daya terisi lagi
+        MACHINE_TITLES.put("IE_MOB_DATA_INFUSER", "Fast Mob Data Infuser");
     }
 
     /** [isi-tersimpan] Penanda Networks pada Quantum Storage, Cell, Cargo Storage Unit, dan Blueprint yang ada isinya. */

@@ -1251,6 +1251,9 @@ public final class AutoMakeController {
                     sub = Sub.UNLOAD;
                     return;
                 }
+                if (retries % 2 == 1) {
+                    c = CraftClick.ONE; // [daya-sebagian] mesin menolak klik besar walau dayanya cukup untuk satu craft
+                }
                 trackedBefore = machineCounts(menu, stacks).getOrDefault(trackedKey(), 0);
                 lastTracked = trackedBefore;
                 stableTicks = 0;

@@ -62,6 +62,19 @@ class RecipeIndexTest {
     }
 
     @Test
+    void mobCardsAreToldApartByTheirMob() {
+        assertEquals("IE_MOB_DATA_CARD_IRON_GOLEM", index.mobCardKey("iron_golem"));
+        assertEquals(null, index.mobCardKey("not_a_mob"));
+        assertEquals(null, index.mobCardKey(""));
+        for (String mob : List.of("cow", "sheep", "chicken", "villager", "pig", "bee", "salmon", "cod", "pufferfish",
+                "slime", "magma_cube", "ghast", "witch", "zombie", "spider", "skeleton", "creeper", "wither_skeleton",
+                "enderman", "guardian", "phantom", "iron_golem", "blaze", "wither", "ender_dragon", "vex")) {
+            assertTrue(index.getRecipesFor(index.mobCardKey(mob)).stream()
+                    .anyMatch(r -> "IE_MOB_DATA_INFUSER".equals(r.recipeType())), mob);
+        }
+    }
+
+    @Test
     void supportsSupremeSearchRecipesDropsAndLegacyAliases() {
         var supremeEntries = index.searchCatalog("@supreme");
         assertTrue(supremeEntries.size() >= 450, "Expected @supreme group search to return Supreme items");

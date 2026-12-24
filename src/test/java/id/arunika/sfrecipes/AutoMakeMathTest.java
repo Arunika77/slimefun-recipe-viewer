@@ -147,6 +147,8 @@ class AutoMakeMathTest {
         assertEquals("NTW_QUANTUM_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench"));
         assertEquals("NTW_EXPANSION_WORKBENCH", AutoMakeMath.machineTypeFromTitle("Fast Expansion Workbench"));
         assertEquals("NTW_STORAGE_UNIT_UPGRADE_TABLE", AutoMakeMath.machineTypeFromTitle("Fast Storage Upgrade Table"));
+        assertEquals("IE_MOB_DATA_INFUSER", AutoMakeMath.machineTypeFromTitle("Fast Mob Data Infuser"));
+        assertNull(AutoMakeMath.machineTypeFromTitle("Fast Mob Data Infuser (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Fast Quantum Workbench (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Fast Smeltery (Bedrock)"));
         assertNull(AutoMakeMath.machineTypeFromTitle("Chest"));
