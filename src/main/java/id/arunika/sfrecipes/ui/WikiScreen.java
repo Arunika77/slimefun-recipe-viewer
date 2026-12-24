@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.RecipeIndex;
+import id.arunika.sfrecipes.data.WikiText;
 import id.arunika.sfrecipes.render.SlimefunStackFactory;
 import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen.ViewRequest;
@@ -26,10 +27,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+import static id.arunika.sfrecipes.data.WikiText.tr;
+
 /**
  * [wiki-dasar] Dasar bersama wiki GCE, Cultivation, dan Tinker: bingkai, tab, kotak cari, area gulir, dan
  * potongan isi (judul bagian, langkah, kartu, catatan). Area klik dicatat saat digambar (lihat {@link #hits}),
  * jadi posisi klik tidak pernah berbeda dari yang terlihat.
+ * [wiki-bahasa] Fungsi teks di sini menerjemahkan sendiri lewat {@link WikiText}; kalimat berisian memakai WikiText.t.
+ * Label area klik tetap Inggris di semua bahasa.
  */
 abstract class WikiScreen extends Screen {
     protected static final int LINE = 10;
@@ -86,6 +91,19 @@ abstract class WikiScreen extends Screen {
         this.index = index;
         this.stackFactory = stackFactory;
         this.config = SlimefunRecipeViewerClient.CONFIG;
+        applyLanguage();
+    }
+
+    private void applyLanguage() {
+        WikiText.setIndonesian(WikiText.wantsIndonesian(config.wikiLanguage,
+                net.minecraft.client.Minecraft.getInstance().options.languageCode));
+    }
+
+    private void switchLanguage() {
+        config.wikiLanguage = WikiText.isIndonesian() ? "en" : "id";
+        config.saveDefault();
+        applyLanguage();
+        filterChanged();
     }
 
     protected abstract String iconKey();
@@ -106,6 +124,7 @@ abstract class WikiScreen extends Screen {
 
     @Override
     protected void init() {
+        applyLanguage(); // bahasa game bisa berganti selagi layar ini menunggu di belakang
         this.panels = new ItemPanelsRenderer(this.minecraft, index, stackFactory, this.font);
         this.addWidget(this.panels.getSearchBox());
         String typed = filterBox != null ? filterBox.getValue() : "";
@@ -148,15 +167,18 @@ abstract class WikiScreen extends Screen {
 
         button(new Rect(boxX + 6, boxY + 6, 16, 14), "<-", p.textPrimary(), b -> onClose(), "Back");
         button(new Rect(boxX + boxW - 21, boxY + 6, 14, 14), "x", p.textPrimary(), b -> onClose(), "Close");
+        // [wiki-bahasa] tombolnya bertuliskan bahasa tujuan
+        button(new Rect(boxX + boxW - 79, boxY + 6, 55, 14), WikiText.isIndonesian() ? "English" : "Indonesia", p.infoText(),
+                b -> switchLanguage(), WikiText.isIndonesian() ? "Read this wiki in English" : "Baca wiki ini dalam bahasa Indonesia");
         icon(iconKey(), boxX + 26, boxY + 5);
-        say(this.title.getString(), boxX + 46, boxY + 9, p.accentText());
+        sayFit(this.title.getString(), boxX + 46, boxY + 9, boxW - 130, p.accentText());
 
         String[] names = tabs();
         int tabW = (boxW - 12 - 3 * (names.length - 1)) / names.length;
         for (int i = 0; i < names.length; i++) {
             int at = i;
             Rect r = new Rect(boxX + 6 + i * (tabW + 3), boxY + 26, tabW, 16);
-            MinecraftGuiDraw.drawModeTab(g, this.font, p, r, names[i], tab == i, over(r));
+            MinecraftGuiDraw.drawModeTab(g, this.font, p, r, tr(names[i]), tab == i, over(r));
             hits.add(new Hit(r, "tab:" + names[i], b -> openTab(at)));
         }
 
@@ -200,16 +222,18 @@ abstract class WikiScreen extends Screen {
     // ---- teks ----
 
     protected void say(String text, int x, int y, int color) {
-        g.text(this.font, text, x, y, color, p.textShadow());
+        g.text(this.font, tr(text), x, y, color, p.textShadow());
     }
 
-    protected String fit(String text, int w) {
+    protected String fit(String english, int w) {
+        String text = tr(english);
         return this.font.width(text) <= w ? text
                 : this.font.plainSubstrByWidth(text, Math.max(0, w - this.font.width("..."))).stripTrailing() + "...";
     }
 
     /** Satu baris. Kalau tidak muat, diberi "..." dan teks lengkapnya muncul saat ditunjuk. */
-    protected void sayFit(String text, int x, int y, int w, int color) {
+    protected void sayFit(String english, int x, int y, int w, int color) {
+        String text = tr(english);
         String shown = fit(text, w);
         say(shown, x, y, color);
         if (!shown.equals(text) && over(new Rect(x, y - 1, w, LINE))) {
@@ -218,7 +242,7 @@ abstract class WikiScreen extends Screen {
     }
 
     protected int wrap(String text, int x, int y, int w, int color) {
-        for (FormattedCharSequence line : this.font.split(Component.literal(text), Math.max(40, w))) {
+        for (FormattedCharSequence line : this.font.split(Component.literal(tr(text)), Math.max(40, w))) {
             g.text(this.font, line, x, y, color, p.textShadow());
             y += LINE;
         }
@@ -226,7 +250,7 @@ abstract class WikiScreen extends Screen {
     }
 
     protected int lines(String text, int w) {
-        return this.font.split(Component.literal(text), Math.max(40, w)).size();
+        return this.font.split(Component.literal(tr(text)), Math.max(40, w)).size();
     }
 
     // ---- tunjuk dan klik ----
@@ -237,9 +261,10 @@ abstract class WikiScreen extends Screen {
 
     protected void tip(String title, String... more) {
         tip = new ArrayList<>();
-        tip.add(Component.literal(title).withStyle(ChatFormatting.YELLOW));
+        tip.add(Component.literal(tr(title)).withStyle(ChatFormatting.YELLOW));
         for (String line : more) {
-            tip.add(Component.literal(line).withStyle(line.startsWith("Click") || line.startsWith("Right-click")
+            boolean action = line.startsWith("Click") || line.startsWith("Right-click") || line.startsWith("Klik");
+            tip.add(Component.literal(tr(line)).withStyle(action
                     ? ChatFormatting.AQUA : ChatFormatting.GRAY));
         }
     }
@@ -264,7 +289,7 @@ abstract class WikiScreen extends Screen {
 
     protected void button(Rect r, String label, int color, IntConsumer click, String... help) {
         boolean hov = over(r);
-        MinecraftGuiDraw.drawButton(g, this.font, p, r, label, color, hov ? mx : -1, hov ? my : -1, false);
+        MinecraftGuiDraw.drawButton(g, this.font, p, r, tr(label), color, hov ? mx : -1, hov ? my : -1, false);
         hit(r, label, click);
         if (hov && help.length > 0) {
             tip(help[0], java.util.Arrays.copyOfRange(help, 1, help.length));
@@ -273,7 +298,7 @@ abstract class WikiScreen extends Screen {
 
     protected void choice(Rect r, String label, boolean active, Runnable click) {
         boolean hov = over(r);
-        MinecraftGuiDraw.drawPill(g, this.font, p, r, label, active, hov,
+        MinecraftGuiDraw.drawPill(g, this.font, p, r, tr(label), active, hov,
                 active ? p.tabActiveBg() : (hov ? p.buttonHoverBg() : p.buttonBg()),
                 active ? p.selectedBorder() : p.panelBorder(),
                 active ? p.accentText() : p.textPrimary());
@@ -395,7 +420,7 @@ abstract class WikiScreen extends Screen {
     /** Langkah bernomor (nomor 0 = tanpa nomor) dengan gambar alatnya. */
     protected int step(int no, String key, String title, String text, int x, int y, int w) {
         recipeSlot(key, x, y);
-        sayFit((no > 0 ? no + ". " : "") + title, x + 24, y, w - 24, p.accentText());
+        sayFit((no > 0 ? no + ". " : "") + tr(title), x + 24, y, w - 24, p.accentText());
         return Math.max(wrap(text, x + 24, y + 11, w - 24, p.textPrimary()), y + 19) + 5;
     }
 

@@ -20,6 +20,10 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static id.arunika.sfrecipes.data.WikiText.pick;
+import static id.arunika.sfrecipes.data.WikiText.t;
+import static id.arunika.sfrecipes.data.WikiText.tr;
+
 /** [wiki-tinker] Wiki SlimeTinker: panduan, perakit alat menurut efek, daftar efek, dan daftar bahan serta modifier. */
 public final class SlimeTinkerWikiScreen extends WikiScreen {
     private static final int BUILDER = 1;
@@ -158,11 +162,11 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
     private static String source(MaterialInfo mat) {
         String s = mat.formatSourceFormula();
         if (s.startsWith("Alloy: ")) {
-            return "Melt together: " + s.substring(7);
+            return t("Melt together: {0}", s.substring(7));
         }
         if (s.startsWith("Melt: ")) {
-            return "Melt in the Smeltery: " + s.substring(6).replace(" in Smeltery", "").replaceAll("\\((\\d+)u\\)", "($1 units)")
-                    .replace("(1 units)", "(1 unit)");
+            return t("Melt in the Smeltery: {0}", s.substring(6).replace(" in Smeltery", "").replaceAll("\\((\\d+)u\\)", "($1 units)")
+                    .replace("(1 units)", "(1 unit)").replace("units)", pick("units)", "unit)")));
         }
         return "No melting. Use it at the Tinker's Crafting Station.";
     }
@@ -202,8 +206,9 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
         y = section("How much each part costs", x, y, w);
         for (PartCostInfo pc : data.partCosts()) {
             Matcher m = INGOTS.matcher(pc.costLabel());
-            y = fact(pc.name(), m.find() ? m.group(2).toLowerCase(java.util.Locale.ROOT) + " (" + m.group(1) + " units) and its cast"
-                    : ("Binding".equals(pc.name()) ? 5 : 6) + " of the material (" + ("Binding".equals(pc.name()) ? "X shape)" : "ring shape)"),
+            y = fact(pc.name(), m.find() ? t("{0} and its cast ({1} units)", m.group(2).toLowerCase(java.util.Locale.ROOT)
+                            .replace("ingots", pick("ingots", "ingot")), m.group(1))
+                    : ("Binding".equals(pc.name()) ? "5 of the material (X shape)" : "6 of the material (ring shape)"),
                     100, x, y, w) + 1;
         }
         y = wrap("1 nugget = 1 unit, 1 ingot = 9 units, 1 block = 81 units.", x, y + 3, w, p.textMuted());
@@ -235,7 +240,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
         });
         int count = sum.planItemKeys().size();
         button(new Rect(b.x() + lw + 4, b.y(), b.w() - lw - 4, 16), "Send materials to Planner", count > 0 ? p.okColor() : p.textMuted(),
-                btn -> plan(sum), count > 0 ? "Plans " + count + (count == 1 ? " material" : " materials") + " for this build" : "Nothing to plan",
+                btn -> plan(sum), count > 0 ? t(count == 1 ? "Plans {0} material for this build" : "Plans {0} materials for this build", count) : "Nothing to plan",
                 "This replaces your current plan. Vanilla materials are not included.");
 
         int y = b.y() + 20;
@@ -254,7 +259,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
             if (bs.material() != null) {
                 g.fakeItem(icon(bs.material()), r.x() + 3, r.y() + (r.h() - 16) / 2);
             }
-            sayFit(bs.slot().displayName() + ": " + (bs.trait() != null ? bs.trait().name() : "no effect"), r.x() + 23, r.y() + (roomy() ? 3 : 5),
+            sayFit(bs.slot().displayName() + ": " + (bs.trait() != null ? bs.trait().name() : tr("no effect")), r.x() + 23, r.y() + (roomy() ? 3 : 5),
                     lw - 26, part == i ? p.accentText() : p.textPrimary());
             if (roomy()) {
                 sayFit(bs.material() != null ? bs.material().name() : "-", r.x() + 23, r.y() + 13, lw - 26, p.textMuted());
@@ -266,7 +271,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
             say("2. Pick its effect", b.x() + 2, y, p.infoText());
             y += 11;
         }
-        filter(new Rect(b.x(), y, lw, 15), "Search " + slots[part].displayName() + " effects");
+        filter(new Rect(b.x(), y, lw, 15), t("Search {0} effects", slots[part].displayName()));
         y += 18;
         Rect view = new Rect(b.x(), y, lw, b.y() + b.h() - y);
         int cy = begin(picker, view);
@@ -282,7 +287,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
 
         int ry = b.y() + 20;
         if (roomy()) {
-            say("3. Your " + (armor ? "armor" : "tool"), b.x() + lw + 6, ry, p.infoText());
+            say(armor ? "3. Your armor" : "3. Your tool", b.x() + lw + 6, ry, p.infoText());
             ry += 11;
         }
         drawBuild(sum, new Rect(b.x() + lw + 4, ry, b.w() - lw - 4, b.y() + b.h() - ry));
@@ -324,7 +329,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
     private int traitRow(TraitMatch m, String sub, boolean sel, int x, int y, int w, Runnable click) {
         if (visible(y, TALL_ROW)) {
             if (row(new Rect(x, y, w, TALL_ROW - 2), m.trait().name() + "|" + m.material().id() + "|" + m.slot(), sel, b -> click.run())) {
-                tip(m.trait().name(), m.trait().description(), "Made of " + m.material().name() + ".");
+                tip(m.trait().name(), m.trait().description(), t("Made of {0}.", m.material().name()));
             }
             g.fakeItem(icon(m.material()), x + 2, y + 4);
             say(fit(m.trait().name(), w - 24), x + 22, y + 3, sel ? p.accentText() : p.textPrimary());
@@ -358,7 +363,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
             slotFilter = i;
             effects.pos = 0;
         });
-        filter(new Rect(b.x(), b.y() + 18, b.w(), 15), "Search " + data.totalTraitCount() + " effects: smelt, 3x3, haste, heal, exp...");
+        filter(new Rect(b.x(), b.y() + 18, b.w(), 15), t("Search {0} effects: smelt, 3x3, haste, heal, exp...", data.totalTraitCount()));
 
         int lw = b.w() * 46 / 100;
         Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
@@ -387,12 +392,12 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
         if (effect != null && !rows.isEmpty()) {
             TraitMatch m = effect;
             say(fit(m.trait().name(), w), x, y, p.accentText());
-            y = wrap("Put it in the " + m.slot().displayName().toLowerCase(java.util.Locale.ROOT) + " of "
-                    + (m.slot().isToolSlot() ? "a tool" : "your armor") + ".", x, y + 11, w, p.textMuted()) + 5;
+            y = wrap(t(m.slot().isToolSlot() ? "Put it in the {0} of a tool." : "Put it in the {0} of your armor.",
+                    m.slot().displayName().toLowerCase(java.util.Locale.ROOT)), x, y + 11, w, p.textMuted()) + 5;
             y = section("What it does", x, y, w);
             y = wrap(m.trait().description(), x, y, w, p.textPrimary()) + 3;
             if (!m.trait().events().isEmpty()) {
-                y = wrap("Works " + String.join(", ", m.trait().events().stream().map(SlimeTinkerWikiScreen::when).toList()) + ".",
+                y = wrap(t("Works {0}.", String.join(", ", m.trait().events().stream().map(e -> tr(when(e))).toList())),
                         x, y, w, p.textMuted()) + 4;
             }
             y = section("Material", x, y, w);
@@ -428,7 +433,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
             drawModifiers(new Rect(b.x(), b.y() + 18, b.w(), b.h() - 18));
             return;
         }
-        filter(new Rect(b.x(), b.y() + 18, b.w(), 15), "Search " + data.allMaterials().size() + " materials by name or effect");
+        filter(new Rect(b.x(), b.y() + 18, b.w(), 15), t("Search {0} materials by name or effect", data.allMaterials().size()));
 
         int lw = b.w() * 40 / 100;
         Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
@@ -474,7 +479,7 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
                     b -> this.minecraft.gui.setScreen(new CraftPlannerScreen(this, index, stackFactory, planKey, 1)));
             y += 16;
         }
-        wrap("From " + ("Core".equals(mat.addon()) ? "SlimeTinker" : mat.addon()), x + 24, y + 2, w - 24, p.textMuted());
+        wrap(t("From {0}", "Core".equals(mat.addon()) ? "SlimeTinker" : mat.addon()), x + 24, y + 2, w - 24, p.textMuted());
         y += 17;
         y = traits("In a tool", TOOL, mat, x, y, w);
         return traits("In armor", ARMOR, mat, x, y, w);
@@ -485,12 +490,12 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
         for (PartSlot slot : slots) {
             TraitInfo tr = mat.traitFor(slot);
             if (tr == null) {
-                say(slot.displayName() + ": cannot be used", x, y, p.textMuted());
+                say(t("{0}: cannot be used", slot.displayName()), x, y, p.textMuted());
                 y += 14;
                 continue;
             }
-            sayFit(slot.displayName() + ": " + tr.name(), x, y + 2, w - 34, p.accentText());
-            button(new Rect(x + w - 30, y, 30, 12), "Use", p.okColor(), b -> useInBuilder(mat, slot), "Use it in the Builder");
+            sayFit(slot.displayName() + ": " + tr.name(), x, y + 2, w - 40, p.accentText());
+            button(new Rect(x + w - 36, y, 36, 12), "Use", p.okColor(), b -> useInBuilder(mat, slot), "Use it in the Builder");
             y = wrap(tr.description(), x, y + 14, w, p.textPrimary()) + 5;
         }
         return y + 3;
@@ -510,18 +515,19 @@ public final class SlimeTinkerWikiScreen extends WikiScreen {
                 tip(m.name(), "Click: show details");
             }
             sayFit(m.name().replace("Modifier: ", ""), x + 24, y, w - 24, p.accentText());
-            y = wrap("For " + m.appliesTo().toLowerCase(java.util.Locale.ROOT).replace("/", ", "), x + 24, y + 11, w - 24, p.textMuted());
+            y = wrap(t("For {0}", tr(m.appliesTo().toLowerCase(java.util.Locale.ROOT).replace("/", ", "))), x + 24, y + 11, w - 24, p.textMuted());
             y = wrap(m.description(), x + 24, y, w - 24, p.textPrimary()) + 1;
-            StringBuilder cost = new StringBuilder("Amount needed: ");
-            boolean same = m.levelCosts().stream().distinct().count() == 1;
-            if (same) {
-                cost.append(m.levelCosts().get(0)).append(" for each of the ").append(m.levelCosts().size()).append(" levels");
+            String cost;
+            if (m.levelCosts().stream().distinct().count() == 1) {
+                cost = t("Amount needed: {0} for each of the {1} levels", m.levelCosts().get(0), m.levelCosts().size());
             } else {
+                StringBuilder each = new StringBuilder();
                 for (int i = 0; i < m.levelCosts().size(); i++) {
-                    cost.append(i > 0 ? ", " : "").append(m.levelCosts().get(i)).append(" (level ").append(i + 1).append(')');
+                    each.append(i > 0 ? ", " : "").append(m.levelCosts().get(i)).append(" (level ").append(i + 1).append(')');
                 }
+                cost = t("Amount needed: {0}", each);
             }
-            y = wrap(cost.toString(), x + 24, y, w - 24, p.okColor()) + 6;
+            y = wrap(cost, x + 24, y, w - 24, p.okColor()) + 6;
         }
         end(modifiers, y);
     }

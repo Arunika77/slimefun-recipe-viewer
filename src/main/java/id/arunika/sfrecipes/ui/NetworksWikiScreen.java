@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static id.arunika.sfrecipes.data.WikiText.t;
+import static id.arunika.sfrecipes.data.WikiText.tr;
+
 /** [wiki-networks] Wiki Networks: panduan awal, semua item, mode transfer, dan autocrafting. */
 public final class NetworksWikiScreen extends WikiScreen {
     private static final int START = 0;
@@ -118,7 +121,7 @@ public final class NetworksWikiScreen extends WikiScreen {
                 case "text" -> wrap(b.get(1), x, y, w, p.textPrimary()) + 3;
                 case "note" -> note(b.get(1), x, y + 2, w);
                 case "fact" -> fact(b.get(1), b.get(2), nameW, x, y, w) + 2;
-                case "step" -> itemBlock(b.get(2), b.get(1) + ". " + b.get(3), b.get(4), x, y, w);
+                case "step" -> itemBlock(b.get(2), b.get(1) + ". " + tr(b.get(3)), b.get(4), x, y, w);
                 case "pick" -> itemBlock(b.get(1), b.get(2), b.get(3), x, y, w);
                 case "mode" -> mode(b, x, y, w);
                 default -> throw new IllegalStateException("Unknown block " + b.get(0));
@@ -188,7 +191,7 @@ public final class NetworksWikiScreen extends WikiScreen {
             }
         });
         int lw = b.w() * 42 / 100;
-        filter(new Rect(b.x(), b.y() + 18, lw, 15), "Search " + wiki.itemCount() + " items");
+        filter(new Rect(b.x(), b.y() + 18, lw, 15), t("Search {0} items", wiki.itemCount()));
 
         Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
         List<Entry> shown = rows();
@@ -253,7 +256,7 @@ public final class NetworksWikiScreen extends WikiScreen {
         y = bullets("How to use", f.how(), x, y, w);
         y = bullets("Good to know", f.know(), x, y, w);
         if (f.items().size() > 1) {
-            y = section("All " + f.items().size() + " versions", x, y, w);
+            y = section(t("All {0} versions", f.items().size()), x, y, w);
             for (Map.Entry<String, String> v : f.items().entrySet()) {
                 int h = v.getValue().isEmpty() ? ROW : 26;
                 if (visible(y, h)) {

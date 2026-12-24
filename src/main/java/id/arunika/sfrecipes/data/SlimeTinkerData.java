@@ -340,6 +340,11 @@ public final class SlimeTinkerData {
         return out;
     }
 
+    /** [wiki-bahasa] Pencarian mengenali kata Inggris dan kata dari bahasa wiki yang dipakai. */
+    private static String translated(TraitInfo trait) {
+        return WikiText.isIndonesian() ? WikiText.tr(trait.description()) : "";
+    }
+
     public List<TraitMatch> searchTraits(String query, PartSlot slotFilter, String addonFilter) {
         List<String> tokens = tokenize(query);
         List<TraitMatch> out = new ArrayList<>();
@@ -356,7 +361,7 @@ public final class SlimeTinkerData {
                     continue;
                 }
                 if (!tokens.isEmpty()) {
-                    String hay = (tr.name() + " " + tr.description() + " " + mat.name() + " "
+                    String hay = (tr.name() + " " + tr.description() + " " + translated(tr) + " " + mat.name() + " "
                             + mat.id() + " " + mat.addon() + " " + slot.displayName())
                             .toLowerCase(Locale.ROOT);
                     if (!matchesAll(hay, tokens)) {
@@ -380,7 +385,7 @@ public final class SlimeTinkerData {
                 StringBuilder sb = new StringBuilder();
                 sb.append(mat.name()).append(' ').append(mat.id()).append(' ').append(mat.addon());
                 for (TraitInfo tr : mat.traits().values()) {
-                    sb.append(' ').append(tr.name()).append(' ').append(tr.description());
+                    sb.append(' ').append(tr.name()).append(' ').append(tr.description()).append(' ').append(translated(tr));
                 }
                 if (!matchesAll(sb.toString().toLowerCase(Locale.ROOT), tokens)) {
                     continue;

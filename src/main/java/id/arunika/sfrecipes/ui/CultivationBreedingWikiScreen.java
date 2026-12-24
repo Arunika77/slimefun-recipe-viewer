@@ -17,6 +17,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import static id.arunika.sfrecipes.data.WikiText.pick;
+import static id.arunika.sfrecipes.data.WikiText.t;
+import static id.arunika.sfrecipes.data.WikiText.tr;
+
 /** [wiki-cultivation] Wiki Cultivation: panduan, daftar tanaman beserta jalur dari tanaman awal, dan penghitung peluang. */
 public final class CultivationBreedingWikiScreen extends WikiScreen {
     private static final int GUIDE = 0;
@@ -165,8 +169,8 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
         List<PlantEntry> starters = breeding.plantsByTier(0);
 
         y = section("How it works", x, y, w);
-        y = wrap("Plants grow items for you. You find the " + starters.size()
-                + " starter plants in the world, and get every other plant by breeding two plants.", x, y, w, p.textPrimary()) + 7;
+        y = wrap(t("Plants grow items for you. You find the {0} starter plants in the world, "
+                + "and get every other plant by breeding two plants.", starters.size()), x, y, w, p.textPrimary()) + 7;
 
         y = section("Starter plants and where to find them", x, y, w);
         int cw = (w - 4) / 2;
@@ -175,7 +179,7 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
             Rect r = new Rect(x + (i % 2) * (cw + 4), y + (i / 2) * 26, cw, 24);
             if (card(r, pe.itemKey(), pe.shortName(), pe.obtainSummary().isEmpty() ? "World" : pe.obtainSummary(),
                     b -> openPlant(pe.itemKey()))) {
-                tip(pe.displayName(), "From: " + pe.obtainSummary(), "Click: see what it breeds");
+                tip(pe.displayName(), t("From: {0}", tr(pe.obtainSummary())), "Click: see what it breeds");
             }
         }
         y += (starters.size() + 1) / 2 * 26 + 5;
@@ -228,7 +232,7 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
             list.pos = 0;
         });
         int lw = b.w() * 42 / 100;
-        filter(new Rect(b.x(), b.y() + 18, lw, 15), "Search " + breeding.allPlants().size() + " plants");
+        filter(new Rect(b.x(), b.y() + 18, lw, 15), t("Search {0} plants", breeding.allPlants().size()));
 
         Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
         List<PlantEntry> rows = shown();
@@ -274,17 +278,17 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
         }
         recipeSlot(pe.itemKey(), x, y);
         sayFit(pe.shortName(), x + 24, y, w - 24, p.accentText());
-        say("Tier " + pe.tier() + (pe.tier() == 0 ? ", starter plant" : ""), x + 24, y + 11, p.textMuted());
+        say(pe.tier() == 0 ? t("Tier {0}, starter plant", 0) : "Tier " + pe.tier(), x + 24, y + 11, p.textMuted());
         y += 24;
         y = fact("Gives", pe.harvestSummary(), 40, x, y, w);
         if (!pe.drops().isEmpty()) {
             int base = pe.drops().get(0).defaultCount();
-            y = fact("Amount", CultivationBreeding.dropAmount(1, base) + " per harvest, "
-                    + CultivationBreeding.dropAmount(10, base) + " at level 10", 40, x, y, w);
+            y = fact("Amount", t("{0} per harvest, {1} at level 10", CultivationBreeding.dropAmount(1, base),
+                    CultivationBreeding.dropAmount(10, base)), 40, x, y, w);
         }
-        y = fact("Growth", CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 1))
-                + " per tick, " + CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 10))
-                + " at level 10 (in a Cloche)", 40, x, y, w) + 4;
+        y = fact(pick("Growth", "Tumbuh"), t("{0} per tick, {1} at level 10 (in a Cloche)",
+                CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 1)),
+                CultivationBreeding.formatPercent(CultivationBreeding.clocheChancePerTick(pe.growthRate(), 10))), 40, x, y, w) + 4;
 
         int bw = (w - 4) / 2;
         button(new Rect(x, y, bw, 15), "Use as parent 1", p.infoText(), b -> {
@@ -300,7 +304,7 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
         y = section("How to get it", x, y, w);
         List<BreedingRule> parents = breeding.rulesForChild(pe.itemKey());
         if (parents.isEmpty()) {
-            y = wrap(pe.obtainSummary().isEmpty() ? "Found in the world." : "Found in the world: " + pe.obtainSummary(),
+            y = wrap(pe.obtainSummary().isEmpty() ? "Found in the world." : t("Found in the world: {0}", tr(pe.obtainSummary())),
                     x, y, w, p.textPrimary()) + 5;
         } else {
             y = wrap(parents.size() == 1 ? "Breed these two plants:" : "Breed one of these pairs:", x, y, w, p.textPrimary()) + 2;
@@ -321,9 +325,9 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
 
         BreedingChain chain = breeding.breedingChainFor(pe.itemKey());
         if (chain != null && chain.steps().size() > 1) {
-            y = section("From starters: " + chain.steps().size() + " steps", x, y, w);
-            y = wrap("Collect first: " + chain.requiredStarters().stream().map(PlantEntry::shortName)
-                    .collect(Collectors.joining(", ")) + ".", x, y, w, p.textPrimary()) + 3;
+            y = section(t("From starters: {0} steps", chain.steps().size()), x, y, w);
+            y = wrap(t("Collect first: {0}.", chain.requiredStarters().stream().map(PlantEntry::shortName)
+                    .collect(Collectors.joining(", "))), x, y, w, p.textPrimary()) + 3;
             int no = 1;
             for (ChainStep cs : chain.steps()) {
                 y = plantRow(no++ + ". " + cs.child().shortName(), cs.parent1().shortName() + " + " + cs.parent2().shortName(),
@@ -338,7 +342,7 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
             for (BreedingRule rule : children) {
                 PlantEntry child = breeding.byKey(rule.childKey());
                 if (child != null) {
-                    y = plantRow(child.shortName(), "with " + name(rule.otherParent(pe.itemKey())), child, rule, x, y, w);
+                    y = plantRow(child.shortName(), t("with {0}", name(rule.otherParent(pe.itemKey()))), child, rule, x, y, w);
                 }
             }
         }
@@ -355,7 +359,7 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
                 }
             })) {
                 ruleTip(name(rule.parent1Key()) + " + " + name(rule.parent2Key()) + " = " + plant.shortName(), rule,
-                        "Click: open " + plant.shortName(), "Right-click: open this pair in the Breeding tab");
+                        t("Click: open {0}", plant.shortName()), "Right-click: open this pair in the Breeding tab");
             }
             icon(plant.itemKey(), x + 2, y + 4);
             say(fit(top, w - 40), x + 22, y + 3, p.accentText());
@@ -404,10 +408,10 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
         String time = CultivationBreeding.formatSeconds(cross.propagationSeconds());
         String gain = CultivationBreeding.formatPercent(cross.cropSticksMutateChance());
         Rect info = new Rect(b.x() + 208, y, b.w() - 208, 15);
-        sayFit("Propagation time: " + time, info.x(), y + 4, info.w(), p.infoText());
+        sayFit(t("Propagation time: {0}", time), info.x(), y + 4, info.w(), p.infoText());
         y += 20;
         if (roomy()) {
-            sayFit("A copy starts at " + avg + " (level/speed/strength), with a " + gain + " chance of +1 for each.",
+            sayFit(t("A copy starts at {0} (level/speed/strength), with a {1} chance of +1 for each.", avg, gain),
                     b.x() + 3, y, b.w() - 6, p.textPrimary());
             y += 13;
         }
@@ -437,12 +441,12 @@ public final class CultivationBreedingWikiScreen extends WikiScreen {
                         }
                     })) {
                         tip(pe.displayName(), oc.isChild() ? "A new plant. From Crop Sticks it starts at 1/1/1."
-                                        : (oc.mutatesStats() ? "A copy with stats " + avg + ", and a " + gain + " chance of +1 for each."
+                                        : (oc.mutatesStats() ? t("A copy with stats {0}, and a {1} chance of +1 for each.", avg, gain)
                                         : "Crop Sticks never copy parent 2."),
-                                "Propagation gives stats " + avg + " in " + time + ".", "Click: open this plant", "Right-click: use as parent 1");
+                                t("Propagation gives stats {0} in {1}.", avg, time), "Click: open this plant", "Right-click: use as parent 1");
                     }
                     icon(pe.itemKey(), x + 2, cy + 1);
-                    sayFit((oc.isChild() ? "New: " : "Copy: ") + pe.shortName() + "  (T" + pe.tier() + ")", x + 22, cy + 5,
+                    sayFit(t(oc.isChild() ? "New: {0}" : "Copy: {0}", pe.shortName()) + "  (T" + pe.tier() + ")", x + 22, cy + 5,
                             cropX - x - 26, oc.isChild() ? p.accentText() : p.textPrimary());
                     chance(oc.cropSticksChance(), cropX, cy + 5, p.okColor());
                     chance(oc.propagationChance(), propX, cy + 5, p.infoText());

@@ -4,6 +4,7 @@ import id.arunika.sfrecipes.SlimefunRecipeViewerClient;
 import id.arunika.sfrecipes.config.ViewerConfig;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.NetworksWiki;
+import id.arunika.sfrecipes.data.WikiText;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.CultivationBreedingWikiScreen;
 import id.arunika.sfrecipes.ui.GceGeneticsWikiScreen;
@@ -36,6 +37,7 @@ import java.util.List;
 /**
  * [e2e-wiki] Mode SFR_E2E=wiki: membuka semua tab wiki GCE, Cultivation, Tinker, dan Networks, mengklik isinya lewat area klik
  * yang benar-benar digambar di jendela kecil. Mode "wikifoto" memotret tiap tab di jendela besar dan di ketiga tema.
+ * Mode "wikiid" membuka semuanya dalam bahasa Indonesia dan mencatat teks yang tidak punya terjemahan.
  */
 final class WikiE2e {
     private static final Logger LOG = LoggerFactory.getLogger("automake-e2e");
@@ -81,7 +83,13 @@ final class WikiE2e {
         ViewerConfig cfg = SlimefunRecipeViewerClient.CONFIG;
         cfg.plannerHudVisible = false;
         cfg.theme = ViewerTheme.VANILLA;
+        cfg.wikiLanguage = "auto";
         steps.add(this::unhover);
+        if ("wikiid".equals(System.getenv("SFR_E2E"))) {
+            size(854, 480);
+            indonesian(cfg);
+            return;
+        }
         if ("wikiguide".equals(System.getenv("SFR_E2E"))) {
             size(854, 480);
             guide();
@@ -106,6 +114,71 @@ final class WikiE2e {
             }
         }
         steps.add(() -> cfg.theme = ViewerTheme.VANILLA);
+    }
+
+    /** [wiki-bahasa] */
+    private void indonesian(ViewerConfig cfg) {
+        steps.add(() -> open(0, null));
+        steps.add(() -> check(!WikiText.isIndonesian() && labels("Indonesia") == 1, "game berbahasa Inggris: wiki Inggris, tombolnya 'Indonesia'"));
+        steps.add(() -> click("Indonesia", 0));
+        steps.add(() -> { });
+        steps.add(() -> check(WikiText.isIndonesian() && "id".equals(cfg.wikiLanguage) && labels("English") == 1, "tombol mengganti ke Indonesia"));
+        steps.add(() -> click("English", 0));
+        steps.add(() -> { });
+        steps.add(() -> check(!WikiText.isIndonesian() && "en".equals(cfg.wikiLanguage), "tombol mengganti kembali ke Inggris"));
+        steps.add(() -> {
+            mc.options.languageCode = "id_id";
+            open(0, null);
+        });
+        steps.add(() -> check(!WikiText.isIndonesian(), "pilihan Inggris menang atas bahasa game"));
+        steps.add(() -> {
+            cfg.wikiLanguage = "auto";
+            WikiText.recordMissing();
+            open(0, null);
+        });
+        steps.add(() -> check(WikiText.isIndonesian(), "game berbahasa Indonesia: wiki ikut Indonesia"));
+        photos("kecil");
+        String[][] pages = {{"Guide", "Breeding"}, {"Guide", "Breeding"}, {"Guide", "Materials"}, {"Start", "Modes", "Autocraft"}};
+        for (int w = 0; w < pages.length; w++) {
+            int wiki = w;
+            for (String t : pages[w]) {
+                steps.add(() -> open(wiki, null));
+                steps.add(() -> click("tab:" + t, 0));
+                for (int i = 2; i <= (wiki == 3 ? 7 : 4); i++) {
+                    String name = prefix() + "gulir_" + wiki + "_" + t.toLowerCase(java.util.Locale.ROOT) + i;
+                    steps.add(() -> wheel(-9));
+                    steps.add(() -> shot(name));
+                }
+            }
+        }
+        steps.add(() -> open(0, "GCE_NETHERITE_CHICKEN_ICON"));
+        detail("ayam");
+        steps.add(() -> open(1, "CLT_PLANT_DIAMOND"));
+        detail("tanaman");
+        steps.add(() -> open(2, null));
+        steps.add(() -> click("tab:Effects", 0));
+        steps.add(() -> type("lebur"));
+        steps.add(() -> {
+            check(labels("row:") > 0, "cari efek dengan kata Indonesia 'lebur' ada hasilnya");
+            shot(prefix() + "efek_lebur");
+        });
+        steps.add(() -> open(3, "NTW_EXPANSION_ASSEMBLY_DRIVE"));
+        detail("assembly");
+        steps.add(() -> hover("row:"));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "tunjuk"));
+        steps.add(() -> {
+            WikiText.missing().forEach(s -> LOG.info("[e2e] TANPA TERJEMAHAN {}", s));
+            mc.options.languageCode = "en_us";
+        });
+    }
+
+    private void detail(String name) {
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "rinci_" + name));
+        steps.add(() -> scrollTo("detail", 9999));
+        steps.add(() -> { });
+        steps.add(() -> shot(prefix() + "rinci_" + name + "2"));
     }
 
     private void size(int w, int h) {

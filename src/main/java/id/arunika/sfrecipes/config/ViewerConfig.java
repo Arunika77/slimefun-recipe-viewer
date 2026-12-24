@@ -146,6 +146,8 @@ public final class ViewerConfig {
     public int machineLabelRange = 20;
     /** [resep-guide] Simpan resep baru dari Slimefun Guide yang dibuka pemain. */
     public boolean learnFromGuide = true;
+    /** [wiki-bahasa] "auto" mengikuti bahasa Minecraft, "id", atau "en". */
+    public String wikiLanguage = "auto";
     public int maxColumns = 9;
     public String activeAddonTab = "all";
     public List<String> bookmarks = new ArrayList<>();

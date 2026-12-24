@@ -12,6 +12,9 @@ import net.minecraft.client.gui.screens.Screen;
 import java.util.List;
 import java.util.Locale;
 
+import static id.arunika.sfrecipes.data.WikiText.pick;
+import static id.arunika.sfrecipes.data.WikiText.t;
+
 /** [wiki-gce] Wiki Genetic Chickengineering: panduan, daftar 64 ayam beserta cara membiakkannya, dan penghitung peluang. */
 public final class GceGeneticsWikiScreen extends WikiScreen {
     private static final int GUIDE = 0;
@@ -171,7 +174,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
         y = note("Already have one of the chicken you want? Breed it with one of those chicks. The chance goes up to 1 in 4.", x, y, w);
 
         y = section("Production speed", x, y, w);
-        y = chamber("Chamber", "Speed", "Power", p.textMuted(), x, y, w);
+        y = chamber("Chamber", pick("Speed", "Laju"), pick("Power", "Listrik"), p.textMuted(), x, y, w);
         y = chamber("Excitation Chamber", "1x", "100 J/s", p.textPrimary(), x, y, w);
         y = chamber("Boosted", "2x", "150 J/s", p.textPrimary(), x, y, w);
         y = chamber("Ultimate", "10x", "1000 J/s", p.textPrimary(), x, y, w) + 4;
@@ -223,7 +226,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
             list.pos = 0;
         });
         int lw = b.w() * 42 / 100;
-        filter(new Rect(b.x(), b.y() + 18, lw, 15), "Search " + genetics.allChickens().size() + " chickens");
+        filter(new Rect(b.x(), b.y() + 18, lw, 15), t("Search {0} chickens", genetics.allChickens().size()));
 
         Rect view = new Rect(b.x(), b.y() + 36, lw, b.h() - 36);
         List<ChickenEntry> rows = shown();
@@ -280,8 +283,8 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
             genePill(new Rect(x + 40 + i * gw, y, gw - 2, 13), i, states[i], false);
         }
         y += 17;
-        y = fact("Speed", "1 item every " + ce.pureSecT1() + "s. Boosted: " + ce.pureSecT2() + "s. Ultimate: "
-                + ce.pureSecT3() + "s.", 40, x, y, w) + 4;
+        y = fact(pick("Speed", "Laju"), t("1 item every {0}s. Boosted: {1}s. Ultimate: {2}s.",
+                ce.pureSecT1(), ce.pureSecT2(), ce.pureSecT3()), 40, x, y, w) + 4;
 
         int bw = (w - 4) / 2;
         button(new Rect(x, y, bw, 15), "Use as parent 1", p.infoText(), b -> {
@@ -303,12 +306,12 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
                 gene++;
             }
             String hidden = GceGenetics.formatGene(gene, GceGenetics.STATE_HET);
-            y = wrap("1. Catch wild chickens and check their genes. Look for two with " + hidden + ".", x, y, w, p.textPrimary()) + 3;
-            y = wrap("2. Breed those two. 1 chick in 4 is " + GceGenetics.formatGene(gene, GceGenetics.STATE_REC) + ".",
+            y = wrap(t("1. Catch wild chickens and check their genes. Look for two with {0}.", hidden), x, y, w, p.textPrimary()) + 3;
+            y = wrap(t("2. Breed those two. 1 chick in 4 is {0}.", GceGenetics.formatGene(gene, GceGenetics.STATE_REC)),
                     x, y, w, p.textPrimary());
         } else {
             List<BreedingPair> pairs = genetics.optimalPairsFor(ce.typing());
-            y = wrap("1. Breed " + (pairs.size() == 1 ? "this pair:" : "any one of these " + pairs.size() + " pairs:"),
+            y = wrap(pairs.size() == 1 ? "1. Breed this pair:" : t("1. Breed any one of these {0} pairs:", pairs.size()),
                     x, y, w, p.textPrimary()) + 2;
             for (BreedingPair bp : pairs) {
                 if (visible(y, ROW)) {
@@ -319,7 +322,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
                         cross();
                         openTab(BREEDING);
                     })) {
-                        tip(names, "Genes of every chick: " + bp.f1Dna(), "Click: open this pair in the Breeding tab");
+                        tip(names, t("Genes of every chick: {0}", bp.f1Dna()), "Click: open this pair in the Breeding tab");
                     }
                     icon(bp.parent1().itemKey(), x + 2, y + 1);
                     icon(bp.parent2().itemKey(), x + 20, y + 1);
@@ -328,7 +331,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
                 }
                 y += ROW;
             }
-            y = wrap("2. Breed two of their chicks together. 1 in 16 (6.25%) is a pure " + ce.displayName() + ".",
+            y = wrap(t("2. Breed two of their chicks together. 1 in 16 (6.25%) is a pure {0}.", ce.displayName()),
                     x, y + 2, w, p.textPrimary());
         }
         end(detail, y + 3);
@@ -354,18 +357,18 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
             p1 = next.clone();
             p2 = next.clone();
             cross();
-        }, "Go to the next generation", "Both parents become a chick with the genes " + dna + ".");
+        }, "Go to the next generation", t("Both parents become a chick with the genes {0}.", dna));
         button(new Rect(b.x() + 146, y, 40, 15), "Reset", p.textPrimary(), btn -> {
             p1 = GceGenetics.pureStatesForTyping(31);
             p2 = GceGenetics.pureStatesForTyping(47);
             cross();
         }, "Back to Bone + Cobblestone");
-        sayFit("Typical chick: " + dna, b.x() + 192, y + 4, b.w() - 192, p.infoText());
+        sayFit(t("Typical chick: {0}", dna), b.x() + 192, y + 4, b.w() - 192, p.infoText());
 
         y += 20;
         int pureX = b.x() + b.w() - 48;
         int allX = pureX - 52;
-        say("Possible chicks (" + chicks.size() + ")", b.x() + 3, y, p.accentText());
+        say(t("Possible chicks ({0})", chicks.size()), b.x() + 3, y, p.accentText());
         say("Chance", allX, y, p.textMuted());
         say("Pure", pureX, y, p.textMuted());
         if (over(new Rect(allX, y - 1, 48, 10))) {
@@ -389,7 +392,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
                         openChicken(ce.typing());
                     }
                 })) {
-                    tip(ce.displayName(), "Makes " + ce.productName() + ". Pure genes: " + ce.pureDna(),
+                    tip(ce.displayName(), t("Makes {0}. Pure genes: {1}", ce.productName(), ce.pureDna()),
                             "Click: how to get it", "Right-click: use as parent 1");
                 }
                 icon(ce.itemKey(), x + 2, cy + 1);
@@ -412,7 +415,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
         say("Parent " + no, r.x() + 5, r.y() + 6, no == 1 ? p.infoText() : p.accentText());
         if (ce != null) {
             icon(ce.itemKey(), r.x() + 52, r.y() + 1);
-            sayFit(ce.displayName() + ", 1 item every " + GceGenetics.excitationSeconds(states, 1) + "s",
+            sayFit(t("{0}, 1 item every {1}s", ce.displayName(), GceGenetics.excitationSeconds(states, 1)),
                     r.x() + 71, r.y() + 6, r.w() - 135, p.textPrimary());
         }
         button(new Rect(r.x() + r.w() - 61, r.y() + 3, 58, 13), "Make pure", p.textPrimary(), b -> setParent(no, GceGenetics.typingFromStates(states)),
@@ -428,7 +431,7 @@ public final class GceGeneticsWikiScreen extends WikiScreen {
                 cross();
             });
             if (hov) {
-                tip("Gene " + GceGenetics.ALLELES[i] + " (" + GceGenetics.ALLELE_NAMES[i] + ")", switch (states[i]) {
+                tip(t("Gene {0} ({1})", GceGenetics.ALLELES[i], GceGenetics.ALLELE_NAMES[i]), switch (states[i]) {
                     case GceGenetics.STATE_REC -> "On: decides what the chicken makes.";
                     case GceGenetics.STATE_HET -> "Hidden: does nothing here, but half of the chicks inherit it.";
                     default -> "Off: the chicken is 2 seconds faster.";
