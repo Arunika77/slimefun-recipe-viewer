@@ -73,6 +73,7 @@ def halaman(berkas, judul, isi):
 <footer><div class="wadah">
 <p>{terakhir()}</p>
 <p>{T("Dibuat oleh Arunika. Gratis dan terbuka dengan lisensi MIT.", "Made by Arunika. Free and open source under the MIT License.")}</p>
+<p>{T("Terima kasih kepada Mybezo, yang mengerjakan versi Slimefun dan addon yang menjadi dasar data mod ini, dan kepada semua pembuat aslinya. Mod ini dibuat terpisah dan tidak berafiliasi dengan mereka.", "Thanks to Mybezo, who works on the Slimefun and addon versions this mod's data is based on, and to all of the original authors. This mod is a separate project and is not affiliated with them.")}</p>
 <p><a href="{REPO}">{T("Kode sumber", "Source code")}</a> <a href="{REPO}/issues">{T("Lapor masalah", "Report a problem")}</a></p>
 <p class="kecil">{T("Bukan produk resmi Minecraft, Mojang, Microsoft, maupun Slimefun.", "Not an official product of Minecraft, Mojang, Microsoft or Slimefun.")}</p>
 </div></footer>

@@ -2,6 +2,13 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.42.0", "24 Desember 2026", "24 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("Wiki dalam bahasa Indonesia", "Wikis in Indonesian"), [
+        ("**Keempat wiki di dalam game sekarang tersedia dalam bahasa Indonesia**: Networks, GCE, Cultivation, dan SlimeTinker.", "**All four in-game wikis are now available in Indonesian**: Networks, GCE, Cultivation and SlimeTinker."),
+        ("Bahasanya mengikuti bahasa Minecraft Anda. Tombol di pojok kanan atas wiki menggantinya kapan saja. Nama item dan efek tetap Inggris supaya sama dengan di server.", "The wikis follow your Minecraft language, and a button in the top right corner switches it at any time. Item and effect names stay in English to match the server."),
+        ("Mesin yang baru Anda taruh langsung diberi label **Empty**, tanpa perlu dibuka dulu.", "A machine you just placed is labeled **Empty** right away, without opening it first."),
+        ("Label isi mesin ikut berubah saat Anda menempel isi dengan **Input Configurator** dari SlimeFrame.", "Machine labels now update when you paste with SlimeFrame's **Input Configurator**."),
+     ]),
     ("1.40.0", "23 Desember 2026", "23 December 2026", ["26.2", "26.3", "1.21.11"],
      ("Lihat isi mesin tanpa membukanya", "See what is inside your machines"), [
         ("**Isi mesin tampil di atas bloknya** untuk Magic Fish Refinery, Magic Aquarium, Propagation, dan Garden Cloche, termasuk versi compressed. Cukup buka mesinnya sekali.", "**Machine contents show on the block** for the Magic Fish Refinery, Magic Aquarium, Propagation and Garden Cloche, compressed versions included. Open the machine once."),

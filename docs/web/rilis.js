@@ -3,19 +3,26 @@
 (async function () {
   const REPO = 'Arunika77/slimefun-recipe-viewer';
   const AWAL = 'https://github.com/' + REPO + '/releases/download/';
-  const SIMPAN = 'sfrv-rilis';
+  const SIMPAN = 'sfrv-rilis-2';
 
   async function ambil() {
     try {
       const s = JSON.parse(sessionStorage.getItem(SIMPAN));
       if (s && Date.now() - s.waktu < 600000) return s.data;
     } catch (e) { /* tidak ada simpanan */ }
-    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100');
-    if (!r.ok) throw new Error('GitHub ' + r.status);
-    const data = (await r.json()).filter(x => !x.draft && !x.prerelease).map(x => {
+    // GitHub memberi paling banyak 100 rilis per halaman
+    const semua = [];
+    for (let hal = 1; ; hal++) {
+      const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100&page=' + hal);
+      if (!r.ok) throw new Error('GitHub ' + r.status);
+      const isi = await r.json();
+      semua.push(...isi);
+      if (isi.length < 100) break;
+    }
+    const data = semua.filter(x => !x.draft && !x.prerelease).map(x => {
       const [versi, mc] = x.tag_name.replace(/^v/, '').split('+');
       const jar = x.assets.find(a => a.name.endsWith('.jar') && a.browser_download_url.startsWith(AWAL));
-      return { versi, mc: mc || '26.2', jar: jar && jar.browser_download_url, tanggal: x.published_at, isi: x.body || '' };
+      return { versi, mc: mc || '26.2', jar: jar && jar.browser_download_url, unduhan: jar ? jar.download_count : 0, tanggal: x.published_at, isi: x.body || '' };
     }).filter(x => x.jar && /^\d+(\.\d+)*$/.test(x.versi));
     try { sessionStorage.setItem(SIMPAN, JSON.stringify({ waktu: Date.now(), data })); } catch (e) { /* penuh */ }
     return data;
@@ -82,6 +89,15 @@
       e.textContent = tgl.toLocaleDateString(b, { day: 'numeric', month: 'long', year: 'numeric' }) + lalu;
     });
     document.querySelectorAll('[data-terakhir-versi]').forEach(e => { e.textContent = akhir.versi; });
+  }
+
+  // [web-unduhan] Jumlah unduhan semua versi menurut GitHub. Tetap tersembunyi kalau GitHub tidak terjangkau.
+  const total = data.reduce((n, x) => n + x.unduhan, 0);
+  if (total > 0) {
+    document.querySelectorAll('[data-unduhan]').forEach(e => {
+      e.textContent = total.toLocaleString(e.closest('[lang]').lang === 'en' ? 'en-GB' : 'id-ID');
+    });
+    document.querySelectorAll('[data-unduhan-wadah]').forEach(e => { e.hidden = false; });
   }
 
   const wadah = document.getElementById('rilis-baru');

@@ -30,7 +30,7 @@ BERANDA = f"""
 <p class="besar">{T("Cari item, lihat resepnya, lalu biarkan mod ini menghitung semua bahan yang Anda butuhkan. Cukup dipasang di komputer Anda, server tidak perlu memasang apa pun.",
 "Find an item, see its recipe, and let the mod work out every material you need. You only install it on your own computer. The server does not need anything.")}</p>
 <div class="unduhan" id="unduh">{tombol("26.2", VERSI)}{tombol("26.3", VERSI)}{tombol("1.21.11", VERSI)}</div>
-<p class="terakhir">{terakhir()}. <a href="perubahan.html">{T("Lihat apa yang baru", "See what is new")}</a></p>
+<p class="terakhir">{terakhir()}. <span data-unduhan-wadah hidden>{T("Sudah diunduh <b data-unduhan></b> kali.", "Downloaded <b data-unduhan></b> times.")} </span><a href="perubahan.html">{T("Lihat apa yang baru", "See what is new")}</a></p>
 <p class="kecil">{T("Angka di tombol adalah versi Minecraft Anda. Butuh Fabric dan Fabric API.", "The number on the button is your Minecraft version. Needs Fabric and Fabric API.")}
 <a href="pasang.html">{T("Baru pertama kali? Lihat cara pasang", "First time? See how to install")}</a></p>
 <p>{T('Main di Bedrock atau HP? <a href="resep.html">Cari resep di sini, tanpa memasang mod</a>', 'On Bedrock or a phone? <a href="resep.html">Look up recipes here, with no mod</a>')}</p>
