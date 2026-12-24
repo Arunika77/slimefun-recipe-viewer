@@ -98,7 +98,7 @@ final class PackE2e {
             } else {
                 measure(mc);
             }
-            mc.gui.setScreen(new Sheet());
+            mc.gui.setScreen(new Sheet(CHECK == null && CASES.get(at).equals(List.of(T)) ? tools() : List.of()));
         } else if (ticks == 40) {
             Screenshot.grab(mc.gameDirectory, "paket_" + at + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> { });
         } else if (ticks == 60) {
@@ -148,6 +148,7 @@ final class PackE2e {
         if (packs.getLast().equals(T)) {
             measureMaterials(mc);
             measureFish(mc);
+            measureTools(mc);
         }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
@@ -217,6 +218,53 @@ final class PackE2e {
         }
         check(fish == 285 && sprites.size() == fish && wrong.isEmpty(), fish + " ikan Magic Fishing bergambar sendiri "
                 + wrong.size() + " " + wrong.subList(0, Math.min(4, wrong.size())));
+    }
+
+    /** Alat dan mesin seperti kiriman server, dengan data tambahan (umpan rod, tanda ghost Networks). */
+    private static List<ItemStack> tools() {
+        List<ItemStack> out = new ArrayList<>();
+        for (var d : ITEMS) {
+            if (!d.addon().equals("magic_fishing") || d.group().startsWith("mf_fish")) {
+                continue;
+            }
+            ItemStack st = new ItemStack(SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem());
+            var values = new net.minecraft.nbt.CompoundTag();
+            values.putString("slimefun:slimefun_item", d.key());
+            values.putInt("magicfishing:bait-count", 42);
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.put("PublicBukkitValues", values);
+            st.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            out.add(st);
+        }
+        return out;
+    }
+
+    /** [alat-ajaib] Rod, Aqua Core, Pellet, Aquarium, dan Refinery bergambar sendiri lewat ID dan nama (alat_ajaib.py). */
+    private void measureTools(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        List<ItemStack> server = tools();
+        int i = 0;
+        for (var d : ITEMS) {
+            if (!d.addon().equals("magic_fishing") || d.group().startsWith("mf_fish")) {
+                continue;
+            }
+            String want = "slimefun:item/magic_fishing/" + switch (d.key()) {
+                case "MF_PELLET" -> "pellet";
+                case "MF_AQUA_CORE" -> "aqua_core";
+                case "MF_MAGIC_ROD" -> "magic_rod";
+                case "MF_MAGIC_AQUARIUM" -> "aquarium_a";
+                default -> "refinery_" + d.key().charAt("MF_FISH_REFINERY_".length()) + (d.key().contains("_X") ? "_compressed" : "");
+            };
+            ItemStack byId = server.get(i++);
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            String plain = sprite(mc, new ItemStack(byId.getItem()));
+            String got = sprite(mc, byId, ItemDisplayContext.GROUND);
+            String named = sprite(mc, listed, ItemDisplayContext.GROUND);
+            if (!want.equals(got) || !want.equals(named) || !plain.startsWith("minecraft:") || plain.contains("missing")) {
+                wrong.add(d.key() + " id=" + got + " nama=" + named + " polos=" + plain);
+            }
+        }
+        check(i == 19 && wrong.isEmpty(), i + " alat dan mesin Magic Fishing bergambar sendiri " + wrong);
     }
 
     /** [bahan-baru] Item yang bahannya diganti server; dikenali lewat nama maupun lewat ID saja (bahan_baru.py). */
@@ -344,8 +392,12 @@ final class PackE2e {
     }
 
     private static String sprite(Minecraft mc, ItemStack st) {
+        return sprite(mc, st, ItemDisplayContext.GUI);
+    }
+
+    private static String sprite(Minecraft mc, ItemStack st, ItemDisplayContext context) {
         ItemStackRenderState state = new ItemStackRenderState();
-        mc.getItemModelResolver().updateForTopItem(state, st, ItemDisplayContext.GUI, null, null, 0);
+        mc.getItemModelResolver().updateForTopItem(state, st, context, null, null, 0);
         var m = state.pickParticleMaterial(RandomSource.create(1));
         return m == null ? "kosong" : m.sprite().contents().name().toString();
     }
@@ -364,8 +416,11 @@ final class PackE2e {
     private static final class Sheet extends Screen {
         private final List<ItemStack> all = new ArrayList<>();
 
-        private Sheet() {
+        private final List<ItemStack> large;
+
+        private Sheet(List<ItemStack> large) {
             super(Component.literal("paket"));
+            this.large = large;
             for (var d : ITEMS) {
                 ItemStack st = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
                 if (st.has(DataComponents.CUSTOM_MODEL_DATA)) {
@@ -377,6 +432,19 @@ final class PackE2e {
         @Override
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.fill(0, 0, width, height, 0xFF8B8B8B);
+            if (!large.isEmpty()) { // [alat-ajaib] ukuran slot di atas, diperbesar di bawah
+                for (int i = 0; i < large.size(); i++) {
+                    g.item(large.get(i), i * 18 + 4, 4);
+                    g.itemDecorations(font, large.get(i).copyWithCount(64), i * 18 + 4, 4);
+                }
+                g.pose().pushMatrix();
+                g.pose().scale(3, 3);
+                for (int i = 0; i < large.size(); i++) {
+                    g.item(large.get(i), i % 7 * 19 + 2, i / 7 * 19 + 10);
+                }
+                g.pose().popMatrix();
+                return;
+            }
             int cols = width / 18;
             int n = cols * (height / 18);
             for (int i = 0; i < n; i++) {
