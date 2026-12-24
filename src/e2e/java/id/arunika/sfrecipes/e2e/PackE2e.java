@@ -102,7 +102,7 @@ final class PackE2e {
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs(), supremeMobs().subList(0, 54)) : List.of(List.of());
+                    resources(), recorded(), supremeMachines(), supremeMobs(), trueSize()) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -424,6 +424,16 @@ final class PackE2e {
         for (int i = 260; i < all.size(); i += 2) {
             l.add(all.get(i));
         }
+        return l;
+    }
+
+    /** [ukuran-slot] 54 Resource, lalu Component dari quarry (supreme_quarry.py): keluarga Thornium, Nugget Supreme, Supreme. */
+    private List<ItemStack> trueSize() {
+        List<ItemStack> l = new ArrayList<>(supremeMobs().subList(0, 54));
+        supremeDefs().stream().filter(d -> d.key().matches("SUPREME_(THORNIUM_(BIT|DUST|INGOT)(_SYNTHETIC)?|THORNIUM_CARBONADO"
+                + "|THORNIUM_ENERGIZED|SUPREME_NUGGET|SUPREME)")).forEach(d -> l.add(server(
+                        SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)));
+        check(l.size() == 64, "halaman ukuran slot asli berisi " + l.size() + " item Supreme");
         return l;
     }
 
