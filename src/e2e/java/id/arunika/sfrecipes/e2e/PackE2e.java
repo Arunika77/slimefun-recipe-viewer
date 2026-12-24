@@ -147,6 +147,7 @@ final class PackE2e {
         measureCards(mc);
         if (packs.getLast().equals(T)) {
             measureMaterials(mc);
+            measureFish(mc);
         }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
@@ -184,6 +185,38 @@ final class PackE2e {
                 "kartu kosong memakai gambar pack: " + sprite(mc, empty));
         ItemStack plain = new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
         check(sprite(mc, serverCard(plain.getItem(), "tidak_ada")).equals(sprite(mc, plain)), "kartu mob asing tidak diubah");
+    }
+
+    /** [ikan-ajaib] Tiap ikan punya gambar sendiri, lewat ID server maupun lewat nama dari mod; ikan vanilla tetap. */
+    private void measureFish(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        java.util.Set<String> sprites = new java.util.HashSet<>();
+        int fish = 0;
+        for (var d : ITEMS) {
+            if (!d.group().startsWith("mf_fish")) {
+                continue;
+            }
+            fish++;
+            String want = "slimefun:item/magic_fishing/" + d.key().substring(3).toLowerCase(java.util.Locale.ROOT);
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+            ItemStack server = new ItemStack(listed.getItem());
+            var values = new net.minecraft.nbt.CompoundTag();
+            values.putString("slimefun:slimefun_item", d.key());
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.put("PublicBukkitValues", values);
+            server.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            sprites.add(sprite(mc, server));
+            if (!want.equals(sprite(mc, server)) || !want.equals(sprite(mc, listed))) {
+                wrong.add(d.key() + " id=" + sprite(mc, server) + " nama=" + sprite(mc, listed));
+            }
+        }
+        for (String id : List.of("cod", "salmon", "tropical_fish")) {
+            if (!sprite(mc, new ItemStack(item(id))).equals("minecraft:item/" + id)) {
+                wrong.add(id + "=" + sprite(mc, new ItemStack(item(id))));
+            }
+        }
+        check(fish == 285 && sprites.size() == fish && wrong.isEmpty(), fish + " ikan Magic Fishing bergambar sendiri "
+                + wrong.size() + " " + wrong.subList(0, Math.min(4, wrong.size())));
     }
 
     /** [bahan-baru] Item yang bahannya diganti server; dikenali lewat nama maupun lewat ID saja (bahan_baru.py). */
