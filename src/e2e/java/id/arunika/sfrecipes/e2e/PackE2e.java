@@ -145,6 +145,9 @@ final class PackE2e {
             check(packs.size() > 1 || changed == 0, "To Infinity tidak berubah oleh nomor (" + changed + ")");
         }
         measureCards(mc);
+        if (packs.getLast().equals(T)) {
+            measureMaterials(mc);
+        }
         missing.removeAll(NO_PARTICLE);
         check(missing.isEmpty(), "tidak ada tekstur hilang " + missing);
     }
@@ -181,6 +184,28 @@ final class PackE2e {
                 "kartu kosong memakai gambar pack: " + sprite(mc, empty));
         ItemStack plain = new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
         check(sprite(mc, serverCard(plain.getItem(), "tidak_ada")).equals(sprite(mc, plain)), "kartu mob asing tidak diubah");
+    }
+
+    /** [bahan-baru] Item yang bahannya diganti server; dikenali lewat nama maupun lewat ID saja (bahan_baru.py). */
+    private void measureMaterials(Minecraft mc) {
+        List<String> wrong = new ArrayList<>();
+        Map<String, String> bases = Map.of("ENERGY_CONNECTOR", "red_stained_glass", "SMALL_CAPACITOR", "orange_stained_glass",
+                "MEDIUM_CAPACITOR", "yellow_stained_glass", "BIG_CAPACITOR", "lime_stained_glass",
+                "LARGE_CAPACITOR", "green_stained_glass", "CARBONADO_EDGED_CAPACITOR", "cyan_stained_glass",
+                "ENERGIZED_CAPACITOR", "light_blue_stained_glass", "PAXEL", "netherite_pickaxe");
+        bases.forEach((id, base) -> {
+            ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(id, 1);
+            ItemStack byName = new ItemStack(item(base));
+            String plain = sprite(mc, byName);
+            byName.set(DataComponents.CUSTOM_NAME, listed.get(DataComponents.CUSTOM_NAME));
+            ItemStack byId = serverCard(byName.getItem(), "", id);
+            String want = sprite(mc, listed);
+            if (!want.startsWith("slimefun:") || !want.equals(sprite(mc, byName)) || !want.equals(sprite(mc, byId))
+                    || !plain.startsWith("minecraft:") || plain.contains("missing")) {
+                wrong.add(id + " " + want + " nama=" + sprite(mc, byName) + " id=" + sprite(mc, byId) + " polos=" + plain);
+            }
+        });
+        check(wrong.isEmpty(), bases.size() + " item berbahan baru memakai gambar pack " + wrong);
     }
 
     private static ItemStack serverCard(net.minecraft.world.item.Item base, String mob) {
