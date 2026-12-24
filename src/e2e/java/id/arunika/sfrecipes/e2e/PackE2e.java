@@ -449,7 +449,11 @@ final class PackE2e {
 
     private static List<ItemStack> resources() {
         return labelled().stream().map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
-                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).collect(java.util.stream.Collectors.collectingAndThen(
+                java.util.stream.Collectors.toCollection(ArrayList::new), l -> {
+                    List.of("iron_ingot", "gold_ingot", "copper_ingot").forEach(v -> l.add(new ItemStack(item(v))));
+                    return l;
+                }));
     }
 
     private void measureResources(Minecraft mc) {
@@ -465,8 +469,17 @@ final class PackE2e {
                 }
             }
             var plain = sprites(mc, new ItemStack(listed.getItem()), ItemDisplayContext.GUI);
-            if (plain.stream().anyMatch(s -> s.contains("item/resource/") || s.contains("missing"))) {
+            if (plain.stream().anyMatch(s -> s.contains("item/resource/") && !s.contains("/vanilla_") || s.contains("missing"))) {
                 wrong.add(listed.getItem() + " polos=" + plain);
+            }
+        }
+        for (String v : List.of("iron_ingot", "gold_ingot", "copper_ingot")) { // tanpa nama: bersingkatan; bernama (ikon menu, item addon): tetap
+            ItemStack st = new ItemStack(item(v));
+            String bare = sprites(mc, st, ItemDisplayContext.GUI).toString();
+            st.set(DataComponents.CUSTOM_NAME, Component.literal("Ingredients"));
+            String named = sprites(mc, st, ItemDisplayContext.GUI).toString();
+            if (!bare.equals("[slimefun:item/resource/vanilla_" + v + "]") || !named.equals("[minecraft:item/" + v + "]")) {
+                wrong.add(v + "=" + bare + " bernama=" + named);
             }
         }
         check(defs.size() == 41 && wrong.isEmpty(), defs.size() + " resource Slimefun bersingkatan; salah " + wrong.size() + " "
