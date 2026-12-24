@@ -249,6 +249,13 @@ public final class MachineMemory {
         return place(server, dim).values();
     }
 
+    /** Semua mesin yang tercatat di server ini, di dunia mana pun. */
+    public List<Entry> on(String server) {
+        List<Entry> out = new ArrayList<>();
+        places.values().forEach(m -> m.values().stream().filter(e -> Objects.equals(server, e.serverId)).forEach(out::add));
+        return out;
+    }
+
     public Entry get(String server, String dim, int x, int y, int z) {
         return place(server, dim).get(at(x, y, z));
     }

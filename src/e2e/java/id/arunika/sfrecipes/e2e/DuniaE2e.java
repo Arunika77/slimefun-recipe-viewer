@@ -269,7 +269,48 @@ final class DuniaE2e {
                 cmd(mc, "tp @s 2.5 " + Y + " 2.6 180 25");
             }
             case 640 -> shot(mc, "dunia_akuarium_baru");
+            // [progres-ikan] ditambah kumpulan ikan Slimefun di Refinery (64), jauh dari pemain
             case 645 -> {
+                int n = 0;
+                for (var d : id.arunika.sfrecipes.data.SlimefunData.loadFromClasspath().items().values()) {
+                    if ("mf_fish_slimefun".equals(d.group()) && n < 12) {
+                        var e = new MachineMemory.Entry();
+                        e.serverId = TrackedChestState.resolveServerId(mc);
+                        e.dimension = mc.level.dimension().identifier().toString();
+                        e.x = 1000 + n++;
+                        e.y = Y;
+                        e.kind = MachineMemory.Kind.REFINERY;
+                        e.title = "Magic Fish Refinery III (64)";
+                        e.block = "minecraft:dark_prismarine";
+                        e.subjects.add(new MachineMemory.Cell(d.key(), d.name(), 64));
+                        SlimefunRecipeViewerClient.MACHINES.put(e);
+                    }
+                }
+                mc.gui.setScreen(new MachinesScreen(null, SlimefunRecipeViewerClient.INDEX, SlimefunRecipeViewerClient.STACK_FACTORY));
+            }
+            case 650 -> press("tab:Aquarium progress");
+            case 655 -> {
+                check(label("All 3/285") && label("Vanilla 3/213") && label("Slimefun 0/72") && label("Not yet: 282"),
+                        "progres Aquarium terhitung");
+                check(label("row:Redstone Fish") && label("row:Lapis Fish") && !label("row:Iron Dust Fish"), "daftar ikan yang sudah masuk");
+                shot(mc, "dunia_progres_aquarium");
+                press("tab:Refinery progress");
+            }
+            case 660 -> {
+                check(label("All 12/285") && label("Slimefun 12/72"), "progres Refinery terhitung");
+                shot(mc, "dunia_progres_refinery");
+                press("Not yet: 273");
+            }
+            case 665 -> {
+                check(label("row:Lapis Fish") && label("row:Coal Fish"), "ikan yang sudah dibiakkan tampil dulu di daftar belum");
+                shot(mc, "dunia_progres_belum");
+                press("tab:Aquarium progress");
+            }
+            case 670 -> press("In an Aquarium: 3");
+            case 675 -> press("row:Redstone Fish");
+            case 690 -> check(mc.gui.screen() == null && "Redstone Fish".equals(MachineLabelRenderer.highlighted())
+                    && MachineLabelRenderer.shown()[1] >= 2, "klik ikan menyorot mesinnya: " + MachineLabelRenderer.shown()[1]);
+            case 695 -> {
                 LOG.info("[e2e] HASIL pass={} fail={}", pass, fail);
                 mc.stop();
             }
@@ -291,6 +332,42 @@ final class DuniaE2e {
     private static void color(Minecraft mc, ViewerConfig cfg, int x, ChestColor color) {
         var target = TrackedChestState.fromWorldBlock(mc, mc.level, new BlockPos(x, Y, 0));
         TrackedChestState.setEntryColor(cfg, TrackedChestState.addOrUpdateTarget(cfg, target, false, false), color, false);
+    }
+
+    private static java.util.List<?> hits() {
+        try {
+            var f = MachinesScreen.class.getSuperclass().getDeclaredField("hits");
+            f.setAccessible(true);
+            return (java.util.List<?>) f.get(Minecraft.getInstance().gui.screen());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object part(Object hit, String name) {
+        try {
+            var m = hit.getClass().getDeclaredMethod(name);
+            m.setAccessible(true);
+            return m.invoke(hit);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean label(String label) {
+        return hits().stream().anyMatch(h -> label.equals(part(h, "label")));
+    }
+
+    private void press(String label) {
+        for (Object h : hits()) {
+            if (label.equals(part(h, "label"))) {
+                var r = (id.arunika.sfrecipes.ui.OverlayLayout.Rect) part(h, "area");
+                Minecraft.getInstance().gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(
+                        r.x() + r.w() / 2.0, r.y() + r.h() / 2.0, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+                return;
+            }
+        }
+        check(false, "tidak ada yang bisa diklik: " + label);
     }
 
     private static EditBox searchBox(Minecraft mc) {
