@@ -102,7 +102,7 @@ final class PackE2e {
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines(), supremeMobs()) : List.of(List.of());
+                    resources(), recorded(), supremeMachines(), supremeMobs(), supremeMobs().subList(0, 54)) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -110,7 +110,9 @@ final class PackE2e {
                     mc.gameRenderer.mainRenderTarget(), 1, m -> { });
         } else if (ticks == 60) {
             if (++page < pages.size()) {
-                mc.gui.setScreen(new Sheet(pages.get(page)));
+                // [ukuran-slot] halaman terakhir: ukuran slot asli pada GUI scale 3, tanpa diperbesar
+                mc.getWindow().setGuiScale(page == 8 ? 3 : 2);
+                mc.gui.setScreen(new Sheet(pages.get(page), page == 8));
                 ticks = 5;
                 return;
             }
@@ -722,8 +724,15 @@ final class PackE2e {
 
         private final List<ItemStack> large;
 
+        private final boolean slot;
+
         private Sheet(List<ItemStack> large) {
+            this(large, false);
+        }
+
+        private Sheet(List<ItemStack> large, boolean slot) {
             super(Component.literal("paket"));
+            this.slot = slot;
             this.large = large;
             for (var d : ITEMS) {
                 ItemStack st = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
@@ -736,6 +745,12 @@ final class PackE2e {
         @Override
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
             g.fill(0, 0, width, height, 0xFF8B8B8B);
+            if (slot) {
+                for (int i = 0; i < large.size(); i++) {
+                    g.item(large.get(i), i % 9 * 18 + 1, i / 9 * 18 + 1);
+                }
+                return;
+            }
             if (large.size() > 19) {
                 int cols = width / 38;
                 g.pose().pushMatrix();
