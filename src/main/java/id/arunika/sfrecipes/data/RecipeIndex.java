@@ -96,6 +96,18 @@ public final class RecipeIndex {
                 }
             }
         }
+        // [wiki-slimefun] "uses" sebuah mesin multiblock adalah semua barang yang dibuat di sana
+        Set<String> multiblocks = new LinkedHashSet<>();
+        for (RecipeDef r : db.recipes()) {
+            if ("MULTIBLOCK".equals(r.recipeType()) && r.output() != null) {
+                multiblocks.add(r.output().id());
+            }
+        }
+        for (RecipeDef r : db.recipes()) {
+            if (multiblocks.contains(r.recipeType())) {
+                addUseKey(r.recipeType(), r, usesSets);
+            }
+        }
         for (Map.Entry<String, Set<RecipeDef>> e : usesSets.entrySet()) {
             usesByIngredient.put(e.getKey(), Collections.unmodifiableList(new ArrayList<>(e.getValue())));
         }

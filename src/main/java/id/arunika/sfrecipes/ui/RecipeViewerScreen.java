@@ -6,6 +6,7 @@ import id.arunika.sfrecipes.data.CraftPlanner;
 import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.RecipeCard;
 import id.arunika.sfrecipes.data.NetworksWiki;
+import id.arunika.sfrecipes.data.SlimefunWiki;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeTypeDef;
@@ -178,6 +179,7 @@ public final class RecipeViewerScreen extends Screen {
         boolean gceCtx = isGceContext();
         boolean cltCtx = !gceCtx && isCultivationContext();
         boolean stCtx = !gceCtx && !cltCtx && isSlimeTinkerContext();
+        boolean sfCtx = isBasicMachineContext();
         boolean ntwCtx = isNetworksContext();
         Rect backBtn = backBtnRect();
         Rect wikiBtn = wikiBtnRect();
@@ -196,7 +198,7 @@ public final class RecipeViewerScreen extends Screen {
         } else if (stCtx) {
             ItemPanelsRenderer.drawSmallButton(g, this.font, p, stWikiBtn,
                     Component.translatable("sfrecipes.st.wiki_btn").getString(), mouseX, mouseY);
-        } else if (ntwCtx) {
+        } else if (ntwCtx || sfCtx) {
             ItemPanelsRenderer.drawSmallButton(g, this.font, p, ntwWikiBtnRect(),
                     Component.translatable("sfrecipes.ntw.wiki_btn").getString(), mouseX, mouseY);
         }
@@ -355,6 +357,8 @@ public final class RecipeViewerScreen extends Screen {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.st.wiki_btn_tip")), mouseX, mouseY);
         } else if (ntwCtx && ntwWikiBtnRect().contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.ntw.wiki_btn_tip")), mouseX, mouseY);
+        } else if (sfCtx && ntwWikiBtnRect().contains(mouseX, mouseY)) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.sf.wiki_btn_tip")), mouseX, mouseY);
         } else if (planBtn.contains(mouseX, mouseY)) {
             g.setComponentTooltipForNextFrame(this.font, List.of(Component.translatable("sfrecipes.planner.open_btn")), mouseX, mouseY);
         } else if (pinBtnRect().contains(mouseX, mouseY)) {
@@ -496,6 +500,10 @@ public final class RecipeViewerScreen extends Screen {
         }
         if (isNetworksContext() && ntwWikiBtnRect().contains(mx, my)) {
             this.minecraft.gui.setScreen(new NetworksWikiScreen(this, index, stackFactory, current.itemKey()));
+            return true;
+        }
+        if (isBasicMachineContext() && ntwWikiBtnRect().contains(mx, my)) {
+            this.minecraft.gui.setScreen(new SlimefunWikiScreen(this, index, stackFactory, current.itemKey()));
             return true;
         }
         if (planBtnRect().contains(mx, my)) {
@@ -747,6 +755,10 @@ public final class RecipeViewerScreen extends Screen {
     /** [wiki-networks] Hanya item Networks sendiri; resepnya memakai mesin yang juga dipakai addon lain. */
     private boolean isNetworksContext() {
         return current != null && NetworksWiki.get().familyOf(current.itemKey()) != null;
+    }
+
+    private boolean isBasicMachineContext() {
+        return current != null && SlimefunWiki.machine(current.itemKey()) != null;
     }
 
     private Rect backBtnRect() { return new Rect(currentBoxX() + 6, currentBoxY() + 7, 16, 14); }

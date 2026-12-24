@@ -455,6 +455,66 @@ abstract class WikiScreen extends Screen {
         return hov;
     }
 
+    // ---- halaman bacaan ----
+
+    /** Item di halaman bacaan diklik. */
+    protected void readItem(String key) {
+        openRecipe(key, false);
+    }
+
+    /** Satu halaman bacaan: tiap blok berisi jenisnya lalu teksnya. Hasilnya y di bawah blok terakhir. */
+    protected int blocks(List<List<String>> page, int x, int y, int w) {
+        int nameW = Math.min(92, w / 3);
+        boolean first = true;
+        for (List<String> b : page) {
+            y = switch (b.get(0)) {
+                case "section" -> section(b.get(1), x, first ? y : y + 5, w);
+                case "text" -> wrap(b.get(1), x, y, w, p.textPrimary()) + 3;
+                case "note" -> note(b.get(1), x, y + 2, w);
+                case "fact" -> fact(b.get(1), b.get(2), nameW, x, y, w) + 2;
+                case "step" -> itemBlock(b.get(2), b.get(1) + ". " + tr(b.get(3)), b.get(4), x, y, w);
+                case "pick" -> itemBlock(b.get(1), b.get(2), b.get(3), x, y, w);
+                case "mode" -> mode(b, x, y, w);
+                default -> throw new IllegalStateException("Unknown block " + b.get(0));
+            };
+            first = false;
+        }
+        return y;
+    }
+
+    /** Gambar item di kiri; diklik membuka penjelasannya. */
+    private int itemBlock(String key, String title, String text, int x, int y, int w) {
+        Rect r = new Rect(x, y, 18, 18);
+        MinecraftGuiDraw.drawItemSlot(g, p, r, over(r), false, false);
+        icon(key, x + 1, y + 1);
+        hit(r, "read:" + key, b -> readItem(key));
+        if (over(r)) {
+            tip(index.getDisplayName(key), "Click: read more");
+        }
+        sayFit(title, x + 24, y, w - 24, p.accentText());
+        return Math.max(wrap(text, x + 24, y + 11, w - 24, p.textPrimary()), y + 19) + 5;
+    }
+
+    private int mode(List<String> b, int x, int y, int w) {
+        say(b.get(1), x, y, p.accentText());
+        y += 11;
+        y = fact("Push", b.get(2), 50, x + 6, y, w - 6);
+        y = fact("Grab", b.get(3), 50, x + 6, y, w - 6);
+        return fact("Good for", b.get(4), 50, x + 6, y, w - 6) + 5;
+    }
+
+    protected int bullets(String title, List<String> texts, int x, int y, int w) {
+        if (texts.isEmpty()) {
+            return y;
+        }
+        y = section(title, x, y, w);
+        for (String text : texts) {
+            g.fill(x + 1, y + 3, x + 4, y + 6, p.infoText());
+            y = wrap(text, x + 9, y, w - 9, p.textPrimary()) + 3;
+        }
+        return y + 4;
+    }
+
     /** Kotak cari selebar area, dengan tombol hapus. */
     protected void filter(Rect area, String placeholder) {
         Rect field = new Rect(area.x(), area.y(), area.w() - 17, area.h());

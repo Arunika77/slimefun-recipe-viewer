@@ -240,8 +240,27 @@ public final class ViewerConfigScreen extends Screen {
         int wVanilla = (totalW - 12) * 38 / 100;
         int wDone = (totalW - 12) * 15 / 100;
         int wGuide = totalW - 12 - wAuto - wVanilla - wDone;
-        int w4 = (totalW - 12) / 4; // baris empat wiki
-        int w4Last = totalW - w4 * 3 - 12;
+        int w4 = (totalW - 16) / 5; // baris lima wiki
+        int w4Last = totalW - w4 * 4 - 16;
+
+        // [wiki-slimefun] paling kiri, karena pemain baru mulai dari sini
+        Button sfWikiBtn = Button.builder(Component.translatable("sfrecipes.config.open_sf_wiki"), b -> {
+                    if (this.minecraft != null
+                            && SlimefunRecipeViewerClient.INDEX != null
+                            && SlimefunRecipeViewerClient.STACK_FACTORY != null) {
+                        this.minecraft.gui.setScreen(new SlimefunWikiScreen(
+                                this,
+                                SlimefunRecipeViewerClient.INDEX,
+                                SlimefunRecipeViewerClient.STACK_FACTORY,
+                                null
+                        ));
+                    }
+                })
+                .tooltip(Tooltip.create(Component.translatable("sfrecipes.config.open_sf_wiki.tooltip")))
+                .bounds(leftX, y + ROW_STEP * 7, w4, BUTTON_H)
+                .build();
+        sfWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
+        this.addRenderableWidget(sfWikiBtn);
 
         Button gceWikiBtn = Button.builder(Component.translatable("sfrecipes.config.open_gce_wiki"), b -> {
                     if (this.minecraft != null
@@ -255,7 +274,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX, y + ROW_STEP * 7, w4, BUTTON_H)
+                .bounds(leftX + w4 + 4, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         gceWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(gceWikiBtn);
@@ -272,7 +291,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + w4 + 4, y + ROW_STEP * 7, w4, BUTTON_H)
+                .bounds(leftX + (w4 + 4) * 2, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         cltWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(cltWikiBtn);
@@ -289,7 +308,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + (w4 + 4) * 2, y + ROW_STEP * 7, w4, BUTTON_H)
+                .bounds(leftX + (w4 + 4) * 3, y + ROW_STEP * 7, w4, BUTTON_H)
                 .build();
         stWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(stWikiBtn);
@@ -306,7 +325,7 @@ public final class ViewerConfigScreen extends Screen {
                         ));
                     }
                 })
-                .bounds(leftX + (w4 + 4) * 3, y + ROW_STEP * 7, w4Last, BUTTON_H)
+                .bounds(leftX + (w4 + 4) * 4, y + ROW_STEP * 7, w4Last, BUTTON_H)
                 .build();
         ntwWikiBtn.active = SlimefunRecipeViewerClient.INDEX != null && SlimefunRecipeViewerClient.STACK_FACTORY != null;
         this.addRenderableWidget(ntwWikiBtn);

@@ -175,7 +175,7 @@ public final class PonderScreen extends WikiScreen {
     }
 
     private PonderScene nextScene() {
-        List<PonderScene> all = PonderScenes.all();
+        List<PonderScene> all = PonderScenes.group(scene);
         return all.get((all.indexOf(scene) + 1) % all.size());
     }
 
@@ -185,7 +185,7 @@ public final class PonderScreen extends WikiScreen {
         int y = begin(list, area);
         int x = innerX(area);
         int w = innerW(area);
-        for (PonderScene s : PonderScenes.all()) {
+        for (PonderScene s : PonderScenes.group(scene)) {
             if (visible(y, 26)) {
                 Rect r = new Rect(x, y, w, 24);
                 card(r, s.icon(), s.title(), s.about(), b -> open(s));

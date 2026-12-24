@@ -6,6 +6,7 @@ import id.arunika.sfrecipes.data.PlannerState;
 import id.arunika.sfrecipes.data.NetworksWiki;
 import id.arunika.sfrecipes.data.PonderScene;
 import id.arunika.sfrecipes.data.PonderScenes;
+import id.arunika.sfrecipes.data.SlimefunWiki;
 import id.arunika.sfrecipes.data.WikiText;
 import id.arunika.sfrecipes.ui.CraftPlannerScreen;
 import id.arunika.sfrecipes.ui.CultivationBreedingWikiScreen;
@@ -15,6 +16,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import id.arunika.sfrecipes.ui.PonderScreen;
 import id.arunika.sfrecipes.ui.RecipeViewerScreen;
 import id.arunika.sfrecipes.ui.SlimeTinkerWikiScreen;
+import id.arunika.sfrecipes.ui.SlimefunWikiScreen;
 import id.arunika.sfrecipes.ui.ViewerConfigScreen;
 import id.arunika.sfrecipes.ui.ViewerTheme;
 import net.minecraft.client.Minecraft;
@@ -109,6 +111,7 @@ final class WikiE2e {
             cultivation();
             tinker();
             networks();
+            slimefun();
             guide();
             return;
         }
@@ -347,7 +350,7 @@ final class WikiE2e {
         });
         steps.add(() -> check(WikiText.isIndonesian(), "game berbahasa Indonesia: wiki ikut Indonesia"));
         photos("kecil");
-        String[][] pages = {{"Guide", "Breeding"}, {"Guide", "Breeding"}, {"Guide", "Materials"}, {"Start", "Modes", "Autocraft"}};
+        String[][] pages = {{"Guide", "Breeding"}, {"Guide", "Breeding"}, {"Guide", "Materials"}, {"Start", "Modes", "Autocraft"}, {"Start", "Help"}};
         for (int w = 0; w < pages.length; w++) {
             int wiki = w;
             for (String t : pages[w]) {
@@ -376,6 +379,10 @@ final class WikiE2e {
         steps.add(() -> hover("row:"));
         steps.add(() -> { });
         steps.add(() -> shot(prefix() + "tunjuk"));
+        for (var m : SlimefunWiki.machines()) {
+            steps.add(() -> open(4, m.key()));
+            detail("sf_" + m.key().toLowerCase(java.util.Locale.ROOT));
+        }
         steps.add(() -> {
             WikiText.missing().forEach(s -> LOG.info("[e2e] TANPA TERJEMAHAN {}", s));
             mc.options.languageCode = "en_us";
@@ -407,6 +414,8 @@ final class WikiE2e {
         steps.add(() -> shot(prefix() + name + "_tinker_modifiers"));
         steps.add(() -> open(3, null));
         tabs(name + "_ntw", "Start", "Items", "Modes", "Autocraft");
+        steps.add(() -> open(4, null));
+        tabs(name + "_sf", "Start", "Machines", "Help", "Ponder");
         steps.add(() -> mc.gui.setScreen(new ViewerConfigScreen(null)));
         steps.add(() -> { });
         steps.add(() -> shot(prefix() + name + "_pengaturan"));
@@ -691,6 +700,60 @@ final class WikiE2e {
         });
     }
 
+    /** [wiki-slimefun] Wiki pemula: bacaan, rincian tiap mesin, dan semua jalan masuknya. */
+    private void slimefun() {
+        for (String t : List.of("Start", "Help")) {
+            steps.add(() -> open(4, null));
+            steps.add(() -> click("tab:" + t, 0));
+            for (int i = 2; i <= 5; i++) {
+                String name = "wiki_kecil_sf_" + t.toLowerCase(java.util.Locale.ROOT) + i;
+                steps.add(() -> wheel(-9));
+                steps.add(() -> shot(name));
+            }
+        }
+        for (var m : SlimefunWiki.machines()) {
+            String name = "wiki_kecil_sf_mesin_" + m.key().toLowerCase(java.util.Locale.ROOT);
+            steps.add(() -> open(4, m.key()));
+            steps.add(() -> { });
+            steps.add(() -> {
+                check(num("tab") == 1 && get("selected") == m, "wiki terbuka di mesin " + m.key());
+                shot(name);
+                scrollTo("detail", 9999);
+            });
+            steps.add(() -> { });
+            steps.add(() -> shot(name + "_2"));
+        }
+        steps.add(() -> open(4, null));
+        steps.add(() -> click("Ponder: watch how to build your first machine", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "sf_table".equals(((PonderScene) get("scene")).id()), "tombol di Start membuka adegan pertama"));
+        steps.add(() -> open(4, null));
+        steps.add(() -> click("read:GRIND_STONE", 0));
+        steps.add(() -> { });
+        steps.add(() -> check(num("tab") == 1 && "GRIND_STONE".equals(((SlimefunWiki.Machine) get("selected")).key()), "gambar mesin di Start membuka rinciannya"));
+        steps.add(() -> click("Ponder", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "sf_grind".equals(((PonderScene) get("scene")).id()), "tombol Ponder membuka adegan mesin itu"));
+        steps.add(() -> open(4, null));
+        steps.add(() -> click("read:GOLD_PAN", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof RecipeViewerScreen, "item biasa di Start membuka resepnya"));
+        steps.add(() -> open(4, "GRIND_STONE"));
+        steps.add(() -> { });
+        steps.add(() -> click("Items made here", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof RecipeViewerScreen, "Items made here membuka daftar resep mesin");
+            shot("wiki_kecil_sf_dibuat");
+            Screen s = mc.gui.screen();
+            Rect r = rect(s, "ntwWikiBtnRect");
+            s.mouseClicked(new MouseButtonEvent(r.x() + 5, r.y() + 5, new MouseButtonInfo(0, 0)), false);
+            check(mc.gui.screen() instanceof SlimefunWikiScreen && "GRIND_STONE".equals(((SlimefunWiki.Machine) get("selected")).key()),
+                    "tombol Wiki di halaman resep membuka mesin yang sama");
+        });
+        steps.add(() -> open(4, null));
+        steps.add(() -> click("tab:Ponder", 0));
+        steps.add(() -> click("row:It does not work!", 0));
+        steps.add(() -> check("sf_mistakes".equals(((PonderScene) get("scene")).id()), "daftar Ponder membuka adegannya"));
+    }
+
     private static Rect rect(Screen s, String method) {
         try {
             var m = s.getClass().getDeclaredMethod(method);
@@ -710,6 +773,7 @@ final class WikiE2e {
             case 0 -> new GceGeneticsWikiScreen(null, index, stacks, item);
             case 1 -> new CultivationBreedingWikiScreen(null, index, stacks, item);
             case 2 -> new SlimeTinkerWikiScreen(null, index, stacks, item);
+            case 4 -> new SlimefunWikiScreen(null, index, stacks, item);
             default -> new NetworksWikiScreen(null, index, stacks, item);
         };
         mc.gui.setScreen(s);

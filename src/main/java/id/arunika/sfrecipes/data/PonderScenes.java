@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * [ponder] Naskah semua adegan Networks. Isinya mengikuti kode Networks yang dipakai server (lihat networks_wiki.json);
+ * [ponder] Naskah semua adegan Networks; adegan Slimefun dasar ada di {@link SlimefunScenes}. Isinya mengikuti kode Networks yang dipakai server (lihat networks_wiki.json);
  * kalau cara kerja mesinnya berubah, ubah keduanya. Kalimatnya Inggris sederhana, terjemahannya di wiki_id.json.
  */
 public final class PonderScenes {
@@ -38,7 +38,7 @@ public final class PonderScenes {
     private static final String CARD = "NTW_EXPANSION_ASSEMBLY_CARD";
     private static final String MACHINE_CARD = "NTW_EXPANSION_MACHINE_CARD";
 
-    private static final List<PonderScene> ALL = List.of(first(), storage(), cells(), input(), machine(), line(), modes(),
+    private static final List<PonderScene> NETWORKS = List.of(first(), storage(), cells(), input(), machine(), line(), modes(),
             power(), assembly(), machineAssembly(), order());
     private static final Map<String, PonderScene> BY_FAMILY = new HashMap<>();
 
@@ -61,12 +61,27 @@ public final class PonderScenes {
 
     private static void link(String scene, String... families) {
         for (String f : families) {
-            BY_FAMILY.put(f, ALL.stream().filter(s -> s.id().equals(scene)).findFirst().orElseThrow());
+            BY_FAMILY.put(f, NETWORKS.stream().filter(s -> s.id().equals(scene)).findFirst().orElseThrow());
         }
     }
 
     public static List<PonderScene> all() {
-        return ALL;
+        List<PonderScene> all = new java.util.ArrayList<>(NETWORKS);
+        all.addAll(SlimefunScenes.ALL);
+        return all;
+    }
+
+    public static List<PonderScene> networks() {
+        return NETWORKS;
+    }
+
+    public static List<PonderScene> slimefun() {
+        return SlimefunScenes.ALL;
+    }
+
+    /** Adegan dari wiki yang sama, untuk daftar dan tombol adegan berikutnya. */
+    public static List<PonderScene> group(PonderScene scene) {
+        return NETWORKS.contains(scene) ? NETWORKS : SlimefunScenes.ALL;
     }
 
     /** Judul keluarga wiki yang punya adegan. */
@@ -77,7 +92,7 @@ public final class PonderScenes {
     /** Adegan yang menjelaskan item itu, null kalau tidak ada. */
     public static PonderScene forItem(String key) {
         Family f = NetworksWiki.get().familyOf(key);
-        return f == null ? null : BY_FAMILY.get(f.title());
+        return f == null ? SlimefunScenes.forItem(key) : BY_FAMILY.get(f.title());
     }
 
     /** {@code filled} slot pertama berisi {@code item}, sisanya kosong. */

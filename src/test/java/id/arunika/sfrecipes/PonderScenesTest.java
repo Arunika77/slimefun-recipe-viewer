@@ -46,7 +46,7 @@ class PonderScenesTest {
         Set<String> wrong = new TreeSet<>(PonderScenes.byFamily().keySet());
         wrong.removeAll(titles);
         assertEquals(Set.of(), wrong);
-        assertEquals(new HashSet<>(all), new HashSet<>(PonderScenes.byFamily().values()), "tiap adegan terbuka dari minimal satu item");
+        assertEquals(new HashSet<>(PonderScenes.networks()), new HashSet<>(PonderScenes.byFamily().values()), "tiap adegan terbuka dari minimal satu item");
         assertNotNull(PonderScenes.forItem("NTW_CONTROLLER"));
     }
 
@@ -70,10 +70,12 @@ class PonderScenesTest {
                 int[][] c = f.cells();
                 String where = s.id() + " " + f.item();
                 float t = f.span().from() + 1;
-                assertNotNull(s.blockAt(c[c.length - 1][0], c[c.length - 1][1], c[c.length - 1][2], t), where + ": tujuannya kosong");
+                Block end = s.blockAt(c[c.length - 1][0], c[c.length - 1][1], c[c.length - 1][2], t);
                 if (f.hand()) {
+                    assertTrue(end != null || s.blockAt(c[0][0], c[0][1], c[0][2], t) != null, where + ": tidak masuk atau keluar dari blok");
                     continue;
                 }
+                assertNotNull(end, where + ": tujuannya kosong");
                 assertNotNull(s.blockAt(c[0][0], c[0][1], c[0][2], t), where + ": asalnya kosong");
                 for (int i = 1; i < c.length; i++) {
                     int step = Math.abs(c[i][0] - c[i - 1][0]) + Math.abs(c[i][1] - c[i - 1][1]) + Math.abs(c[i][2] - c[i - 1][2]);

@@ -15,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import static id.arunika.sfrecipes.data.WikiText.t;
-import static id.arunika.sfrecipes.data.WikiText.tr;
 
 /** [wiki-networks] Wiki Networks: panduan awal, semua item, mode transfer, dan autocrafting. */
 public final class NetworksWikiScreen extends WikiScreen {
@@ -88,7 +87,7 @@ public final class NetworksWikiScreen extends WikiScreen {
         if (rightClick || wiki.familyOf(key) == null) {
             openRecipe(key, rightClick);
         } else {
-            openItem(key);
+            readItem(key);
         }
     }
 
@@ -98,7 +97,8 @@ public final class NetworksWikiScreen extends WikiScreen {
         reveal = true;
     }
 
-    private void openItem(String key) {
+    @Override
+    protected void readItem(String key) {
         openTab(ITEMS);
         cat = 0;
         filterBox.setValue("");
@@ -118,47 +118,12 @@ public final class NetworksWikiScreen extends WikiScreen {
         int y = begin(scroll, view);
         int x = innerX(view);
         int w = innerW(view);
-        int nameW = Math.min(92, w / 3);
-        boolean first = true;
         if (tab == START) {
             button(new Rect(x, y, w, 17), "Ponder: watch how it works", p.okColor(), b -> openTab(PONDER), "Short 3D scenes, step by step");
             y += 22;
         }
-        for (List<String> b : wiki.page(name)) {
-            y = switch (b.get(0)) {
-                case "section" -> section(b.get(1), x, first ? y : y + 5, w);
-                case "text" -> wrap(b.get(1), x, y, w, p.textPrimary()) + 3;
-                case "note" -> note(b.get(1), x, y + 2, w);
-                case "fact" -> fact(b.get(1), b.get(2), nameW, x, y, w) + 2;
-                case "step" -> itemBlock(b.get(2), b.get(1) + ". " + tr(b.get(3)), b.get(4), x, y, w);
-                case "pick" -> itemBlock(b.get(1), b.get(2), b.get(3), x, y, w);
-                case "mode" -> mode(b, x, y, w);
-                default -> throw new IllegalStateException("Unknown block " + b.get(0));
-            };
-            first = false;
-        }
+        y = blocks(wiki.page(name), x, y, w);
         end(scroll, y);
-    }
-
-    /** Gambar item di kiri; diklik membuka penjelasannya. */
-    private int itemBlock(String key, String title, String text, int x, int y, int w) {
-        Rect r = new Rect(x, y, 18, 18);
-        MinecraftGuiDraw.drawItemSlot(g, p, r, over(r), false, false);
-        icon(key, x + 1, y + 1);
-        hit(r, "read:" + key, b -> openItem(key));
-        if (over(r)) {
-            tip(index.getDisplayName(key), "Click: read more");
-        }
-        sayFit(title, x + 24, y, w - 24, p.accentText());
-        return Math.max(wrap(text, x + 24, y + 11, w - 24, p.textPrimary()), y + 19) + 5;
-    }
-
-    private int mode(List<String> b, int x, int y, int w) {
-        say(b.get(1), x, y, p.accentText());
-        y += 11;
-        y = fact("Push", b.get(2), 50, x + 6, y, w - 6);
-        y = fact("Grab", b.get(3), 50, x + 6, y, w - 6);
-        return fact("Good for", b.get(4), 50, x + 6, y, w - 6) + 5;
     }
 
     /** [ponder] Daftar adegan. */
@@ -168,7 +133,7 @@ public final class NetworksWikiScreen extends WikiScreen {
         int x = innerX(view);
         int w = innerW(view);
         y = wrap("Short 3D scenes that show how a network works. New to Networks? Start with the first one.", x, y, w, p.textPrimary()) + 4;
-        for (PonderScene s : PonderScenes.all()) {
+        for (PonderScene s : PonderScenes.networks()) {
             card(new Rect(x, y, w, 24), s.icon(), s.title(), s.about(), b -> ponder(s));
             y += 26;
         }
@@ -309,17 +274,5 @@ public final class NetworksWikiScreen extends WikiScreen {
             }
         }
         end(detail, y + 3);
-    }
-
-    private int bullets(String title, List<String> texts, int x, int y, int w) {
-        if (texts.isEmpty()) {
-            return y;
-        }
-        y = section(title, x, y, w);
-        for (String text : texts) {
-            g.fill(x + 1, y + 3, x + 4, y + 6, p.infoText());
-            y = wrap(text, x + 9, y, w - 9, p.textPrimary()) + 3;
-        }
-        return y + 4;
     }
 }
