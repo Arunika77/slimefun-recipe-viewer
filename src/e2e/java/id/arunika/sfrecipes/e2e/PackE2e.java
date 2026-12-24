@@ -102,7 +102,7 @@ final class PackE2e {
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             pages = only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
-                    resources(), recorded(), supremeMachines()) : List.of(List.of());
+                    resources(), recorded(), supremeMachines(), supremeMobs()) : List.of(List.of());
             page = 0;
             mc.gui.setScreen(new Sheet(pages.getFirst()));
         } else if (ticks == 40) {
@@ -402,16 +402,26 @@ final class PackE2e {
     }
 
     private static List<SlimefunData.SlimefunItemDef> supremeDefs() {
-        return ITEMS.stream().filter(d -> List.of("supreme_components", "supreme_cards", "supreme_machines", "supreme_electric")
-                .contains(d.group())) // mesin di belakang, supaya 133 yang pertama selalu Components dan Cards
-                .sorted(java.util.Comparator.comparing(d -> d.group().matches("supreme_(machines|electric)"))).toList();
+        var groups = List.of("supreme_components", "supreme_cards", "supreme_machines", "supreme_electric", "supreme_resource", "supreme_techmob");
+        return ITEMS.stream().filter(d -> groups.contains(d.group())) // urut per grup: 64, 69, 53, 20, 54, 162
+                .sorted(java.util.Comparator.comparing(d -> groups.indexOf(d.group()))).toList();
     }
 
     /** Mesin dan alat listrik Supreme, lalu sebagian versi compressed-nya. */
     private static List<ItemStack> supremeMachines() {
-        List<ItemStack> l = new ArrayList<>(supreme().subList(133, supremeDefs().size()));
+        List<ItemStack> l = new ArrayList<>(supreme().subList(133, 206));
         l.addAll(sample(compressedDefs().stream().filter(d -> d.group().startsWith("supreme_compressed")).map(d -> server(
                 SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList(), 60));
+        return l;
+    }
+
+    /** Resource Supreme, lalu separuh TechMob. */
+    private static List<ItemStack> supremeMobs() {
+        List<ItemStack> all = supreme();
+        List<ItemStack> l = new ArrayList<>(all.subList(206, 260));
+        for (int i = 260; i < all.size(); i += 2) {
+            l.add(all.get(i));
+        }
         return l;
     }
 
@@ -433,6 +443,11 @@ final class PackE2e {
             if (d.key().startsWith("SUPREME_SIMPLE_")) {
                 values.putInt("supreme:mob_tech_tier", 0);
                 values.putString("supreme:mob_tech_type", "SIMPLE");
+            } else if (d.group().equals("supreme_techmob")) { // pola di rekaman server: I..IX = 1..9, LOCK = LUCK
+                String[] part = d.key().split("_");
+                values.putInt("supreme:mob_tech_tier", List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX").indexOf(part[3]) + 1);
+                String type = part[1].replace("LOCK", "LUCK");
+                values.putString("supreme:mob_tech_type", (type.matches("BERSERK|INTELLIGENCE|LUCK") ? "MUTATION_" : "ROBOTIC_") + type);
             }
             tag.put("PublicBukkitValues", values);
             ItemStack real = new ItemStack(listed.getItem());
@@ -448,7 +463,7 @@ final class PackE2e {
                 wrong.add(listed.getItem() + " polos=" + plain);
             }
         }
-        check(defs.size() == 206 && wrong.isEmpty(), defs.size() + " item Components, Cards, Machines, Electric Supreme bergambar sendiri; salah "
+        check(defs.size() == 422 && wrong.isEmpty(), defs.size() + " item Components, Cards, Machines, Electric, Resource, TechMob Supreme bergambar sendiri; salah "
                 + wrong.size() + " " + wrong.stream().limit(6).toList());
     }
 
