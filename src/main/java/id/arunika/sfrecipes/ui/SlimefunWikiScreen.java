@@ -5,6 +5,7 @@ import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.RecipeIndex;
 import id.arunika.sfrecipes.data.SlimefunData.RecipeDef;
 import id.arunika.sfrecipes.data.SlimefunData.SlotIngredient;
+import id.arunika.sfrecipes.data.SlimefunNet;
 import id.arunika.sfrecipes.data.SlimefunWiki;
 import id.arunika.sfrecipes.data.SlimefunWiki.Machine;
 import id.arunika.sfrecipes.data.WikiText;
@@ -18,13 +19,15 @@ import java.util.List;
 public final class SlimefunWikiScreen extends WikiScreen {
     private static final int START = 0;
     private static final int MACHINES = 1;
-    private static final int HELP = 2;
-    private static final int PONDER = 3;
+    private static final int ENERGY = 2;
+    private static final int CARGO = 3;
+    private static final int HELP = 4;
+    private static final int PONDER = 5;
     private static final int ROW = 20;
     /** Satu blok di gambar susunan mesin. */
     private static final int CELL = 20;
 
-    private final Scroll[] pages = {new Scroll(), null, new Scroll(), new Scroll()};
+    private final Scroll[] pages = {new Scroll(), null, new Scroll(), new Scroll(), new Scroll(), new Scroll()};
     private final Scroll list = new Scroll();
     private final Scroll detail = new Scroll();
     private Machine selected = SlimefunWiki.machines().get(0);
@@ -35,7 +38,13 @@ public final class SlimefunWikiScreen extends WikiScreen {
         if (SlimefunWiki.machine(initialItemKey) != null) {
             tab = MACHINES;
             select(initialItemKey);
+        } else if (SlimefunWiki.network(initialItemKey) != null) {
+            tab = networkTab(initialItemKey);
         }
+    }
+
+    private static int networkTab(String key) {
+        return SlimefunWiki.network(key) == SlimefunNet.Kind.ENERGY ? ENERGY : CARGO;
     }
 
     @Override
@@ -45,7 +54,7 @@ public final class SlimefunWikiScreen extends WikiScreen {
 
     @Override
     protected String[] tabs() {
-        return new String[]{"Start", "Machines", "Help", "Ponder"};
+        return new String[]{"Start", "Machines", "Energy", "Cargo", "Help", "Ponder"};
     }
 
     @Override
@@ -60,8 +69,11 @@ public final class SlimefunWikiScreen extends WikiScreen {
     @Override
     protected void drawTab() {
         switch (tab) {
-            case START -> page("start");
-            case HELP -> page("help");
+            case START -> page("start", "sf_table", "Ponder: watch how to build your first machine");
+            case HELP -> page("help", "sf_mistakes", "Ponder: watch the common mistakes");
+            case ENERGY -> page("energy", "en_start", "Ponder: first power", "en_range", "Ponder: 6 blocks", "en_chain", "Ponder: go further");
+            case CARGO -> page("cargo", "cg_start", "Ponder: first items", "cg_range", "Ponder: 5 blocks", "cg_channel", "Ponder: channels",
+                    "cg_machine", "Ponder: feed a machine");
             case PONDER -> drawPonder();
             default -> drawMachines();
         }
@@ -82,14 +94,16 @@ public final class SlimefunWikiScreen extends WikiScreen {
         reveal = true;
     }
 
-    /** Mesin dasar membuka penjelasannya, item lain membuka resepnya. */
+    /** Mesin dasar dan bagian jaringan membuka penjelasannya, item lain membuka resepnya. */
     @Override
     protected void readItem(String key) {
-        if (SlimefunWiki.machine(key) == null) {
-            openRecipe(key, false);
-        } else {
+        if (SlimefunWiki.machine(key) != null) {
             openTab(MACHINES);
             select(key);
+        } else if (SlimefunWiki.network(key) != null && networkTab(key) != tab) {
+            openTab(networkTab(key));
+        } else {
+            openRecipe(key, false);
         }
     }
 
@@ -97,16 +111,26 @@ public final class SlimefunWikiScreen extends WikiScreen {
         this.minecraft.gui.setScreen(new PonderScreen(this, index, stackFactory, scene));
     }
 
-    private void page(String name) {
+    /** {@code scenes}: id adegan dan tulisan tombolnya, bergantian. */
+    private void page(String name, String... scenes) {
         Rect view = body();
         Scroll scroll = pages[tab];
         int y = begin(scroll, view);
         int x = innerX(view);
         int w = innerW(view);
-        PonderScene scene = PonderScenes.slimefun().get(tab == START ? 0 : 1);
-        button(new Rect(x, y, w, 17), tab == START ? "Ponder: watch how to build your first machine" : "Ponder: watch the common mistakes",
-                p.okColor(), b -> ponder(scene), "Short 3D scenes, step by step");
-        y = blocks(SlimefunWiki.page(name), x, y + 22, w);
+        int columns = Math.min(2, scenes.length / 2);
+        for (int i = 0; i < scenes.length / 2; i++) {
+            String id = scenes[i * 2];
+            PonderScene scene = PonderScenes.slimefun().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+            // tombol terakhir yang sendirian di barisnya selebar halaman
+            boolean alone = columns == 1 || i % 2 == 0 && i == scenes.length / 2 - 1;
+            int bw = alone ? w : (w - 4) / 2;
+            button(new Rect(i % columns == 0 ? x : x + w - bw, y, bw, 17), scenes[i * 2 + 1], p.okColor(), b -> ponder(scene), "Short 3D scenes, step by step");
+            if (alone || i % 2 == 1) {
+                y += 19;
+            }
+        }
+        y = blocks(SlimefunWiki.page(name), x, y + 3, w);
         end(scroll, y);
     }
 

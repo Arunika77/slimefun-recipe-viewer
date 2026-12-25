@@ -350,7 +350,7 @@ final class WikiE2e {
         });
         steps.add(() -> check(WikiText.isIndonesian(), "game berbahasa Indonesia: wiki ikut Indonesia"));
         photos("kecil");
-        String[][] pages = {{"Guide", "Breeding"}, {"Guide", "Breeding"}, {"Guide", "Materials"}, {"Start", "Modes", "Autocraft"}, {"Start", "Help"}};
+        String[][] pages = {{"Guide", "Breeding"}, {"Guide", "Breeding"}, {"Guide", "Materials"}, {"Start", "Modes", "Autocraft"}, {"Start", "Energy", "Cargo", "Help"}};
         for (int w = 0; w < pages.length; w++) {
             int wiki = w;
             for (String t : pages[w]) {
@@ -415,7 +415,7 @@ final class WikiE2e {
         steps.add(() -> open(3, null));
         tabs(name + "_ntw", "Start", "Items", "Modes", "Autocraft");
         steps.add(() -> open(4, null));
-        tabs(name + "_sf", "Start", "Machines", "Help", "Ponder");
+        tabs(name + "_sf", "Start", "Machines", "Energy", "Cargo", "Help", "Ponder");
         steps.add(() -> mc.gui.setScreen(new ViewerConfigScreen(null)));
         steps.add(() -> { });
         steps.add(() -> shot(prefix() + name + "_pengaturan"));
@@ -702,7 +702,7 @@ final class WikiE2e {
 
     /** [wiki-slimefun] Wiki pemula: bacaan, rincian tiap mesin, dan semua jalan masuknya. */
     private void slimefun() {
-        for (String t : List.of("Start", "Help")) {
+        for (String t : List.of("Start", "Energy", "Cargo", "Help")) {
             steps.add(() -> open(4, null));
             steps.add(() -> click("tab:" + t, 0));
             for (int i = 2; i <= 5; i++) {
@@ -749,6 +749,28 @@ final class WikiE2e {
             s.mouseClicked(new MouseButtonEvent(r.x() + 5, r.y() + 5, new MouseButtonInfo(0, 0)), false);
             check(mc.gui.screen() instanceof SlimefunWikiScreen && "GRIND_STONE".equals(((SlimefunWiki.Machine) get("selected")).key()),
                     "tombol Wiki di halaman resep membuka mesin yang sama");
+        });
+        // [wiki-energi-kargo] jalan masuk ke halaman jaringan dan adegannya
+        steps.add(() -> open(4, "ENERGY_CONNECTOR"));
+        steps.add(() -> { });
+        steps.add(() -> check(num("tab") == 2, "Energy Connector membuka halaman Energy"));
+        steps.add(() -> click("Ponder: 6 blocks", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "en_range".equals(((PonderScene) get("scene")).id()), "tombol di Energy membuka adegan jarak"));
+        steps.add(() -> open(4, "CARGO_INPUT_NODE"));
+        steps.add(() -> { });
+        steps.add(() -> check(num("tab") == 3, "Cargo Node membuka halaman Cargo"));
+        steps.add(() -> click("Ponder: feed a machine", 0));
+        steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "cg_machine".equals(((PonderScene) get("scene")).id()), "tombol di Cargo membuka adegan mesin"));
+        steps.add(() -> open(4, "CARGO_MANAGER"));
+        steps.add(() -> { });
+        steps.add(() -> click("read:CARGO_MANAGER", 0));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(mc.gui.screen() instanceof RecipeViewerScreen, "Cargo Manager di halaman Cargo membuka resepnya");
+            Screen s = mc.gui.screen();
+            Rect r = rect(s, "ntwWikiBtnRect");
+            s.mouseClicked(new MouseButtonEvent(r.x() + 5, r.y() + 5, new MouseButtonInfo(0, 0)), false);
+            check(mc.gui.screen() instanceof SlimefunWikiScreen && num("tab") == 3, "tombol Wiki di resep Cargo Manager membuka halaman Cargo");
         });
         steps.add(() -> open(4, null));
         steps.add(() -> click("tab:Ponder", 0));

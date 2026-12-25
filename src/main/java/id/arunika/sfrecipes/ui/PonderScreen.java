@@ -7,6 +7,7 @@ import id.arunika.sfrecipes.data.PonderScene.Block;
 import id.arunika.sfrecipes.data.PonderScene.Mood;
 import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.RecipeIndex;
+import id.arunika.sfrecipes.data.SlimefunNet;
 import id.arunika.sfrecipes.mixin.GuiGraphicsExtractorInvoker;
 import id.arunika.sfrecipes.render.PonderCamera;
 import id.arunika.sfrecipes.render.PonderView;
@@ -15,6 +16,7 @@ import id.arunika.sfrecipes.ui.OverlayLayout.Rect;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -42,12 +44,20 @@ public final class PonderScreen extends WikiScreen {
     private static final int YELLOW = 0xFFFFD23F;
     private static final int GREEN = 0xFF3FCB62;
     private static final int RED = 0xFFF0473E;
+    private static final int BLUE = 0xFF4FA3FF;
     private static final int PLATE = 0xF01B1F27;
     private static final int PLATE_TEXT = 0xFFF7F8FA;
     private static final int PLATE_SUB = 0xFFFFD98A;
 
     /** Bentuk blok: keadaan dunia, atau kepala bertekstur. */
-    private record Look(BlockState state, ItemStack head) {
+    private record Look(BlockState state, ItemStack head, float dx, float dy, float dz) {
+        /** Kepala yang menempel di dinding bergeser ke dinding itu. */
+        static Look onWall(BlockState state, ItemStack head, String what) {
+            int i = what.indexOf("[wall=");
+            Direction d = i < 0 ? null : Direction.byName(what.substring(i + 6, what.length() - 1));
+            return d == null ? new Look(state, head, 0, 0, 0) : new Look(state, head, d.getStepX() / 4f, 0.25f, d.getStepZ() / 4f);
+        }
+
     }
 
     private final Map<String, Look> looks = new HashMap<>();
@@ -262,7 +272,8 @@ public final class PonderScreen extends WikiScreen {
             float k = b.presence(time);
             if (k > 0) {
                 Look look = look(b.what());
-                solids.add(new PonderView.Solid(look.state(), look.head(), b.x(), b.y() + (1 - k) * 0.8f, b.z(), k));
+                solids.add(new PonderView.Solid(look.state(), look.head(), b.x() + look.dx(), b.y() + look.dy() + (1 - k) * 0.8f,
+                        b.z() + look.dz(), k));
             }
         }
         List<PonderView.Loose> loose = new ArrayList<>();
@@ -273,6 +284,7 @@ public final class PonderScreen extends WikiScreen {
                 camera, in.x(), in.y(), in.w(), in.h()));
 
         g.enableScissor(in.x(), in.y(), in.x() + in.w(), in.y() + in.h());
+        wires();
         for (PonderScene.Mark m : scene.marks()) {
             if (m.span().at(time)) {
                 outline(m);
@@ -284,6 +296,11 @@ public final class PonderScreen extends WikiScreen {
             }
         }
         plates.clear();
+        for (PonderScene.Count c : scene.counts()) {
+            if (c.span().at(time)) {
+                count(c);
+            }
+        }
         for (PonderScene.Slots s : scene.slots()) {
             if (s.span().at(time)) {
                 slotPlate(s, in);
@@ -335,7 +352,7 @@ public final class PonderScreen extends WikiScreen {
                 // tanpa nama: dengan nama, pack memilih ikon datarnya dan bukan kepala 3D
                 ItemStack head = new ItemStack(Items.PLAYER_HEAD);
                 head.set(DataComponents.PROFILE, stack(key).get(DataComponents.PROFILE));
-                return new Look(state, head);
+                return Look.onWall(state, head, k);
             }
             if (bracket >= 0) {
                 for (String pair : k.substring(bracket + 1, k.length() - 1).split(",")) {
@@ -343,7 +360,7 @@ public final class PonderScreen extends WikiScreen {
                     state = with(state, state.getBlock().getStateDefinition().getProperty(kv[0]), kv[1]);
                 }
             }
-            return new Look(state, null);
+            return new Look(state, null, 0, 0, 0);
         });
     }
 
@@ -367,6 +384,62 @@ public final class PonderScreen extends WikiScreen {
         g.pose().scale(len / 100, size / 10);
         g.fill(0, -5, 100, 5, color);
         g.pose().popMatrix();
+    }
+
+    /** [wiki-energi-kargo] Garis sambungan jaringan, dengan titik yang berjalan dari pusatnya ke luar. */
+    private void wires() {
+        if (scene.network() == null) {
+            return;
+        }
+        int color = scene.network() == SlimefunNet.Kind.ENERGY ? YELLOW : BLUE;
+        // sambungan baru muncul sesudah bloknya mendarat
+        for (SlimefunNet.Line l : SlimefunNet.lines(scene, time)) {
+            float age = time - Math.max(l.from().span().from(), l.to().span().from()) - PonderScene.DROP;
+            if (age <= 0) {
+                continue;
+            }
+            Vector3f a = middle(l.from());
+            Vector3f b = middle(l.to());
+            float k = Math.min(1, age / 8);
+            float x = a.x + (b.x - a.x) * k;
+            float y = a.y + (b.y - a.y) * k;
+            line(a.x, a.y, x, y, 3, 0xC0101318);
+            line(a.x, a.y, x, y, 1.4f, color);
+            if (k == 1) {
+                float len = Math.max(1, (float) Math.hypot(b.x - a.x, b.y - a.y));
+                for (float at = time * 1.2f % 26; at < len; at += 26) {
+                    int px = Math.round(a.x + (b.x - a.x) * at / len);
+                    int py = Math.round(a.y + (b.y - a.y) * at / len);
+                    g.fill(px - 1, py - 1, px + 2, py + 2, PLATE_TEXT);
+                }
+            }
+        }
+    }
+
+    private Vector3f middle(Block b) {
+        Look look = look(b.what());
+        return camera.project(b.x() + 0.5f + look.dx(), b.y() + 0.5f, b.z() + 0.5f + look.dz());
+    }
+
+    /** Nomor blok di antara dua bagian: hijau selama masih terjangkau, merah kalau kejauhan. */
+    private void count(PonderScene.Count c) {
+        int[][] cells = c.between();
+        boolean ok = cells.length <= scene.network().range;
+        int shown = Math.min(cells.length, 1 + (int) ((time - c.span().from()) / 6));
+        for (int i = 0; i < cells.length; i++) {
+            Vector3f at = camera.project(cells[i][0] + 0.5f, cells[i][1] + 0.5f, cells[i][2] + 0.5f);
+            String no = String.valueOf(i + 1);
+            int w = this.font.width(no) + 6;
+            int x = Math.round(at.x - w / 2f);
+            int y = Math.round(at.y) - 6;
+            plates.add(new Rect(x, y, w, 12)); // papan nama menghindari nomor, juga yang belum muncul
+            if (i >= shown) {
+                continue;
+            }
+            g.fill(x, y, x + w, y + 12, PLATE);
+            g.outline(x, y, w, 12, ok ? GREEN : RED);
+            plateText(no, x + 3, y + 2, PLATE_TEXT);
+        }
     }
 
     private static int moodColor(Mood mood) {

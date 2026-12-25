@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+import static id.arunika.sfrecipes.data.WikiText.t;
 import static id.arunika.sfrecipes.data.WikiText.tr;
 
 /**
@@ -475,6 +476,7 @@ abstract class WikiScreen extends Screen {
                 case "step" -> itemBlock(b.get(2), b.get(1) + ". " + tr(b.get(3)), b.get(4), x, y, w);
                 case "pick" -> itemBlock(b.get(1), b.get(2), b.get(3), x, y, w);
                 case "mode" -> mode(b, x, y, w);
+                case "range" -> range(b.get(1), b.get(2), Integer.parseInt(b.get(3)), Integer.parseInt(b.get(4)), x, y, w);
                 default -> throw new IllegalStateException("Unknown block " + b.get(0));
             };
             first = false;
@@ -493,6 +495,31 @@ abstract class WikiScreen extends Screen {
         }
         sayFit(title, x + 24, y, w - 24, p.accentText());
         return Math.max(wrap(text, x + 24, y + 11, w - 24, p.textPrimary()), y + 19) + 5;
+    }
+
+    /** [wiki-energi-kargo] Dua bagian jaringan dengan {@code count} blok bernomor di antaranya; lebih dari {@code max} terputus. */
+    private int range(String from, String to, int count, int max, int x, int y, int w) {
+        boolean ok = count <= max;
+        int color = ok ? p.okColor() : p.dangerText();
+        int cell = Math.min(16, (w - 40) / count);
+        int end = x + 20 + count * cell;
+        recipeSlot(from, x, y);
+        for (int i = 0; i < count; i++) {
+            int cx = x + 19 + i * cell;
+            g.fill(cx, y + 2, cx + cell - 1, y + 16, p.slotBg());
+            g.outline(cx, y + 2, cell - 1, 14, color);
+            String no = String.valueOf(i + 1);
+            say(no, cx + (cell - 1 - this.font.width(no)) / 2 + 1, y + 5, p.textPrimary());
+        }
+        recipeSlot(to, end, y);
+        String text = t(ok ? "{0} blocks: connected" : "{0} blocks: too far", count);
+        int room = x + w - end - 24;
+        if (this.font.width(text) <= room) {
+            say(text, end + 24, y + 5, color);
+            return y + 23;
+        }
+        say(text, x, y + 21, color);
+        return y + 34;
     }
 
     private int mode(List<String> b, int x, int y, int w) {

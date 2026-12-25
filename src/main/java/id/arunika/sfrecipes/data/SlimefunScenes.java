@@ -3,6 +3,7 @@ package id.arunika.sfrecipes.data;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * [ponder] Naskah adegan Slimefun dasar: menyusun mesin multiblock dan memakainya. Susunan bloknya diuji terhadap data
@@ -33,8 +34,8 @@ final class SlimefunScenes {
     private static final String COPPER = "COPPER_INGOT";
     private static final String LUMP = "ENDER_LUMP_2";
 
-    static final List<PonderScene> ALL = List.of(table(), mistakes(), metal(), grindStone(), oreCrusher(), smeltery(), compressor(),
-            armorForge(), oreWasher(), panning(), workbench(), pressureChamber(), juicer(), tableSaw(), outputChest());
+    static final List<PonderScene> ALL = Stream.concat(Stream.of(table(), mistakes(), metal(), grindStone(), oreCrusher(), smeltery(), compressor(),
+            armorForge(), oreWasher(), panning(), workbench(), pressureChamber(), juicer(), tableSaw(), outputChest()), PowerScenes.ALL.stream()).toList();
     private static final Map<String, PonderScene> BY_ITEM = new HashMap<>();
 
     static {
@@ -52,6 +53,12 @@ final class SlimefunScenes {
         link("sf_juicer", "JUICER");
         link("sf_saw", "TABLE_SAW");
         link("sf_output", "OUTPUT_CHEST");
+        link("en_start", "ENERGY_REGULATOR", "COAL_GENERATOR", "SOLAR_GENERATOR", "SOLAR_GENERATOR_2", "LAVA_GENERATOR", "BIO_REACTOR", "COMBUSTION_REACTOR");
+        link("en_range", "ENERGY_CONNECTOR");
+        link("en_chain", "SMALL_CAPACITOR", "MEDIUM_CAPACITOR", "BIG_CAPACITOR", "LARGE_CAPACITOR");
+        link("cg_start", "CARGO_MANAGER", "CARGO_INPUT_NODE", "CARGO_OUTPUT_NODE");
+        link("cg_range", "CARGO_CONNECTOR_NODE");
+        link("cg_channel", "CARGO_OUTPUT_NODE_2");
     }
 
     private SlimefunScenes() {

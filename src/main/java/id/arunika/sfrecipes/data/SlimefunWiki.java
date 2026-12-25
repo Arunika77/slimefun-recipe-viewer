@@ -145,7 +145,60 @@ public final class SlimefunWiki {
                     List.of("text", "Slimefun does not check this direction, only which block is where. So if your machine does not work, look for another mistake first."),
                     List.of("text", "Wooden fences and trapdoors may be of any wood. All other blocks must be exactly the block in the picture."),
                     List.of("text", "Keep redstone away from the dispenser. A signal makes it throw your items out."),
-                    List.of("note", "The normal recipe book cannot fill these machines. You put the items in by hand.")));
+                    List.of("note", "The normal recipe book cannot fill these machines. You put the items in by hand.")),
+            "energy", List.of(
+                    List.of("section", "What is an energy network?"),
+                    List.of("text", "Electric machines need power. A generator makes the power, and an Energy Regulator gives it to the machines."),
+                    List.of("text", "The game does not show any cables. You only see the blocks, so you have to count the distance yourself."),
+                    List.of("pick", "ENERGY_REGULATOR", "Regulator: the center", "Every network needs exactly 1. It passes the power on."),
+                    List.of("pick", "ENERGY_CONNECTOR", "Connector: the link", "Makes the network longer. From here, you may count 6 blocks again."),
+                    List.of("pick", "SMALL_CAPACITOR", "Capacitor: the storage", "Stores power for later. It also works as a connector."),
+                    List.of("pick", "COAL_GENERATOR", "Generator: the source", "Makes power. It does not pass the power on to other blocks."),
+                    List.of("pick", "ELECTRIC_FURNACE", "Machine: the user", "Uses power. It does not pass the power on either, not even to a machine next to it."),
+                    List.of("section", "How far does it reach?"),
+                    List.of("range", "ENERGY_REGULATOR", "ENERGY_CONNECTOR", "6", "6"),
+                    List.of("range", "ENERGY_REGULATOR", "ENERGY_CONNECTOR", "7", "6"),
+                    List.of("text", "\"Range: 6 Blocks\" means: at most 6 blocks between the two parts. Do not count the parts themselves."),
+                    List.of("fact", "Direction", "Only straight lines: left, right, front, back, up and down. Never diagonal."),
+                    List.of("fact", "Corners", "Place a connector exactly at the corner."),
+                    List.of("fact", "Walls", "No problem. The connection goes through every block."),
+                    List.of("section", "Check your network"),
+                    List.of("fact", "Connector", "Right-click it. The chat shows a green check mark when it is connected, and a red cross when it is not."),
+                    List.of("fact", "Regulator", "The text above it shows the balance. Green with a plus: enough power. Red with a minus: the machines need more."),
+                    List.of("fact", "Multimeter", "Right-click a machine with a Multimeter to see how much power is stored in it."),
+                    List.of("note", "Place a connector first and right-click it, before you build the rest. Then you know right away if it reaches."),
+                    List.of("section", "It does not work"),
+                    List.of("fact", "No network", "\"No Energy Network found\": nothing is within reach of the regulator. Count the blocks again."),
+                    List.of("fact", "Two centers", "\"Multiple Energy Regulators connected\": there is a second regulator within reach. Break one of them."),
+                    List.of("fact", "No power", "Is there fuel in the generator? The simple Solar Generators only work in daylight."),
+                    List.of("fact", "One machine", "Only one machine has no power? Then it is not in a straight line with the regulator, a connector or a capacitor.")),
+            "cargo", List.of(
+                    List.of("section", "What is cargo?"),
+                    List.of("text", "Cargo moves items by itself, for example from a chest into a machine. It needs no power."),
+                    List.of("text", "There are no visible pipes here either. But blue dots appear on every part that is connected."),
+                    List.of("pick", "CARGO_MANAGER", "Manager: the center", "Every cargo network needs exactly 1."),
+                    List.of("pick", "CARGO_INPUT_NODE", "Input node: takes items out", "It hangs on the chest or machine that gives the items. Input means into the network."),
+                    List.of("pick", "CARGO_OUTPUT_NODE", "Output node: puts items in", "It hangs on the chest or machine that gets the items."),
+                    List.of("pick", "CARGO_CONNECTOR_NODE", "Connector: the link", "Makes the network longer. From here, you may count 5 blocks again."),
+                    List.of("pick", "CARGO_OUTPUT_NODE_2", "Advanced output node", "An output node with a filter of its own, for sorting items."),
+                    List.of("section", "How far does it reach?"),
+                    List.of("range", "CARGO_MANAGER", "CARGO_CONNECTOR_NODE", "5", "5"),
+                    List.of("range", "CARGO_MANAGER", "CARGO_CONNECTOR_NODE", "6", "5"),
+                    List.of("text", "Cargo reaches 5 blocks, 1 less than energy. Count to the node, not to the chest it hangs on."),
+                    List.of("fact", "Direction", "Only straight lines: left, right, front, back, up and down. Never diagonal."),
+                    List.of("fact", "End points", "Input and output nodes do not pass the connection on. Only the manager and the connectors do."),
+                    List.of("fact", "Placing", "Click the side of the chest or machine. On top or below does not work."),
+                    List.of("section", "Set up the nodes"),
+                    List.of("fact", "Filter", "A new input node moves nothing, because its whitelist is empty. Put the items you want in the list."),
+                    List.of("fact", "Move all", "Click the white wool to make it a blacklist. An empty blacklist lets everything pass."),
+                    List.of("fact", "Channel", "From 1 to 16. Items only go to output nodes with the same channel as the input node."),
+                    List.of("fact", "Sharing", "Turn on Round-Robin Mode in the input node. Then the output nodes take turns."),
+                    List.of("section", "It does not work"),
+                    List.of("fact", "No blue dot", "The part is too far away or not in a straight line. Right-click a connector to check it: \"Connected!\" or \"Not connected!\"."),
+                    List.of("fact", "No dots at all", "Right-click the Cargo Manager. This turns the blue dots on or off."),
+                    List.of("fact", "No nodes", "\"No Cargo Nodes found\": nothing is within reach of the manager."),
+                    List.of("fact", "Two centers", "\"Multiple Cargo Regulators connected\": there is a second manager within reach. Break one of them."),
+                    List.of("fact", "Nothing moves", "Check the list in the input node, then the channel of both nodes, then if there is space in the target.")));
 
     private SlimefunWiki() {
     }
@@ -159,7 +212,19 @@ public final class SlimefunWiki {
         return key == null ? null : BY_KEY.get(key);
     }
 
-    /** Halaman "start" atau "help". */
+    /** [wiki-energi-kargo] Jaringan tempat item ini dibahas, null kalau tidak ada. Mesin listrik hanya contoh, jadi tidak ikut. */
+    public static SlimefunNet.Kind network(String key) {
+        if (key != null && !key.startsWith("ELECTRIC_")) {
+            for (SlimefunNet.Kind k : SlimefunNet.Kind.values()) {
+                if (k.has(key)) {
+                    return k;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Halaman "start", "energy", "cargo", atau "help". */
     public static List<List<String>> page(String name) {
         return PAGES.get(name);
     }

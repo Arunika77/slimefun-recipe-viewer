@@ -6,6 +6,7 @@ import id.arunika.sfrecipes.data.PonderScene.Block;
 import id.arunika.sfrecipes.data.PonderScene.Flow;
 import id.arunika.sfrecipes.data.PonderScenes;
 import id.arunika.sfrecipes.data.SlimefunData;
+import id.arunika.sfrecipes.data.SlimefunNet;
 import id.arunika.sfrecipes.data.WikiText;
 import id.arunika.sfrecipes.render.PonderCamera;
 import org.joml.Vector3f;
@@ -81,12 +82,23 @@ class PonderScenesTest {
                     int step = Math.abs(c[i][0] - c[i - 1][0]) + Math.abs(c[i][1] - c[i - 1][1]) + Math.abs(c[i][2] - c[i - 1][2]);
                     assertEquals(1, step, where + ": lompat di sel " + i);
                     // Line Transfer menggambar barangnya di atas deretan mesin, selain itu harus lewat blok
-                    if (!s.id().equals("line")) {
+                    if (s.network() != null) {
+                        assertTrue(s.blockAt(c[i][0], c[i][1], c[i][2], t) != null || onWire(s, c[i], t), where + ": di luar garis sambungan, sel " + i);
+                    } else if (!s.id().equals("line")) {
                         assertNotNull(s.blockAt(c[i][0], c[i][1], c[i][2], t), where + ": tidak ada blok di sel " + i);
                     }
                 }
             }
         }
+    }
+
+    private static boolean onWire(PonderScene s, int[] c, float t) {
+        return SlimefunNet.lines(s, t).stream().anyMatch(l -> between(l.from().x(), c[0], l.to().x()) && between(l.from().y(), c[1], l.to().y())
+                && between(l.from().z(), c[2], l.to().z()));
+    }
+
+    private static boolean between(int a, int x, int b) {
+        return x >= Math.min(a, b) && x <= Math.max(a, b);
     }
 
     @Test

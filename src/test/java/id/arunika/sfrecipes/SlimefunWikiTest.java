@@ -50,8 +50,8 @@ class SlimefunWikiTest {
         Set<String> clicked = new HashSet<>();
         for (PonderScene s : PonderScenes.slimefun()) {
             for (PonderScene.Click c : s.clicks()) {
-                if ("Gold Pan in your hand".equals(c.text())) {
-                    continue; // gravel di tanah, bukan mesin
+                if (s.network() != null || "Gold Pan in your hand".equals(c.text())) {
+                    continue; // gravel di tanah atau bagian jaringan, bukan mesin
                 }
                 List<String> found = SlimefunWiki.machines().stream().filter(m -> m.click() >= 0 && matches(s, c, m)).map(Machine::key).toList();
                 assertEquals(1, found.size(), s.id() + ": klik '" + c.text() + "' mengenai " + found);
@@ -130,11 +130,17 @@ class SlimefunWikiTest {
             m.how().forEach(x -> need(missing, x));
             m.know().forEach(x -> need(missing, x));
         }
-        for (String page : List.of("start", "help")) {
+        for (String page : List.of("start", "energy", "cargo", "help")) {
             for (List<String> b : SlimefunWiki.page(page)) {
-                int from = b.get(0).equals("step") ? 3 : 1;
-                if (from == 3) {
-                    assertTrue(b.get(2).startsWith("minecraft:") || db.items().containsKey(b.get(2)), b.get(2));
+                if (b.get(0).equals("range")) {
+                    assertTrue(db.items().containsKey(b.get(1)) && db.items().containsKey(b.get(2)), b.toString());
+                    assertEquals(SlimefunWiki.network(b.get(1)).range, Integer.parseInt(b.get(4)));
+                    continue;
+                }
+                int from = b.get(0).equals("step") ? 3 : b.get(0).equals("pick") ? 2 : 1;
+                if (from > 1) {
+                    String key = b.get(from - 1);
+                    assertTrue(key.startsWith("minecraft:") || db.items().containsKey(key), key);
                 }
                 b.subList(from, b.size()).forEach(x -> need(missing, x));
             }

@@ -758,7 +758,7 @@ public final class RecipeViewerScreen extends Screen {
     }
 
     private boolean isBasicMachineContext() {
-        return current != null && SlimefunWiki.machine(current.itemKey()) != null;
+        return current != null && (SlimefunWiki.machine(current.itemKey()) != null || SlimefunWiki.network(current.itemKey()) != null);
     }
 
     private Rect backBtnRect() { return new Rect(currentBoxX() + 6, currentBoxY() + 7, 16, 14); }

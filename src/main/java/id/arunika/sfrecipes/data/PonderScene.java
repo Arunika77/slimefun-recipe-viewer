@@ -96,6 +96,19 @@ public final class PonderScene {
     public record Slots(String title, int columns, List<String> items, boolean side, int x, int y, int z, Span span) {
     }
 
+    /** Hitungan blok di antara dua bagian jaringan, bernomor 1 sampai habis. */
+    public record Count(int[] a, int[] b, Span span) {
+        /** Sel di antaranya, berurutan. */
+        public int[][] between() {
+            int n = Math.max(Math.abs(b[0] - a[0]), Math.max(Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])));
+            int[][] out = new int[n - 1][];
+            for (int i = 1; i < n; i++) {
+                out[i - 1] = new int[]{a[0] + (b[0] - a[0]) / n * i, a[1] + (b[1] - a[1]) / n * i, a[2] + (b[2] - a[2]) / n * i};
+            }
+            return out;
+        }
+    }
+
     public record Step(String text, Span span) {
     }
 
@@ -115,6 +128,8 @@ public final class PonderScene {
     private final List<Tag> tags;
     private final List<Click> clicks;
     private final List<Slots> slots;
+    private final List<Count> counts;
+    private final SlimefunNet.Kind network;
     private final float length;
 
     private PonderScene(Builder b) {
@@ -130,6 +145,8 @@ public final class PonderScene {
         tags = List.copyOf(b.tags);
         clicks = List.copyOf(b.clicks);
         slots = List.copyOf(b.slots);
+        counts = List.copyOf(b.counts);
+        network = b.network;
         length = b.now;
     }
 
@@ -183,6 +200,15 @@ public final class PonderScene {
 
     public List<Slots> slots() {
         return slots;
+    }
+
+    public List<Count> counts() {
+        return counts;
+    }
+
+    /** Jaringan yang garis sambungannya digambar, null untuk adegan lain. */
+    public SlimefunNet.Kind network() {
+        return network;
     }
 
     /** Langkah yang sedang dibacakan. */
@@ -320,6 +346,8 @@ public final class PonderScene {
         private final List<Tag> tags = new ArrayList<>();
         private final List<Click> clicks = new ArrayList<>();
         private final List<Slots> slots = new ArrayList<>();
+        private final List<Count> counts = new ArrayList<>();
+        private SlimefunNet.Kind network;
         private final List<Span> untilStepEnds = new ArrayList<>();
         private float now;
 
@@ -328,6 +356,17 @@ public final class PonderScene {
             this.icon = icon;
             this.title = title;
             this.about = about;
+        }
+
+        /** [wiki-energi-kargo] Gambar garis sambungan jaringan ini, dan bolehkan aliran barang lewat udara di sepanjangnya. */
+        Builder network(SlimefunNet.Kind kind) {
+            network = kind;
+            return this;
+        }
+
+        Builder count(int x1, int y1, int z1, int x2, int y2, int z2) {
+            counts.add(new Count(new int[]{x1, y1, z1}, new int[]{x2, y2, z2}, forStep()));
+            return this;
         }
 
         /** Blok yang sudah berdiri sebelum adegan mulai. */
@@ -445,7 +484,9 @@ public final class PonderScene {
 
         /** Isi dispenser, digambar di samping mesinnya. */
         Builder menu(int x, int y, int z, String... items) {
-            return slots(x, y, z, "Dispenser", 3, true, items);
+            // judul lain boleh ditulis di depan sembilan slotnya
+            boolean titled = items.length == 10;
+            return slots(x, y, z, titled ? items[0] : "Dispenser", 3, true, titled ? Arrays.copyOfRange(items, 1, 10) : items);
         }
 
         private Builder slots(int x, int y, int z, String title, int columns, boolean side, String... items) {
@@ -457,7 +498,7 @@ public final class PonderScene {
 
         /** Aliran barang sampai {@link #stop()} atau akhir adegan. Sel ditulis x, y, z berurutan. */
         Builder flow(String item, int... xyz) {
-            flows.add(new Flow(item, cells(xyz), 18, false, new Span(now)));
+            flows.add(new Flow(item, network == null ? cells(xyz) : straight(cells(xyz)), 18, false, new Span(now)));
             return this;
         }
 
@@ -473,6 +514,21 @@ public final class PonderScene {
         Builder stop() {
             flows.forEach(f -> f.span.until = Math.min(f.span.until, now));
             return this;
+        }
+
+        /** Isi sel di antara tikungan, jadi jalan lurus cukup ditulis ujungnya. */
+        private static int[][] straight(int[][] corners) {
+            List<int[]> out = new ArrayList<>(List.of(corners[0]));
+            for (int i = 1; i < corners.length; i++) {
+                int[] at = out.get(out.size() - 1).clone();
+                while (!Arrays.equals(at, corners[i])) {
+                    for (int k = 0; k < 3; k++) {
+                        at[k] += Integer.signum(corners[i][k] - at[k]);
+                    }
+                    out.add(at.clone());
+                }
+            }
+            return out.toArray(int[][]::new);
         }
 
         private static int[][] cells(int... xyz) {
