@@ -4,10 +4,11 @@
   const REPO = 'Arunika77/slimefun-recipe-viewer';
   const AWAL = 'https://github.com/' + REPO + '/releases/download/';
   const SIMPAN = 'sfrv-rilis-2';
+  const TOTAL = 'sfrv-unduhan';
 
   async function ambil() {
     try {
-      const s = JSON.parse(sessionStorage.getItem(SIMPAN));
+      const s = JSON.parse(localStorage.getItem(SIMPAN));
       if (s && Date.now() - s.waktu < 600000) return s.data;
     } catch (e) { /* tidak ada simpanan */ }
     // GitHub memberi paling banyak 100 rilis per halaman
@@ -24,7 +25,7 @@
       const jar = x.assets.find(a => a.name.endsWith('.jar') && a.browser_download_url.startsWith(AWAL));
       return { versi, mc: mc || '26.2', jar: jar && jar.browser_download_url, unduhan: jar ? jar.download_count : 0, tanggal: x.published_at, isi: x.body || '' };
     }).filter(x => x.jar && /^\d+(\.\d+)*$/.test(x.versi));
-    try { sessionStorage.setItem(SIMPAN, JSON.stringify({ waktu: Date.now(), data })); } catch (e) { /* penuh */ }
+    try { localStorage.setItem(SIMPAN, JSON.stringify({ waktu: Date.now(), data })); } catch (e) { /* penuh */ }
     return data;
   }
 
@@ -66,8 +67,20 @@
     });
   }
 
+  // [web-unduhan] Jumlah unduhan semua versi menurut GitHub. GitHub membatasi 60 permintaan per jam per jaringan, jadi kalau
+  // ditolak dipakai angka terakhir yang tersimpan di browser ini, atau angka yang tertulis di halaman.
+  function tampilUnduhan(total) {
+    document.querySelectorAll('[data-unduhan]').forEach(e => {
+      const n = Math.max(total, Number(e.textContent.replace(/\D/g, '')));
+      e.textContent = n.toLocaleString(e.closest('[lang]').lang === 'en' ? 'en-GB' : 'id-ID');
+    });
+  }
+
   let data;
-  try { data = await ambil(); } catch (e) { return; }
+  try { data = await ambil(); } catch (e) {
+    try { tampilUnduhan(Number(localStorage.getItem(TOTAL)) || 0); } catch (e2) { /* tidak ada simpanan */ }
+    return;
+  }
 
   document.querySelectorAll('a[data-mc]').forEach(a => {
     const cocok = data.filter(x => x.mc === a.dataset.mc).sort((p, q) => banding(q.versi, p.versi))[0];
@@ -91,14 +104,9 @@
     document.querySelectorAll('[data-terakhir-versi]').forEach(e => { e.textContent = akhir.versi; });
   }
 
-  // [web-unduhan] Jumlah unduhan semua versi menurut GitHub. Tetap tersembunyi kalau GitHub tidak terjangkau.
   const total = data.reduce((n, x) => n + x.unduhan, 0);
-  if (total > 0) {
-    document.querySelectorAll('[data-unduhan]').forEach(e => {
-      e.textContent = total.toLocaleString(e.closest('[lang]').lang === 'en' ? 'en-GB' : 'id-ID');
-    });
-    document.querySelectorAll('[data-unduhan-wadah]').forEach(e => { e.hidden = false; });
-  }
+  tampilUnduhan(total);
+  try { localStorage.setItem(TOTAL, total); } catch (e) { /* penuh */ }
 
   const wadah = document.getElementById('rilis-baru');
   if (!wadah) return;
