@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="web/gaya.css">
 <script src="web/bahasa.js"></script>
 <script src="web/rilis.js" defer></script>
+<script src="web/suara.js" defer></script>
 <link rel="preload" as="image" href="web/ubin.png">
 <script src="web/pabrik.js" defer></script>
 </head>
@@ -22,8 +23,9 @@
 <a class="lompat" href="#isi"><span lang="id">Langsung ke isi</span><span lang="en">Skip to content</span></a>
 <header class="atas"><div class="wadah">
 <a class="merek" href="index.html"><img src="web/ikon.png" width="36" height="36" alt=""><span>Slimefun Recipe Viewer</span></a>
-<nav aria-label="Menu"><a href="index.html" aria-current=page><span lang="id">Beranda</span><span lang="en">Home</span></a><a href="resep.html"><span lang="id">Resep</span><span lang="en">Recipes</span></a><a href="pasang.html"><span lang="id">Cara pasang</span><span lang="en">Install</span></a><a href="wiki.html">Wiki</a><a href="perubahan.html">Changelog</a></nav>
+<nav aria-label="Menu"><a href="index.html" aria-current=page><span lang="id">Beranda</span><span lang="en">Home</span></a><a href="resep.html"><span lang="id">Resep</span><span lang="en">Recipes</span></a><a href="pasang.html"><span lang="id">Pasang</span><span lang="en">Install</span></a><a href="wiki.html">Wiki</a><a href="pack.html">Pack</a><a href="perubahan.html">Changelog</a></nav>
 <div class="bahasa" role="group" aria-label="Bahasa / Language"><button type="button" data-pilih="id">ID</button><button type="button" data-pilih="en">EN</button></div>
+<button type="button" class="suara" aria-pressed="true" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="gelombang" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sembunyi"><span lang="id">Efek suara</span><span lang="en">Sound effects</span></span></button>
 </div></header>
 <main id="isi">
 
@@ -34,14 +36,14 @@
 <div class="henti mula" data-henti><div class="wadah"><div class="sambut">
 <h1><span lang="id">Semua resep Slimefun, langsung di dalam game</span><span lang="en">Every Slimefun recipe, right inside the game</span></h1>
 <p class="besar"><span lang="id">Cari item, lihat resepnya, lalu biarkan mod ini menghitung semua bahan yang Anda butuhkan. Cukup dipasang di komputer Anda, server tidak perlu memasang apa pun.</span><span lang="en">Find an item, see its recipe, and let the mod work out every material you need. You only install it on your own computer. The server does not need anything.</span></p>
-<div class="unduhan" id="unduh"><a class="unduh" data-mc="26.2" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0/slimefun-recipe-viewer-1.42.0.jar">
+<div class="unduhan" id="unduh"><a class="unduh" data-mc="26.2" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0/slimefun-recipe-viewer-1.47.0.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 26.2</span><span lang="en">Download for 26.2</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a><a class="unduh" data-mc="26.3" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0%2B26.3/slimefun-recipe-viewer-1.42.0%2B26.3.jar">
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a><a class="unduh" data-mc="26.3" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0%2B26.3/slimefun-recipe-viewer-1.47.0%2B26.3.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 26.3</span><span lang="en">Download for 26.3</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a><a class="unduh" data-mc="1.21.11" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0%2B1.21.11/slimefun-recipe-viewer-1.42.0%2B1.21.11.jar">
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a><a class="unduh" data-mc="1.21.11" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0%2B1.21.11/slimefun-recipe-viewer-1.47.0%2B1.21.11.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 1.21.11</span><span lang="en">Download for 1.21.11</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a></div>
-<p class="terakhir"><span lang="id">Terakhir diperbarui: <b data-terakhir>24 Desember 2026</b>, versi <span data-terakhir-versi>1.42.0</span></span><span lang="en">Last updated: <b data-terakhir>24 December 2026</b>, version <span data-terakhir-versi>1.42.0</span></span>. <span data-unduhan-wadah hidden><span lang="id">Sudah diunduh <b data-unduhan></b> kali.</span><span lang="en">Downloaded <b data-unduhan></b> times.</span> </span><a href="perubahan.html"><span lang="id">Lihat apa yang baru</span><span lang="en">See what is new</span></a></p>
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a></div>
+<p class="terakhir"><span lang="id">Terakhir diperbarui: <b data-terakhir>25 Desember 2026</b>, versi <span data-terakhir-versi>1.47.0</span></span><span lang="en">Last updated: <b data-terakhir>25 December 2026</b>, version <span data-terakhir-versi>1.47.0</span></span>. <span data-unduhan-wadah hidden><span lang="id">Sudah diunduh <b data-unduhan></b> kali.</span><span lang="en">Downloaded <b data-unduhan></b> times.</span> </span><a href="perubahan.html"><span lang="id">Lihat apa yang baru</span><span lang="en">See what is new</span></a></p>
 <p class="kecil"><span lang="id">Angka di tombol adalah versi Minecraft Anda. Butuh Fabric dan Fabric API.</span><span lang="en">The number on the button is your Minecraft version. Needs Fabric and Fabric API.</span>
 <a href="pasang.html"><span lang="id">Baru pertama kali? Lihat cara pasang</span><span lang="en">First time? See how to install</span></a></p>
 <p><span lang="id">Main di Bedrock atau HP? <a href="resep.html">Cari resep di sini, tanpa memasang mod</a></span><span lang="en">On Bedrock or a phone? <a href="resep.html">Look up recipes here, with no mod</a></span></p>
@@ -70,13 +72,13 @@
 <div class="henti akhir" data-henti><div class="wadah"><article class="papan">
 <h2><span lang="id">Pasang di game Anda</span><span lang="en">Add it to your game</span></h2>
 <p><span lang="id">Pilih versi Minecraft Anda. Gratis, dan server tidak perlu memasang apa pun.</span><span lang="en">Pick your Minecraft version. It is free, and the server does not need anything.</span></p>
-<div class="unduhan"><a class="unduh" data-mc="26.2" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0/slimefun-recipe-viewer-1.42.0.jar">
+<div class="unduhan"><a class="unduh" data-mc="26.2" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0/slimefun-recipe-viewer-1.47.0.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 26.2</span><span lang="en">Download for 26.2</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a><a class="unduh" data-mc="26.3" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0%2B26.3/slimefun-recipe-viewer-1.42.0%2B26.3.jar">
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a><a class="unduh" data-mc="26.3" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0%2B26.3/slimefun-recipe-viewer-1.47.0%2B26.3.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 26.3</span><span lang="en">Download for 26.3</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a><a class="unduh" data-mc="1.21.11" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.42.0%2B1.21.11/slimefun-recipe-viewer-1.42.0%2B1.21.11.jar">
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a><a class="unduh" data-mc="1.21.11" href="https://github.com/Arunika77/slimefun-recipe-viewer/releases/download/v1.47.0%2B1.21.11/slimefun-recipe-viewer-1.47.0%2B1.21.11.jar">
 <span class="unduh-judul"><span lang="id">Download untuk 1.21.11</span><span lang="en">Download for 1.21.11</span></span>
-<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.42.0</b></span></a></div></article></div></div>
+<span class="unduh-ket"><span lang="id">Versi mod</span><span lang="en">Mod version</span> <b data-versi>1.47.0</b></span></a></div></article></div></div>
 </div></section>
 
 <section><div class="wadah dua">
@@ -94,6 +96,20 @@
 <p><a class="tombol" href="wiki.html#automake"><span lang="id">Pelajari AutoMake</span><span lang="en">Learn AutoMake</span></a></p></div>
 </div></section>
 
+<section><div class="wadah dua">
+<div><h2><span lang="id">Bingung cara membangunnya?</span><span lang="en">Not sure how to build it?</span></h2>
+<p><span lang="id">Tahan <kbd>W</kbd> pada sebuah item untuk melihat animasi 3D: blok mana yang ditaruh lebih dulu, berapa jaraknya, dan bagian mana yang diklik.</span><span lang="en">Hold <kbd>W</kbd> on an item to watch a 3D animation: which block goes first, how far apart they can be, and where to click.</span></p>
+<p><span lang="id">Ada untuk mesin dasar, listrik, cargo, dan Networks.</span><span lang="en">Available for basic machines, energy, cargo and Networks.</span></p>
+<p><a class="tombol" href="wiki.html#belajar"><span lang="id">Belajar Slimefun</span><span lang="en">Learn Slimefun</span></a></p></div>
+<figure><a href="web/ponder.webp"><img src="web/ponder.webp" width="928" height="580" loading=lazy alt="Animasi Cargo di dalam game."></a><figcaption><span lang="id">Animasi Cargo di dalam game.</span><span lang="en">The Cargo animation in the game.</span></figcaption></figure>
+</div></section>
+
+<section class="pita"><div class="wadah server">
+<h2><span lang="id">Resource pack ikan Magic Fishing</span><span lang="en">Magic Fishing fish resource pack</span></h2>
+<p><span lang="id">285 ikan dengan gambarnya masing-masing, sebagai tambahan gratis untuk To Infinity buatan Racingsky.</span><span lang="en">285 fish with their own pictures, as a free add-on for To Infinity by Racingsky.</span></p>
+<p><a class="tombol" href="pack.html"><span lang="id">Lihat dan unduh</span><span lang="en">See and download</span></a></p>
+</div></section>
+
 <section><div class="wadah server">
 <h2><span lang="id">Belum punya server Slimefun?</span><span lang="en">Need a Slimefun server?</span></h2>
 <p><span lang="id">Coba <strong>Hama Universe</strong>. Data resep di mod ini disesuaikan dengan addon yang ada di sana.</span><span lang="en">Try <strong>Hama Universe</strong>. The recipe data in this mod follows the addons used there.</span></p>
@@ -103,7 +119,7 @@
 
 </main>
 <footer><div class="wadah">
-<p><span lang="id">Terakhir diperbarui: <b data-terakhir>24 Desember 2026</b>, versi <span data-terakhir-versi>1.42.0</span></span><span lang="en">Last updated: <b data-terakhir>24 December 2026</b>, version <span data-terakhir-versi>1.42.0</span></span></p>
+<p><span lang="id">Terakhir diperbarui: <b data-terakhir>25 Desember 2026</b>, versi <span data-terakhir-versi>1.47.0</span></span><span lang="en">Last updated: <b data-terakhir>25 December 2026</b>, version <span data-terakhir-versi>1.47.0</span></span></p>
 <p><span lang="id">Dibuat oleh Arunika. Gratis dan terbuka dengan lisensi MIT.</span><span lang="en">Made by Arunika. Free and open source under the MIT License.</span></p>
 <p><span lang="id">Terima kasih kepada Mybezo, yang mengerjakan versi Slimefun dan addon yang menjadi dasar data mod ini, dan kepada semua pembuat aslinya. Mod ini dibuat terpisah dan tidak berafiliasi dengan mereka.</span><span lang="en">Thanks to Mybezo, who works on the Slimefun and addon versions this mod's data is based on, and to all of the original authors. This mod is a separate project and is not affiliated with them.</span></p>
 <p><a href="https://github.com/Arunika77/slimefun-recipe-viewer"><span lang="id">Kode sumber</span><span lang="en">Source code</span></a> <a href="https://github.com/Arunika77/slimefun-recipe-viewer/issues"><span lang="id">Lapor masalah</span><span lang="en">Report a problem</span></a></p>

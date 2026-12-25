@@ -69,6 +69,21 @@ BERANDA = f"""
 <p><a class="tombol" href="wiki.html#automake">{T("Pelajari AutoMake", "Learn AutoMake")}</a></p></div>
 </div></section>
 
+<section><div class="wadah dua">
+<div><h2>{T("Bingung cara membangunnya?", "Not sure how to build it?")}</h2>
+{P("Tahan [[W]] pada sebuah item untuk melihat animasi 3D: blok mana yang ditaruh lebih dulu, berapa jaraknya, dan bagian mana yang diklik.",
+   "Hold [[W]] on an item to watch a 3D animation: which block goes first, how far apart they can be, and where to click.")}
+{P("Ada untuk mesin dasar, listrik, cargo, dan Networks.", "Available for basic machines, energy, cargo and Networks.")}
+<p><a class="tombol" href="wiki.html#belajar">{T("Belajar Slimefun", "Learn Slimefun")}</a></p></div>
+{foto("ponder", 928, 580, "Animasi Cargo di dalam game.", "The Cargo animation in the game.")}
+</div></section>
+
+<section class="pita"><div class="wadah server">
+<h2>{T("Resource pack ikan Magic Fishing", "Magic Fishing fish resource pack")}</h2>
+{P("285 ikan dengan gambarnya masing-masing, sebagai tambahan gratis untuk To Infinity buatan Racingsky.", "285 fish with their own pictures, as a free add-on for To Infinity by Racingsky.")}
+<p><a class="tombol" href="pack.html">{T("Lihat dan unduh", "See and download")}</a></p>
+</div></section>
+
 <section><div class="wadah server">
 <h2>{T("Belum punya server Slimefun?", "Need a Slimefun server?")}</h2>
 {P("Coba **Hama Universe**. Data resep di mod ini disesuaikan dengan addon yang ada di sana.",

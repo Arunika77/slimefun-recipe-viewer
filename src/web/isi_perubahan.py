@@ -2,6 +2,17 @@
 from alat import T, daftar, jar
 
 RILIS = [
+    ("1.47.0", "25 Desember 2026", "25 December 2026", ["26.2", "26.3", "1.21.11"],
+     ("Belajar Slimefun lewat animasi", "Learn Slimefun with animations"), [
+        ("**Ponder: animasi 3D di dalam game.** Tahan [[W]] pada sebuah item, lalu lihat cara membangun dan memakainya langkah demi langkah. Ada 33 animasi.", "**Ponder: 3D animations inside the game.** Hold [[W]] on an item to see how to build and use it, step by step. There are 33 animations."),
+        ("**Wiki Slimefun untuk pemula**: apa yang dikerjakan lebih dulu, cara membangun 13 mesin dasar, dan arti pesan yang muncul saat mesin tidak jalan.", "**A Slimefun wiki for beginners**: what to do first, how to build the 13 basic machines, and what the messages mean when a machine does not work."),
+        ("**Energy dan Cargo dijelaskan dengan garis sambungan.** Jarak antar bagian dihitung per blok: paling banyak 6 blok di antaranya untuk listrik, dan 5 blok untuk cargo.", "**Energy and Cargo explained with visible lines.** The distance is counted block by block: at most 6 blocks in between for energy and 5 for cargo."),
+        ("**Ponder untuk Networks**: penyimpanan, transfer, listrik, dan autocraft.", "**Ponder for Networks**: storage, transfers, power and automatic crafting."),
+        ("**Progres ikan Magic Fishing.** Tekan [[Shift]] + [[J]] untuk melihat ikan mana yang sudah ada di Aquarium atau Refinery, dan mana yang belum.", "**Magic Fishing progress.** Press [[Shift]] + [[J]] to see which fish are already in an Aquarium or a Refinery and which are not."),
+        ("**AutoMake mendukung Fast Mob Data Infuser**, dan gambar Mob Data Card dari resource pack tampil di item aslinya.", "**AutoMake supports the Fast Mob Data Infuser**, and Mob Data Card textures from your resource pack show on the real item."),
+        ("Tekan [[U]] pada mesin dasar untuk melihat semua barang yang dibuat di sana.", "Press [[U]] on a basic machine to see everything made there."),
+        ("Perbaikan: kalau listrik mesin tidak cukup untuk satu putaran besar, AutoMake mencoba jumlah yang lebih kecil.", "Fixed: when a machine lacks the power for a large round, AutoMake tries a smaller amount."),
+     ]),
     ("1.42.0", "24 Desember 2026", "24 December 2026", ["26.2", "26.3", "1.21.11"],
      ("Wiki dalam bahasa Indonesia", "Wikis in Indonesian"), [
         ("**Keempat wiki di dalam game sekarang tersedia dalam bahasa Indonesia**: Networks, GCE, Cultivation, dan SlimeTinker.", "**All four in-game wikis are now available in Indonesian**: Networks, GCE, Cultivation and SlimeTinker."),

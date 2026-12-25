@@ -37,6 +37,11 @@ nav a[aria-current] { background: var(--hijau); }
 .bahasa button { font: inherit; font-weight: 700; font-size: .88rem; min-width: 44px; min-height: 38px; border: 0; background: var(--putih); color: inherit; cursor: pointer; }
 .bahasa button[aria-pressed="true"] { background: var(--tinta); color: var(--putih); }
 .bahasa button:focus-visible { outline-offset: -4px; }
+.suara { display: grid; place-items: center; width: 44px; min-height: 42px; padding: 0; background: var(--putih); color: inherit; border: var(--garis); border-radius: 6px; cursor: pointer; }
+.suara[hidden] { display: none; }
+.suara[aria-pressed="true"] { background: var(--hijau); }
+.suara[aria-pressed="true"] .silang, .suara[aria-pressed="false"] .gelombang { display: none; }
+.sembunyi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* beranda */
 main > section { padding-block: 3.5rem; }
@@ -116,6 +121,18 @@ tbody tr + tr { border-top: 1px solid #b9c4bd; }
 .langkah > li::before { content: counter(langkah); position: absolute; left: 0; top: -.2rem; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; background: var(--hijau); border: var(--garis); border-radius: 8px; font-weight: 800; }
 .langkah h2 { font-size: 1.4rem; margin-bottom: .6rem; }
 .langkah .unduhan { margin: .7rem 0; }
+
+/* [web-pack] resource pack ikan */
+.contoh-ikan { list-style: none; padding: 0; margin: 1.6rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: .8rem; }
+.contoh-ikan li { margin: 0; padding: .7rem .4rem .6rem; text-align: center; font-size: .92rem; font-weight: 600; line-height: 1.25; background: var(--putih); border: var(--garis); border-radius: 8px; }
+.ikan { display: block; width: 64px; height: 64px; margin: 0 auto .4rem; background: url(ikan.png) 0 0 / 1900% 1500% no-repeat; image-rendering: pixelated; }
+.pack .unduh { flex-basis: 260px; }
+.pack .kedua { background: var(--putih); }
+.pack h2 { margin-top: 2.2rem; }
+.pack .langkah h2 { margin-top: 0; }
+.pack .langkah { margin-top: 2rem; }
+.lembar-ikan { overflow-x: auto; background: #c9d1cb; border: var(--garis); border-radius: 8px; padding: .8rem; }
+.lembar-ikan img { image-rendering: pixelated; width: 100%; min-width: 608px; }
 
 /* wiki */
 .wiki { padding-block: 2rem 3rem; }

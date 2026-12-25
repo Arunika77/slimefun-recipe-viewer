@@ -20,8 +20,13 @@ packs.mkdir(parents=True, exist_ok=True)
 copies = [packs / "uji-xmikux.zip", packs / "uji-toinfinity.zip"]
 if "SFR_PACK26" in os.environ:  # [e2e-paket26] argumen: <pack> - [versi], SFR_PACK26 = <pack>.check.json
     copies = [packs / "uji-nama.zip"]
-for a, b in zip(sys.argv[1:3], copies):
-    shutil.copyfile(a, b)
+if "SFR_IKAN" in os.environ:  # [pack-ikan] argumen: - <To Infinity asli> [versi], SFR_IKAN = <zip pack ikan>
+    copies = [copies[1], packs / "uji-ikan.zip"]
+    shutil.copyfile(sys.argv[2], copies[0])
+    shutil.copyfile(os.environ["SFR_IKAN"], copies[1])
+else:
+    for a, b in zip(sys.argv[1:3], copies):
+        shutil.copyfile(a, b)
 if "SFR_SODIUM" in os.environ:  # [beban-animasi]
     (run / "mods").mkdir(exist_ok=True)
     copies.append(run / "mods" / "uji-sodium.jar")
@@ -45,6 +50,6 @@ finally:
         c.unlink(missing_ok=True)
 text = log.read_text(encoding="utf8", errors="replace")
 for line in text.splitlines():
-    if re.search(r"\[e2e\]|BUILD FAILED|error:|uji-xmikux|uji-toinf|uji-nama", line):
+    if re.search(r"\[e2e\]|BUILD FAILED|error:|uji-xmikux|uji-toinf|uji-nama|uji-ikan", line):
         print(line[:400])
 sys.exit(0 if re.search(r"HASIL pass=\d+ fail=0", text) else 1)

@@ -31,6 +31,9 @@ DAFTAR = {
     "networks": (S + "30-networks-wiki.png", None),
     "mesin-label": (S + "31-machine-labels.png", None),
     "mesin-daftar": (S + "32-machine-list.png", None),
+    "wiki-slimefun": (S + "33-slimefun-wiki.png", (36, 22, 818, 456)),
+    "ponder": (S + "34-ponder-cargo.png", (330, 60, 1258, 640)),
+    "ikan-progres": (S + "35-fish-progress.png", (234, 28, 1046, 692)),
 }
 KE.mkdir(exist_ok=True)
 

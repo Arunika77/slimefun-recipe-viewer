@@ -38,8 +38,12 @@ final class PackE2e {
     private static final String CHECK = System.getenv("SFR_PACK26");
     /** [tangan] SFR_TANGAN=1: hanya alat, mesin, dan Tech Mob Supreme di pack To Infinity, lalu foto saat dipegang. */
     private static final boolean HAND = System.getenv("SFR_TANGAN") != null;
+    /** [pack-ikan] SFR_IKAN=<zip>: To Infinity asli dulu, lalu ditambah pack ikan di atasnya; item lain tidak boleh berubah. */
+    private static final boolean FISH = System.getenv("SFR_IKAN") != null;
+    private static final String F = "file/uji-ikan.zip";
     private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
-    private static final List<List<String>> CASES = CHECK != null ? List.of(List.of(), List.of(N)) : HAND ? List.of(List.of(T))
+    private static final List<List<String>> CASES = FISH ? List.of(List.of(T), List.of(T, F))
+            : CHECK != null ? List.of(List.of(), List.of(N)) : HAND ? List.of(List.of(T))
             : List.of(List.of(X), List.of(T), List.of(X, T), List.of(T, X));
     private final Map<String, String> vanilla = new LinkedHashMap<>();
 
@@ -134,7 +138,9 @@ final class PackE2e {
             return;
         }
         if (++ticks == 5) {
-            if (CHECK != null) {
+            if (FISH) {
+                measureFishPack(mc);
+            } else if (CHECK != null) {
                 measureNames(mc);
             } else if (HAND) {
                 measureGear(mc);
@@ -145,7 +151,7 @@ final class PackE2e {
             }
             boolean only = CHECK == null && CASES.get(at).equals(List.of(T));
             slotFrom = HAND ? 0 : 8;
-            pages = HAND ? List.of(gear(), supremeMachines(), supreme().subList(260, 422), supreme().subList(64, 133)) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
+            pages = FISH ? (at == 0 ? List.of(List.of()) : List.of(sample(fish(), 66), sample(fish(), 285))) : HAND ? List.of(gear(), supremeMachines(), supreme().subList(260, 422), supreme().subList(64, 133)) : only ? List.of(tools(), sample(compressed(), 66), sample(cultivation(), 66), supreme().subList(0, 133),
                     resources(), recorded(), supremeMachines(), supremeMobs(), trueSize(), gear(), supremeMachines(), supreme().subList(260, 422), supreme().subList(64, 133)) : List.of(List.of());
             page = 0;
             if (HAND) {
@@ -295,6 +301,38 @@ final class PackE2e {
                 "kartu kosong memakai gambar pack: " + sprite(mc, empty));
         ItemStack plain = new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE);
         check(sprite(mc, serverCard(plain.getItem(), "tidak_ada")).equals(sprite(mc, plain)), "kartu mob asing tidak diubah");
+    }
+
+    private static List<ItemStack> fish() {
+        return ITEMS.stream().filter(d -> d.group().startsWith("mf_fish")).map(d -> server(SlimefunRecipeViewerClient.STACK_FACTORY
+                .getStackForSlimefun(d.key(), 1).getItem(), d.key(), false)).toList();
+    }
+
+    /** [pack-ikan] Putaran pertama mencatat gambar semua item di To Infinity asli, putaran kedua membandingkannya. */
+    private void measureFishPack(Minecraft mc) {
+        Map<String, String> now = new LinkedHashMap<>();
+        for (var d : ITEMS) {
+            if (!d.group().startsWith("mf_fish")) {
+                ItemStack listed = SlimefunRecipeViewerClient.STACK_FACTORY.getStackForSlimefun(d.key(), 1);
+                now.put(d.key(), sprite(mc, listed) + " " + sprite(mc, server(listed.getItem(), d.key(), false)));
+            }
+        }
+        for (var it : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            now.put(it.toString(), sprite(mc, new ItemStack(it)));
+        }
+        if (at == 0) {
+            vanilla.putAll(now);
+            long own = now.values().stream().filter(s -> s.startsWith("slimefun:")).count();
+            check(own > 500, "To Infinity asli terpasang, " + own + " item Slimefun bergambar pack");
+            return;
+        }
+        List<String> changed = now.entrySet().stream().filter(e -> !e.getValue().equals(vanilla.get(e.getKey())))
+                .map(e -> e.getKey() + ": " + vanilla.get(e.getKey()) + " jadi " + e.getValue()).toList();
+        check(now.size() == vanilla.size() && changed.isEmpty(), now.size() + " item lain tidak berubah, beda " + changed.size() + " "
+                + changed.stream().limit(5).toList());
+        measureFish(mc);
+        var pack = mc.getResourcePackRepository().getPack(F);
+        check(pack.getCompatibility().isCompatible(), "pack ikan cocok dengan versi game (" + pack.getCompatibility() + ")");
     }
 
     /** [ikan-ajaib] Tiap ikan punya gambar sendiri, lewat ID server maupun lewat nama dari mod; ikan vanilla tetap. */

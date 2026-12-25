@@ -18,13 +18,15 @@ from isi_pasang import PASANG  # noqa: E402
 from isi_wiki import WIKI  # noqa: E402
 from isi_resep import RESEP, versi  # noqa: E402
 from isi_perubahan import PERUBAHAN, terakhir  # noqa: E402
+from isi_pack import PACK  # noqa: E402
 from alat import T, ALAMAT, REPO  # noqa: E402
 
 HALAMAN = [
     ("index.html", T("Beranda", "Home"), "Slimefun Recipe Viewer", BERANDA),
     ("resep.html", T("Resep", "Recipes"), "Resep / Recipes", RESEP),
-    ("pasang.html", T("Cara pasang", "Install"), "Cara pasang / Install", PASANG),
+    ("pasang.html", T("Pasang", "Install"), "Cara pasang / Install", PASANG),
     ("wiki.html", T("Wiki", "Wiki"), "Wiki", WIKI),
+    ("pack.html", T("Pack", "Pack"), "Resource pack", PACK),
     ("perubahan.html", T("Changelog", "Changelog"), "Changelog", PERUBAHAN),
 ]
 PABRIK = '\n<link rel="preload" as="image" href="web/ubin.png">\n<script src="web/pabrik.js" defer></script>'
@@ -37,10 +39,13 @@ RINGKAS_RESEP = ("Cari 7.994 resep Slimefun dan addonnya langsung di browser, le
                  "Tanpa memasang mod, bisa di HP dan untuk pemain Bedrock.")
 
 
+RINGKAS_PACK = ("285 gambar ikan untuk addon Magic Fishing di Slimefun. Pack tambahan gratis untuk To Infinity buatan Racingsky.")
+
+
 def halaman(berkas, judul, isi):
     menu = "".join(
         f'<a href="{b}"{" aria-current=page" if b == berkas else ""}>{nama}</a>' for b, nama, _, _ in HALAMAN)
-    ringkas = RINGKAS_RESEP if berkas == "resep.html" else RINGKAS
+    ringkas = {"resep.html": RINGKAS_RESEP, "pack.html": RINGKAS_PACK}.get(berkas, RINGKAS)
     tajuk = judul if berkas == "index.html" else f"{judul} | Slimefun Recipe Viewer"
     return f"""<!DOCTYPE html>
 <html lang="id" data-bahasa="id">
@@ -58,7 +63,8 @@ def halaman(berkas, judul, isi):
 <link rel="icon" href="web/ikon.png">
 <link rel="stylesheet" href="web/gaya.css">
 <script src="web/bahasa.js"></script>
-<script src="web/rilis.js" defer></script>{SKRIP.get(berkas, "")}
+<script src="web/rilis.js" defer></script>
+<script src="web/suara.js" defer></script>{SKRIP.get(berkas, "")}
 </head>
 <body>
 <a class="lompat" href="#isi">{T("Langsung ke isi", "Skip to content")}</a>
@@ -66,6 +72,7 @@ def halaman(berkas, judul, isi):
 <a class="merek" href="index.html"><img src="web/ikon.png" width="36" height="36" alt=""><span>Slimefun Recipe Viewer</span></a>
 <nav aria-label="Menu">{menu}</nav>
 <div class="bahasa" role="group" aria-label="Bahasa / Language"><button type="button" data-pilih="id">ID</button><button type="button" data-pilih="en">EN</button></div>
+<button type="button" class="suara" aria-pressed="true" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="gelombang" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="silang" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sembunyi">{T("Efek suara", "Sound effects")}</span></button>
 </div></header>
 <main id="isi">
 {isi}
