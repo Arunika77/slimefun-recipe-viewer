@@ -92,7 +92,8 @@ public final class PonderScene {
     }
 
     /** Isi menu: tiap unsur "KUNCI*jumlah", "" untuk slot kosong, dan awalan "!" untuk slot bermasalah. */
-    public record Slots(String title, int columns, List<String> items, int x, int y, int z, Span span) {
+    /** {@code side}: papannya di samping bangunan, supaya blok di atasnya tetap kelihatan. */
+    public record Slots(String title, int columns, List<String> items, boolean side, int x, int y, int z, Span span) {
     }
 
     public record Step(String text, Span span) {
@@ -439,9 +440,18 @@ public final class PonderScene {
         }
 
         Builder slots(int x, int y, int z, String title, int columns, String... items) {
+            return slots(x, y, z, title, columns, false, items);
+        }
+
+        /** Isi dispenser, digambar di samping mesinnya. */
+        Builder menu(int x, int y, int z, String... items) {
+            return slots(x, y, z, "Dispenser", 3, true, items);
+        }
+
+        private Builder slots(int x, int y, int z, String title, int columns, boolean side, String... items) {
             // menu yang sama berganti isi: yang lama ditutup
             slots.stream().filter(s -> s.x == x && s.y == y && s.z == z).forEach(s -> s.span.until = Math.min(s.span.until, now));
-            slots.add(new Slots(title, columns, List.of(items), x, y, z, forStep()));
+            slots.add(new Slots(title, columns, List.of(items), side, x, y, z, forStep()));
             return this;
         }
 

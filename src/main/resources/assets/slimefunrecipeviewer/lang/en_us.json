@@ -182,7 +182,7 @@
   "sfrecipes.config.open_gce_wiki": "GCE Wiki",
   "sfrecipes.config.open_clt_wiki": "Cultivation",
   "sfrecipes.config.open_st_wiki": "Tinker Wiki",
-  "sfrecipes.config.open_ntw_wiki": "Networks Wiki",
+  "sfrecipes.config.open_ntw_wiki": "Networks",
   "sfrecipes.config.guide_recipes": "Guide Recipes",
   "sfrecipes.config.guide_recipes.tooltip": "New recipes read from the server's Slimefun Guide: list, export, forget.",
   "sfrecipes.config.keep_query": "Keep Search Text",

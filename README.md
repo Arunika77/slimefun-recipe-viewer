@@ -59,6 +59,7 @@
 
 ### Built-In Addon Wikis
 - **English and Indonesian** (from v1.42.0): the wikis follow your Minecraft language, and a button in the top right corner switches it. Item, effect and mode names stay in English to match the server.
+- **Slimefun for beginners** (from v1.46.0): what Slimefun is, what to do first, how to build and use the 13 basic machines, and what the error messages mean. 15 Ponder scenes show each machine being built block by block. Hold **W** on a basic machine, press the Wiki button on its recipe page, or open it from the settings.
 - **Ponder scenes for Networks** (from v1.45.0): 11 short 3D animations that show, step by step, how a network works: storage, transfers, power and automatic crafting. Hold **W** on a Networks item, or open the Ponder tab in the Networks Wiki.
 - **Genetic Chickengineering:** Mendelian chicken gene combinations and breeding reference.
 - **Cultivation:** Crop breeding, cross-pollination, and propagation reference.

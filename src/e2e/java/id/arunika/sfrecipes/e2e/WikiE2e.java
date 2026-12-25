@@ -727,12 +727,14 @@ final class WikiE2e {
         steps.add(() -> click("Ponder: watch how to build your first machine", 0));
         steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "sf_table".equals(((PonderScene) get("scene")).id()), "tombol di Start membuka adegan pertama"));
         steps.add(() -> open(4, null));
+        steps.add(() -> wheel(-15));
         steps.add(() -> click("read:GRIND_STONE", 0));
         steps.add(() -> { });
         steps.add(() -> check(num("tab") == 1 && "GRIND_STONE".equals(((SlimefunWiki.Machine) get("selected")).key()), "gambar mesin di Start membuka rinciannya"));
         steps.add(() -> click("Ponder", 0));
         steps.add(() -> check(mc.gui.screen() instanceof PonderScreen && "sf_grind".equals(((PonderScene) get("scene")).id()), "tombol Ponder membuka adegan mesin itu"));
         steps.add(() -> open(4, null));
+        steps.add(() -> wheel(-15));
         steps.add(() -> click("read:GOLD_PAN", 0));
         steps.add(() -> check(mc.gui.screen() instanceof RecipeViewerScreen, "item biasa di Start membuka resepnya"));
         steps.add(() -> open(4, "GRIND_STONE"));

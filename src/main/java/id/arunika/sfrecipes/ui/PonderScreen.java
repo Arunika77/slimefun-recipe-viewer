@@ -472,12 +472,34 @@ public final class PonderScreen extends WikiScreen {
         plateText(text, r.x() + 20, r.y() + 14, PLATE_TEXT);
     }
 
+    /** Papan di kanan semua blok yang sedang ada, dengan garis dari bloknya. */
+    private Rect sidePlate(PonderScene.Slots s, int w, int h, Rect in) {
+        float right = 0;
+        for (PonderScene.Block b : scene.blocks()) {
+            if (b.span().at(time)) {
+                for (int i = 0; i < 4; i++) {
+                    right = Math.max(right, camera.project(b.x() + (i & 1), b.y() + 0.5f, b.z() + (i >> 1)).x);
+                }
+            }
+        }
+        Vector3f at = camera.project(s.x() + 0.5f, s.y() + 0.5f, s.z() + 1);
+        int px = Math.max(in.x() + 3, Math.min(in.x() + in.w() - w - 3, Math.round(right) + 14));
+        int py = Math.max(in.y() + 3, Math.min(in.y() + in.h() - h - 3, Math.round(at.y) - h / 2));
+        Rect r = new Rect(px, py, w, h);
+        plates.add(r);
+        line(at.x, at.y, px, at.y, 1, PLATE_TEXT);
+        g.fill(px, py, px + w, py + h, PLATE);
+        g.outline(px, py, w, h, 0xFF000000);
+        return r;
+    }
+
     private void slotPlate(PonderScene.Slots s, Rect in) {
         String title = fit(s.title(), 220);
         int rows = (s.items().size() + s.columns() - 1) / s.columns();
         int gridW = s.columns() * 18;
         int w = Math.max(gridW, this.font.width(title)) + 8;
-        Rect r = plate(s.x(), s.y(), s.z(), w, rows * 18 + 17, in);
+        int h = rows * 18 + 17;
+        Rect r = s.side() ? sidePlate(s, w, h, in) : plate(s.x(), s.y(), s.z(), w, h, in);
         plateText(title, r.x() + 4, r.y() + 4, PLATE_SUB);
         for (int i = 0; i < s.items().size(); i++) {
             String slot = s.items().get(i);
