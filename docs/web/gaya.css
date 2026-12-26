@@ -252,7 +252,7 @@ a.petak-resep:hover { background: var(--hijau-muda); border-color: var(--tinta);
 
 footer { background: var(--tinta); color: var(--putih); padding-block: 2rem; }
 footer p { margin: 0 0 .5rem; }
-footer a { color: var(--hijau); margin-right: 1.2rem; }
+footer a { color: var(--hijau); margin-right: 1.2rem; display: inline-block; }
 
 @media (min-width: 900px) {
   .dua { grid-template-columns: 1fr 1.1fr; gap: 3rem; }

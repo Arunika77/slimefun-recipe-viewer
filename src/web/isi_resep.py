@@ -9,7 +9,10 @@ WEB = Path(__file__).resolve().parents[2] / "docs" / "web"
 
 def versi(nama):
     """Alamat berkas ikut berubah saat isinya berubah, supaya data dan ikon lama di cache tidak tercampur dengan yang baru."""
-    return f"web/{nama}?v={hashlib.sha256((WEB / nama).read_bytes()).hexdigest()[:10]}"
+    isi = (WEB / nama).read_bytes()
+    if not nama.endswith(".png"):   # git di Windows bisa mengganti akhiran baris, padahal isinya sama
+        isi = isi.replace(bytes([13, 10]), bytes([10]))
+    return f"web/{nama}?v={hashlib.sha256(isi).hexdigest()[:10]}"
 
 
 RESEP = f"""

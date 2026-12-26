@@ -3,8 +3,8 @@ import re
 
 ALAMAT = "https://arunika77.github.io/slimefun-recipe-viewer/"
 REPO = "https://github.com/Arunika77/slimefun-recipe-viewer"
-# [web-dukung] Alamat halaman donasi, misalnya https://saweria.co/nama. Selama kosong, tombolnya tidak ditampilkan.
-DUKUNG = ""
+# [web-dukung] Alamat halaman donasi. Kalau dikosongkan, tombolnya tidak ditampilkan.
+DUKUNG = "https://saweria.co/Arunika77"
 
 
 def m(teks):

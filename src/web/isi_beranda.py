@@ -27,8 +27,8 @@ def henti(id_judul, en_judul, id_isi, en_isi, jangkar):
 DUKUNGAN = f"""
 <section class="pita" id="dukung"><div class="wadah server">
 <h2>{T("Traktir kopi untuk pembuatnya", "Buy the developer a coffee")}</h2>
-{P("Mod ini gratis dan semua fiturnya tetap terbuka untuk semua orang. Kalau mod ini membantu dan Anda ingin mendukung pengerjaannya, Anda bisa mentraktir kopi. Sukarela, berapa pun nilainya.",
-   "This mod is free, and every feature stays open to everyone. If it helped you and you want to support the work, you can buy me a coffee. It is voluntary, in any amount.")}
+{P("Mod ini gratis dan semua fiturnya tetap terbuka untuk semua orang. Kalau mod ini membantu dan Anda ingin mendukung pengerjaannya, Anda bisa mentraktir kopi lewat Saweria, misalnya dengan QRIS, GoPay, OVO, atau DANA. Sukarela, berapa pun nilainya.",
+   "This mod is free, and every feature stays open to everyone. If it helped you and you want to support the work, you can buy me a coffee through Saweria. It is an Indonesian site and takes Indonesian payment methods such as QRIS, GoPay, OVO and DANA. It is voluntary, in any amount.")}
 <p><a class="tombol" href="{DUKUNG}">{T("Traktir kopi", "Buy me a coffee")}</a></p>
 </div></section>
 """ if DUKUNG else ""
