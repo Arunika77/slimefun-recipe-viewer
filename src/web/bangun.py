@@ -19,7 +19,7 @@ from isi_wiki import WIKI  # noqa: E402
 from isi_resep import RESEP, versi  # noqa: E402
 from isi_perubahan import PERUBAHAN, terakhir  # noqa: E402
 from isi_pack import PACK  # noqa: E402
-from alat import T, ALAMAT, REPO  # noqa: E402
+from alat import T, ALAMAT, DUKUNG, REPO  # noqa: E402
 
 HALAMAN = [
     ("index.html", T("Beranda", "Home"), "Slimefun Recipe Viewer", BERANDA),
@@ -40,6 +40,11 @@ RINGKAS_RESEP = ("Cari 7.994 resep Slimefun dan addonnya langsung di browser, le
 
 
 RINGKAS_PACK = ("285 gambar ikan untuk addon Magic Fishing di Slimefun. Pack tambahan gratis untuk To Infinity buatan Racingsky.")
+
+
+def dukung(berkas):
+    """[web-dukung] Tautan di kaki halaman. Tidak dipasang di halaman pack karena pack itu memakai karya Racingsky."""
+    return f' <a href="{DUKUNG}">{T("Traktir kopi", "Buy me a coffee")}</a>' if DUKUNG and berkas != "pack.html" else ""
 
 
 def halaman(berkas, judul, isi):
@@ -81,7 +86,7 @@ def halaman(berkas, judul, isi):
 <p>{terakhir()}</p>
 <p>{T("Dibuat oleh Arunika. Gratis dan terbuka dengan lisensi MIT.", "Made by Arunika. Free and open source under the MIT License.")}</p>
 <p>{T("Terima kasih kepada Mybezo, yang mengerjakan versi Slimefun dan addon yang menjadi dasar data mod ini, dan kepada semua pembuat aslinya. Mod ini dibuat terpisah dan tidak berafiliasi dengan mereka.", "Thanks to Mybezo, who works on the Slimefun and addon versions this mod's data is based on, and to all of the original authors. This mod is a separate project and is not affiliated with them.")}</p>
-<p><a href="{REPO}">{T("Kode sumber", "Source code")}</a> <a href="{REPO}/issues">{T("Lapor masalah", "Report a problem")}</a></p>
+<p><a href="{REPO}">{T("Kode sumber", "Source code")}</a> <a href="{REPO}/issues">{T("Lapor masalah", "Report a problem")}</a>{dukung(berkas)}</p>
 <p class="kecil">{T("Bukan produk resmi Minecraft, Mojang, Microsoft, maupun Slimefun.", "Not an official product of Minecraft, Mojang, Microsoft or Slimefun.")}</p>
 </div></footer>
 </body>

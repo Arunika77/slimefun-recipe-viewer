@@ -3,6 +3,8 @@ import re
 
 ALAMAT = "https://arunika77.github.io/slimefun-recipe-viewer/"
 REPO = "https://github.com/Arunika77/slimefun-recipe-viewer"
+# [web-dukung] Alamat halaman donasi, misalnya https://saweria.co/nama. Selama kosong, tombolnya tidak ditampilkan.
+DUKUNG = ""
 
 
 def m(teks):
@@ -32,6 +34,27 @@ def foto(nama, lebar, tinggi, indonesia, inggris, malas=True):
     return (f'<figure><a href="web/{nama}.webp"><img src="web/{nama}.webp" width="{lebar}" height="{tinggi}"'
             f'{" loading=lazy" if malas else ""} alt="{indonesia}"></a>'
             f"<figcaption>{T(indonesia, inggris)}</figcaption></figure>")
+
+
+# [web-video] kunci: id YouTube, lama video, judul (ID, EN), isi (ID, EN); gambarnya docs/web/video-<kunci>.webp
+VIDEO = {
+    "fitur": ("N6diDfdWEQs", "6:14", ("Semua fitur, tombol, dan wiki", "All features, keys and wikis"),
+              ("Mulai di sini kalau baru memasang mod. Isinya cara melihat resep, memakai planner, melacak peti, dan membuka semua wiki.",
+               "Start here if you just installed the mod. It covers recipes, the planner, tracked chests and every wiki.")),
+    "automake": ("o1kScaRpc24", "5:02", ("Cara pakai AutoMake", "How to use AutoMake"),
+                 ("Dari menyiapkan dan menandai mesin sampai item jadi sendiri.",
+                  "From setting up and marking the machines to items that craft themselves.")),
+}
+
+
+def video(kunci, tingkat="h3"):
+    """[web-video] Kartu yang membuka video di YouTube. Gambarnya disimpan sendiri, jadi YouTube baru dihubungi sesudah diklik."""
+    kode, lama, judul, isi = VIDEO[kunci]
+    return (f'<a class="kartu video" href="https://youtu.be/{kode}"><span class="video-gambar">'
+            f'<img src="web/video-{kunci}.webp" width="1280" height="720" loading=lazy alt="">'
+            f'<svg viewBox="0 0 68 48" aria-hidden="true"><rect x="2" y="2" width="64" height="44" rx="10"/><path d="M27 14v20l18-10z"/></svg>'
+            f'<span class="video-lama">{lama}</span></span>'
+            f'<{tingkat}>{T(*judul)}</{tingkat}>{P(*isi)}</a>')
 
 
 def tabel(kepala, *baris):

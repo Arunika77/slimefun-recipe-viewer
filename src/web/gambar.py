@@ -34,6 +34,9 @@ DAFTAR = {
     "wiki-slimefun": (S + "33-slimefun-wiki.png", (36, 22, 818, 456)),
     "ponder": (S + "34-ponder-cargo.png", (330, 60, 1258, 640)),
     "ikan-progres": (S + "35-fish-progress.png", (234, 28, 1046, 692)),
+    # [web-video] thumbnail YouTube, dari repo video di folder sebelah
+    "video-fitur": ("../video-tutorial/fitur/hasil/Thumbnail - Tutorial Semua Fitur.jpg", None),
+    "video-automake": ("../video-tutorial/automake/hasil/thumbnail/thumbnail-b.jpg", None),
 }
 KE.mkdir(exist_ok=True)
 

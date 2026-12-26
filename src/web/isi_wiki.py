@@ -1,5 +1,5 @@
 """[web] Wiki satu halaman dengan daftar isi."""
-from alat import P, T, daftar, foto, tabel
+from alat import P, T, daftar, foto, tabel, video
 
 BAGIAN = []
 
@@ -23,7 +23,9 @@ ISI = "".join([
         daftar(("Buka inventory dengan [[E]], lalu ketik `reinforced` di kotak pencarian kanan bawah.", "Open your inventory with [[E]] and type `reinforced` in the search box at the bottom right."),
                ("Arahkan kursor ke itemnya, lalu tekan [[P]].", "Point at the item and press [[P]]."),
                ("Planner terbuka. Kolom kiri berisi bahan dasar yang harus dicari, kolom kanan berisi langkah crafting dari awal sampai akhir.", "The planner opens. The left column lists the raw materials to gather, the right column lists the crafting steps in order."),
-               ("Tutup planner dan mulai kumpulkan bahan. Tekan [[H]] kalau ingin daftarnya tetap terlihat di layar.", "Close the planner and start gathering. Press [[H]] to keep the list on your screen."), urut=True)),
+               ("Tutup planner dan mulai kumpulkan bahan. Tekan [[H]] kalau ingin daftarnya tetap terlihat di layar.", "Close the planner and start gathering. Press [[H]] to keep the list on your screen."), urut=True),
+        P("Lebih suka menonton? Video ini menunjukkan semua fitur dan tombolnya di dalam game.", "Rather watch? This video shows every feature and key in the game. It is in Indonesian, with English subtitles."),
+        video("fitur")),
     bagian("tombol", "Daftar tombol", "Keys",
         P("Semua tombol bisa diganti di **Options → Controls**, kecuali [[Ctrl]] + [[O]].", "You can change every key in **Options → Controls**, except [[Ctrl]] + [[O]]."),
         h3("Saat bermain", "While playing"),
@@ -98,6 +100,8 @@ ISI = "".join([
         P("AutoMake membuat item untuk Anda memakai mesin dari addon FastMachines. Fitur ini ada di Minecraft 26.2, 26.3, dan 1.21.11.",
           "AutoMake crafts for you with machines from the FastMachines addon. It is available on Minecraft 26.2, 26.3, and 1.21.11."),
         catatan("Sebagian server melarang otomasi. Baca aturan server sebelum memakainya.", "Some servers forbid automation. Read the server rules before you use it."),
+        P("Langkah di bawah ini juga ada dalam bentuk video.", "The steps below are also available as a video. It is in Indonesian, with English subtitles."),
+        video("automake"),
         h3("1. Siapkan mesin", "1. Set up the machines"),
         P("Taruh Fast Machine, Fluffy Barrel, dan peti berdekatan, lalu beri mesinnya listrik.", "Place your Fast Machines, Fluffy Barrels and chests close together and give the machines power."),
         foto("automake-susun", 900, 430, "Dua Fluffy Barrel berisi bahan, dan satu barrel biasa untuk hasil.", "Two Fluffy Barrels with materials and a normal barrel for the results."),

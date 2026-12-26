@@ -71,6 +71,17 @@ details[open] > summary { margin-bottom: .7rem; }
 .kartu p { margin: 0; }
 .server { max-width: 700px; }
 
+/* [web-video] kartu video YouTube */
+.pabrik + .pita { border-top: 0; }
+#video { scroll-margin-top: 4rem; }
+.video { display: block; max-width: 560px; }
+.video-gambar { position: relative; display: block; margin-bottom: .9rem; border: var(--garis); border-radius: 8px; overflow: hidden; background: var(--tinta); }
+.video-gambar svg { position: absolute; left: 50%; top: 50%; width: max(46px, 13%); translate: -50% -50%; fill: var(--putih); stroke: var(--tinta); stroke-width: 3; }
+.video-gambar path { fill: var(--tinta); stroke: none; }
+.video:hover .video-gambar rect { fill: var(--emas); }
+.video-lama { position: absolute; right: .5rem; bottom: .5rem; background: var(--tinta); color: var(--putih); font-weight: 700; font-size: .9rem; line-height: 1; padding: .3rem .45rem; border-radius: 4px; }
+article .video { margin: 0 0 1.4rem; }
+
 /* [web-pabrik] halaman depan: panggung 3D yang menempel, kartu fitur lewat di depannya */
 .pabrik { position: relative; padding: 0; background: #10151d; border-bottom: var(--garis); }
 .panggung { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #10151d url(pabrik.webp) 60% 50% / cover; }

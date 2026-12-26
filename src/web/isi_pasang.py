@@ -33,7 +33,8 @@ PASANG = f"""
 {langkah("Jalankan dan coba", "Start and try it",
   P("Pilih profil **Fabric** di launcher, lalu masuk ke server Slimefun. Buka inventory dengan [[E]]. Daftar item akan muncul di sebelah kanan.",
     "Choose the **Fabric** profile in the launcher and join a Slimefun server. Open your inventory with [[E]]. The item list appears on the right.")
-  + P('Tekan [[V]] untuk membuka planner. Selanjutnya baca <a href="wiki.html">wiki</a>.', 'Press [[V]] to open the planner. Then continue with the <a href="wiki.html">wiki</a>.'))}
+  + P('Tekan [[V]] untuk membuka planner. Selanjutnya baca <a href="wiki.html">wiki</a>.', 'Press [[V]] to open the planner. Then continue with the <a href="wiki.html">wiki</a>.')
+  + P('Bisa juga <a href="https://youtu.be/N6diDfdWEQs">menonton video semua fiturnya</a>, sekitar 6 menit.', 'You can also <a href="https://youtu.be/N6diDfdWEQs">watch a video of every feature</a>, about 6 minutes, in Indonesian with English subtitles.'))}
 </ol>
 
 <h2>{T("Memperbarui mod", "Updating the mod")}</h2>

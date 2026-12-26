@@ -8,6 +8,16 @@
 
 ---
 
+## Video Tutorials
+
+| [![All features, keys and wikis](docs/web/video-fitur.webp)](https://youtu.be/N6diDfdWEQs) | [![How to use AutoMake](docs/web/video-automake.webp)](https://youtu.be/o1kScaRpc24) |
+| :--- | :--- |
+| **[All features, keys and wikis](https://youtu.be/N6diDfdWEQs)** (6:14)<br>Start here if you just installed the mod. | **[How to use AutoMake](https://youtu.be/o1kScaRpc24)** (5:02)<br>From marking your machines to items that craft themselves. |
+
+Both videos are narrated in Indonesian and have English subtitles.
+
+---
+
 ## Key Features
 
 ### JEI-Style Recipe & Uses Browser

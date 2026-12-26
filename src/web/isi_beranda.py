@@ -1,7 +1,7 @@
 """[web] Halaman depan: unduhan dan gambaran fitur."""
 from pathlib import Path
 
-from alat import P, REPO, T, foto, jar
+from alat import DUKUNG, P, REPO, T, foto, jar, video
 from isi_perubahan import VERSI, terakhir
 from ubin import NAMA
 
@@ -23,6 +23,17 @@ def henti(id_judul, en_judul, id_isi, en_isi, jangkar):
 <p><a class="tombol" href="wiki.html#{jangkar}">{T("Baca di wiki", "Read the wiki")}</a></p></article></div></div>"""
 
 
+# [web-dukung] hanya tampil kalau alat.DUKUNG sudah diisi
+DUKUNGAN = f"""
+<section class="pita" id="dukung"><div class="wadah server">
+<h2>{T("Traktir kopi untuk pembuatnya", "Buy the developer a coffee")}</h2>
+{P("Mod ini gratis dan semua fiturnya tetap terbuka untuk semua orang. Kalau mod ini membantu dan Anda ingin mendukung pengerjaannya, Anda bisa mentraktir kopi. Sukarela, berapa pun nilainya.",
+   "This mod is free, and every feature stays open to everyone. If it helped you and you want to support the work, you can buy me a coffee. It is voluntary, in any amount.")}
+<p><a class="tombol" href="{DUKUNG}">{T("Traktir kopi", "Buy me a coffee")}</a></p>
+</div></section>
+""" if DUKUNG else ""
+
+
 BERANDA = f"""
 <section class="pabrik" id="pabrik">
 <div class="panggung"><canvas data-ubin="{UBIN}" aria-hidden="true"></canvas><div class="label" aria-hidden="true"></div>
@@ -35,7 +46,7 @@ BERANDA = f"""
 <div class="unduhan" id="unduh">{tombol("26.2", VERSI)}{tombol("26.3", VERSI)}{tombol("1.21.11", VERSI)}</div>
 <p class="terakhir">{terakhir()}. {T(f"Sudah diunduh <b data-unduhan>{UNDUHAN}</b> kali.", f"Downloaded <b data-unduhan>{UNDUHAN}</b> times.")} <a href="perubahan.html">{T("Lihat apa yang baru", "See what is new")}</a></p>
 <p class="kecil">{T("Angka di tombol adalah versi Minecraft Anda. Butuh Fabric dan Fabric API.", "The number on the button is your Minecraft version. Needs Fabric and Fabric API.")}
-<a href="pasang.html">{T("Baru pertama kali? Lihat cara pasang", "First time? See how to install")}</a></p>
+<a href="pasang.html">{T("Baru pertama kali? Lihat cara pasang", "First time? See how to install")}</a> {T("atau", "or")} <a href="#video">{T("tonton video tutorialnya", "watch the video tutorials")}</a></p>
 <p>{T('Main di Bedrock atau HP? <a href="resep.html">Cari resep di sini, tanpa memasang mod</a>', 'On Bedrock or a phone? <a href="resep.html">Look up recipes here, with no mod</a>')}</p>
 <details><summary>{T("Pakai Minecraft versi lain?", "On another Minecraft version?")}</summary>
 {P("Versi ini masih memakai mod 1.24.3, jadi belum punya AutoMake, peti berwarna, dan fitur baru lainnya.",
@@ -52,6 +63,12 @@ BERANDA = f"""
 <h2>{T("Pasang di game Anda", "Add it to your game")}</h2>
 {P("Pilih versi Minecraft Anda. Gratis, dan server tidak perlu memasang apa pun.", "Pick your Minecraft version. It is free, and the server does not need anything.")}
 <div class="unduhan">{tombol("26.2", VERSI)}{tombol("26.3", VERSI)}{tombol("1.21.11", VERSI)}</div></article></div></div>
+</div></section>
+
+<section class="pita" id="video"><div class="wadah">
+<h2>{T("Tonton cara pakainya", "Watch how it works")}</h2>
+{P("Dua video pendek yang direkam langsung di dalam game.", "Two short videos recorded in the game. The narration is in Indonesian, with English subtitles.")}
+<div class="petak">{video("fitur")}{video("automake")}</div>
 </div></section>
 
 <section><div class="wadah dua">
@@ -94,4 +111,4 @@ BERANDA = f"""
 <p>Java: <code>hamauniverse.my.id</code><br>Bedrock: <code>hamauniverse.my.id</code>, port <code>12022</code></p>
 <p class="kecil">{T('Mod ini hanya untuk Minecraft Java. Pemain Bedrock bisa memakai <a href="resep.html">halaman resep</a>.', 'This mod is for Minecraft Java only. Bedrock players can use the <a href="resep.html">recipe page</a>.')}</p>
 </div></section>
-"""
+{DUKUNGAN}"""
